@@ -1,0 +1,16 @@
+/* About (seven columns) beside Contact (four), as on the style page. */
+.rest {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--s-7) var(--s-5);
+  width: min(100% - var(--gutter) * 2, var(--page));
+  margin-inline: auto;
+  padding-block: var(--s-10);
+  border-top: var(--hair) solid var(--rule);
+}
+
+@media (width < 40rem) {
+  .rest {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

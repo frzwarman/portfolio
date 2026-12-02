@@ -1,39 +1,31 @@
-import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
-import localFont from "next/font/local";
-import { contacts, siteUrl } from "@/config/portfolio";
+import type { Metadata } from "next";
+import { Footer } from "@/components/site/Footer";
+import { Header } from "@/components/site/Header";
+import { contacts, owner, siteUrl } from "@/config/portfolio";
+import { hand, mono, print, sans } from "./fonts";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"] });
-const dirtyline = localFont({
-  src: "../../public/assets/fonts/Dirtyline.otf",
-  variable: "--font-dirtyline",
-  display: "swap",
-});
-
-const title = "Muhamad Fariz Warman, Front-End Engineer";
+const title = "Muhamad Fariz Warman, front-end engineer";
 const description =
-  "Front-end engineer in Jakarta building React, Next.js, and TypeScript products: an offline-first POS, a household finance app on Postgres RLS, a headless CMS, and a GPU photo editor.";
+  "Front-end engineer in Jakarta. I build the software that replaces the paperwork: a restaurant system that works offline, a household finance app, a site builder for small shops, and a photo editor that runs on the GPU.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: title, template: "%s | Muhamad Fariz Warman" },
   description,
-  keywords: ["Muhamad Fariz Warman", "Front-End Engineer", "React", "Next.js", "TypeScript", "Jakarta"],
-  authors: [{ name: "Muhamad Fariz Warman" }],
-  creator: "Muhamad Fariz Warman",
-  openGraph: { type: "website", url: "/", title, description, siteName: "Muhamad Fariz Warman" },
+  keywords: ["Muhamad Fariz Warman", "Front-end engineer", "React", "Next.js", "TypeScript", "Jakarta"],
+  authors: [{ name: owner.name }],
+  creator: owner.name,
+  openGraph: { type: "website", url: "/", title, description, siteName: owner.name },
   twitter: { card: "summary_large_image", title, description },
   robots: { index: true, follow: true },
 };
 
-export const viewport: Viewport = { themeColor: "#050609" };
-
 const person = {
   "@context": "https://schema.org",
   "@type": "Person",
-  name: "Muhamad Fariz Warman",
-  jobTitle: "Front-End Engineer",
+  name: owner.name,
+  jobTitle: "Front-end engineer",
   url: siteUrl,
   address: { "@type": "PostalAddress", addressLocality: "Jakarta", addressCountry: "ID" },
   sameAs: contacts.filter((contact) => /github|linkedin/.test(contact.href)).map((contact) => contact.href),
@@ -45,9 +37,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={`${inter.className} ${dirtyline.variable}`}>
+    <html lang="en" className={`${sans.variable} ${mono.variable} ${print.variable} ${hand.variable}`}>
+      <body>
+        <a className="skip-link" href="#main">Skip to content</a>
+        <Header />
         {children}
+        <Footer />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }} />
       </body>
     </html>

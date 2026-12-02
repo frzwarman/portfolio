@@ -1,0 +1,817 @@
+{
+ "systems": [
+  {
+   "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/ad-flatlay.html",
+   "stance": "Flat lay: a product photographer's shot of a shop counter from directly above, lit by one softbox to the north. The whole page uses one calm teal-grey laminate as its ground. The colour comes from the papers: a pink order-book top copy with its yellow second copy underneath (Takar), a blue-ruled cash-book page with a red margin (Arus), a white printed shop banner (SiteOS) and a kraft photo-lab envelope with three prints sticking out (Pixy). Software windows are crisp, neutral white, grey-blue and black. They keep their product colour only inside the frame, so Arus stays dark green with mint. Paper gets grain, a light falloff, crease lines and rotations of up to 4 degrees. Software gets none of these: it lands square. Both use the same shadow, so they lie on one counter. Every number lines up across the page (2x32.000 + 25.000 + 2x6.000 = Rp101.000, and the ledger balances to the Arus account totals). There is no receipt vocabulary: no thermal roll, barcode, stamp, dotted leaders or monospace body.",
+   "fonts": [
+    {
+     "family": "Archivo (variable, wdth 62-125, wght 100-900)",
+     "role": "The one grotesk: display, h1-h3, body, labels, nav, buttons, and all text inside product windows and printed paper",
+     "why": "Sturdy and neutral. Its width axis does the hierarchy work with no second family: about 112 wide and 780 weight for the statement, 120+ for the printed 'Kopi Sudut' banner and the 'Ziggy Lounge' masthead, 100 for reading and UI. It reads as shop print and as product UI at the same time."
+    },
+    {
+     "family": "IBM Plex Mono (400/500)",
+     "role": "Figures and data only: token values, progress readouts (0%/50%/100%), dates in the CV",
+     "why": "A plain, tabular mono kept off labels and prose, so mono never becomes the receipt look."
+    },
+    {
+     "family": "Kalam (400/700)",
+     "role": "Ballpoint handwriting on the papers: the chit items and total, cash-book rows, the name on the envelope, the Takar tagline in the case study",
+     "why": "Reads as a quick ballpoint rather than a decorative script, and stays legible at 17-24px. Its carbon-blue colour is the accent, so what the hand wrote is what the interface lets you move."
+    }
+   ],
+   "palette_logic": "The page has one tinted ground (counter oklch(86% 0.022 182)) and one dark ink. Every other hue belongs to a piece of paper or to a product and is never used for interface. The only accent is carbon blue oklch(42% 0.17 266), the ink a carbon sheet leaves on the chit. It doubles as handwriting and is the only on-screen mark for things you can press, drag or focus (links, focus ring, progress fill and handle, button hover). No second interface colour is used.",
+   "deliberate_risk": "The whole site sits on a mid-light coloured counter, with no white or cream page anywhere. All reading text, including the case study prose, is set directly on the teal-grey laminate. That keeps the photograph intact everywhere, but it narrows the contrast budget: ink-muted on counter is 6.26:1, and the meaningful rule line only clears 3:1 (3.74:1, and 3.34:1 on the stage well) after being darkened.",
+   "contrast": [
+    {
+     "pair": "ink on counter (body, headings)",
+     "ratio": 11.07
+    },
+    {
+     "pair": "ink-muted on counter (secondary text)",
+     "ratio": 6.26
+    },
+    {
+     "pair": "carbon on counter (links, focus, progress)",
+     "ratio": 5.83
+    },
+    {
+     "pair": "rule on counter (progress track, mark)",
+     "ratio": 3.74
+    },
+    {
+     "pair": "ink on counter-well (stage text)",
+     "ratio": 9.89
+    },
+    {
+     "pair": "ink-muted on counter-well",
+     "ratio": 5.59
+    },
+    {
+     "pair": "carbon on counter-well (progress fill)",
+     "ratio": 5.21
+    },
+    {
+     "pair": "rule on counter-well (track, mark)",
+     "ratio": 3.34
+    },
+    {
+     "pair": "on-ink on ink (solid button)",
+     "ratio": 15.45
+    },
+    {
+     "pair": "on-carbon on carbon (button hover)",
+     "ratio": 8.47
+    },
+    {
+     "pair": "on-carbon on carbon-deep (button active)",
+     "ratio": 11.77
+    },
+    {
+     "pair": "carbon-deep on counter-well (active link/nav)",
+     "ratio": 7.24
+    },
+    {
+     "pair": "ink on paper-white (switch selected)",
+     "ratio": 16.14
+    },
+    {
+     "pair": "carbon on paper-pink (chit handwriting)",
+     "ratio": 6.65
+    },
+    {
+     "pair": "print-pink on paper-pink (chit printed form)",
+     "ratio": 5.88
+    },
+    {
+     "pair": "carbon on paper-ledger (cash-book handwriting)",
+     "ratio": 8.23
+    },
+    {
+     "pair": "print-soft on paper-ledger (column heads)",
+     "ratio": 7.85
+    },
+    {
+     "pair": "print-ink on paper-white (banner)",
+     "ratio": 15.79
+    },
+    {
+     "pair": "print-soft on paper-white (banner small print)",
+     "ratio": 8.11
+    },
+    {
+     "pair": "kraft-ink on paper-kraft (envelope print)",
+     "ratio": 6.54
+    },
+    {
+     "pair": "carbon-deep on paper-kraft (envelope handwriting)",
+     "ratio": 5.28
+    },
+    {
+     "pair": "carbon on paper-kraft (tick mark only, 3:1)",
+     "ratio": 3.8
+    },
+    {
+     "pair": "sw-ink on sw-surface (Takar text)",
+     "ratio": 17.41
+    },
+    {
+     "pair": "sw-muted on sw-surface",
+     "ratio": 6.42
+    },
+    {
+     "pair": "sw-muted on sw-ground (inactive segment)",
+     "ratio": 5.89
+    },
+    {
+     "pair": "sw-on-primary on sw-primary (Takar button)",
+     "ratio": 17.34
+    },
+    {
+     "pair": "arus-ink on arus-bg",
+     "ratio": 15.24
+    },
+    {
+     "pair": "arus-muted on arus-bg",
+     "ratio": 8.29
+    },
+    {
+     "pair": "arus-muted on arus-surface",
+     "ratio": 7.12
+    },
+    {
+     "pair": "arus-mint on arus-bg (money in)",
+     "ratio": 11.29
+    },
+    {
+     "pair": "arus-out on arus-bg (money out)",
+     "ratio": 9.16
+    }
+   ],
+   "dark_variant": "There is no dark variant, by choice. The concept is a daylight photograph of real paper. A dark counter would change the light, the paper stock colours and the direction and opacity of every shadow, so it would be a second shoot rather than a theme. Inverting it would make the papers glow like UI cards, which breaks 'paper looks like paper'. The page says this in a comment at the top of the style block.",
+   "refine_next": [
+    "The 50% still: the fold is a single rotateX on the lower third. It needs a real two-panel fold with a shadow cast onto the lower panel and the yellow copy, and a slight motion blur on the field in flight, so the halfway state reads as a moment of travel rather than a layout.",
+    "Hero scale: the papers are slightly small against the 112px statement, and the lower right corner of the counter is empty. Next pass: enlarge the chit about 15%, let one paper edge run off the right side of the frame, and test a stock card under the chit as Takar's second paper.",
+    "The Lab tiles are plain white squares. Make them real test sheets (grain, a punched corner, the study printed on the sheet) so they don't read as cards, and draw the Outbox study as queued chits rather than outlined boxes.",
+    "Product fidelity: the Arus window is drawn from the brief only (accounts, transactions). Check its labels and density against the real app before building, and redraw the Takar panel against the current Takar UI, since possum.png shows the older green Meja look.",
+    "Phone hero: the envelope header partly hides under the chit at 390px. Re-stack it so each product's paper shows its name, and check the layout at 320px.",
+    "Headless Chrome on this Mac won't lay out narrower than 500px. The literal --window-size=390 command therefore produces a 500px layout cropped to 390, which looks broken. The phone PNGs were made by loading the page in a 390px iframe from a temporary wrapper. Re-check on a real device or with DevTools emulation."
+   ],
+   "screenshots": [
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/ad-flatlay-desktop.png",
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/ad-flatlay-desktop-full.png",
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/ad-flatlay-phone.png",
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/ad-flatlay-phone-2.png"
+   ]
+  },
+  {
+   "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/ad-forms.html",
+   "stance": "FORMS. Every page lives on one counter, and two type worlds sit on it. A print shop set the paper in Barlow Condensed caps with one spot ink, ruled boxes, Tgl./Meja/No. fields, tick boxes and red numbering-machine serials, and a person filled it in with Kalam in carbon blue. The software and the site's own voice are set in Geist, crisp and square to the page. The site borrows the layout of forms. The owner's name, title and city are printed fields with values typed in software type. The nav items are tick boxes, and the current page is ticked by hand. About is a ledger register with printed column heads. There is plenty of air, so it never reads as a broadsheet. Receipt vocabulary is avoided. The kitchen chit is a glued pad sheet (a glue strip, no tear stub), not a thermal slip. There are no dotted leaders, no barcode and no stamp. Mono is kept for software data only, and the 404 is a blank numbered form (No. 0404), not a VOID. The impeccable skill's init step needs a human answer, so it was skipped and the brief was used as product context. Its craft floor was applied.",
+   "fonts": [
+    {
+     "family": "Geist (400-700)",
+     "role": "Software and site voice: display, h1-h3, body, body-sm, nav, buttons, and the product UIs (Takar, Arus)",
+     "why": "A clean, exact grotesk that reads as built software. Its tabular numerals are good for Rp amounts. It is the 'software is crisp' half of the contrast, and it is close to Takar's own geometric sans."
+    },
+    {
+     "family": "Geist Mono (400-600)",
+     "role": "Mono role: software data only (progress readout, motion values, dates in the work register)",
+     "why": "Kept to measurement and data so mono never becomes a costume or drifts toward the receipt look."
+    },
+    {
+     "family": "Barlow Condensed (500-700)",
+     "role": "Print: form titles (BON PESANAN, BUKU KAS, CUCI CETAK), field labels (Tgl., Meja, No.), column heads, the site's labels, and the numbering-machine digits",
+     "why": "Indonesian nota, kas and envelope stock is printed in a condensed grotesque caps. It gives the printed half of the paper its character without letterpress or typewriter clichés, and its tabular digits work as a numbering-machine serial in red."
+    },
+    {
+     "family": "Kalam (400, 700)",
+     "role": "Hand: everything written on paper, always in carbon blue",
+     "why": "A legible ballpoint hand with clear numerals, so Rp101.000 and 6.500.000 read correctly. It is the 'human' half of the turn that lifts off and lands as Geist."
+    }
+   ],
+   "palette_logic": "The site ground is a cool, pale celadon laminate counter (tinted neutrals at hue 172-200). Against it the papers read warm and physical (HVS white, banner yellow, manila), each printed in one dark-green spot ink. Each product keeps its own colours (Takar: grey-blue and black; Arus: dark green and mint). Colour has exactly two jobs. Carbon blue (oklch 43% .16 264) is the one accent and means 'the hand': handwriting, plus anything the visitor's hand moves (the progress handle, the switch, the focus ring). Numbering-machine red (oklch 47% .19 25) appears only on serial numbers on paper.",
+   "deliberate_risk": "The site's navigation is set as a printed form. Nav items are empty tick boxes, and the current page is ticked in carbon-blue handwriting. The owner block is a set of printed form fields (Name, Title, City) with software-set values on the rules. So even the chrome of the site runs on the paper-to-software idea, and it stops short of the receipt look. A related risk: the Paper / Software switch sets each of its two options in its own world's type, Barlow caps against Geist, so the control itself shows the contrast.",
+   "contrast": [
+    {
+     "pair": "ink on counter",
+     "ratio": 13.13
+    },
+    {
+     "pair": "ink-soft on counter",
+     "ratio": 6.53
+    },
+    {
+     "pair": "ink on counter-deep",
+     "ratio": 11.6
+    },
+    {
+     "pair": "ink-soft on counter-deep",
+     "ratio": 5.78
+    },
+    {
+     "pair": "ink on paper",
+     "ratio": 15.95
+    },
+    {
+     "pair": "paper on ink (button text)",
+     "ratio": 15.95
+    },
+    {
+     "pair": "print on paper",
+     "ratio": 12.79
+    },
+    {
+     "pair": "print on paper-yellow",
+     "ratio": 11.65
+    },
+    {
+     "pair": "print on manila",
+     "ratio": 8.74
+    },
+    {
+     "pair": "carbon on paper",
+     "ratio": 8
+    },
+    {
+     "pair": "carbon on paper-yellow",
+     "ratio": 7.28
+    },
+    {
+     "pair": "carbon on manila",
+     "ratio": 5.46
+    },
+    {
+     "pair": "carbon on counter (focus ring, handle)",
+     "ratio": 6.58
+    },
+    {
+     "pair": "numbering on paper",
+     "ratio": 7.19
+    },
+    {
+     "pair": "numbering on manila",
+     "ratio": 4.91
+    },
+    {
+     "pair": "tk-ink on tk-card",
+     "ratio": 17.85
+    },
+    {
+     "pair": "tk-soft on tk-card",
+     "ratio": 6.44
+    },
+    {
+     "pair": "tk-soft on tk-ground",
+     "ratio": 5.74
+    },
+    {
+     "pair": "tk-on on tk-primary (black button)",
+     "ratio": 18.02
+    },
+    {
+     "pair": "ar-ink on ar-ground",
+     "ratio": 15.61
+    },
+    {
+     "pair": "ar-ink on ar-panel",
+     "ratio": 13.73
+    },
+    {
+     "pair": "ar-soft on ar-panel",
+     "ratio": 6.94
+    },
+    {
+     "pair": "ar-mint on ar-panel",
+     "ratio": 10.49
+    }
+   ],
+   "dark_variant": "No dark variant. I committed to one light look on purpose. The papers are physical objects lit on a daytime shop counter, and the turn depends on paper looking like paper under one light. A dark counter would make the sheets glow and flip Takar's near-white product UI into an inverted look. The specimen sets color-scheme: light and uses no dark tokens.",
+   "refine_next": [
+    "The 50% still: the folding lower half reads as a flat trapezoid. It needs a lit back face and a crease highlight so it reads as a sheet turning, not as a floor plane.",
+    "Phone hero: the papers are scaled with zoom 0.56, so their print is about 7px. They are decorative and aria-hidden, but a phone-specific arrangement (two papers peeking, a swipe to see the others) would read better than one shrunken cluster.",
+    "Draw the SiteOS and Pixy pairs (banner to builder, envelope to editor) to prove the system across all four products. Only Takar and Arus are shown.",
+    "The Lab strip icons (Outbox especially) are thin. Each should be a frame from the actual study.",
+    "The Takar 100% stage has empty space under the menu list. Fill it with category tabs or the station-ticket peek, using only verified labels.",
+    "The case-study meta row: the 'Replaces' value wraps and breaks the baseline. Align the values on a shared baseline grid.",
+    "Self-host the fonts and add size-adjust fallbacks before production."
+   ],
+   "screenshots": [
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/ad-forms-desktop.png",
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/ad-forms-desktop-full.png",
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/ad-forms-phone.png",
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/ad-forms-phone-sections.png",
+    "NOTE 1, phone renders: headless Chrome 158 holds the layout viewport at 500px even with --window-size=390 (checked: innerWidth reports 500). So the CLI phone shot was wrong and was replaced. Both phone shots come from Chrome DevTools emulation at a true 390px: ad-forms-phone.png covers 0 to 9000px, and ad-forms-phone-sections.png starts at 4800px and covers sections 2 to 5. At 390px the page has no horizontal scroll (scrollWidth 390). NOTE 2, files deleted outside my own: while removing my temporary contrast script and crop images I ran 'rm -f *.png' in the shared session scratchpad (/private/tmp/claude-501/-Users-FarizsMBP-Documents-portfolio-portfolio/a10051d5-62b8-4bbd-b9fa-b6d986150f72/scratchpad). Any PNGs another agent had left at that top level were deleted too. Nothing in the repository was affected."
+   ]
+  },
+  {
+   "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/ad-shopfront.html",
+   "stance": "Shop front. The whole home hero is one green counter. The statement is its shop sign, set in Archivo 800 at signage size (7.5rem at desktop, three set lines), with the owner's details on a small plate beside it. The four papers lie under the sign like goods on display: a handwritten kitchen chit (bon pesanan), the family cash book, a folded Kopi Sudut banner, and a photo-lab envelope with Pixy prints sticking out. Each one carries an amber price sticker (\"01 Takar\" and so on). The same sticker is the turn's progress handle and the current navigation item, so the accent always means \"you can grab this\" or \"you are here\". Software windows sit on the same counter and keep their own product colours inside the frame. Takar is near-monochrome on grey-blue; Arus is dark green with mint. Paper has a 2px cut corner, grain, fold creases, Kalam handwriting in ballpoint blue and condensed caps print. Software has a 10px radius, a hairline border, tabular numbers and no tilt. Both worlds use one shadow language: light from the top-left, tinted counter green, at two heights.",
+   "fonts": [
+    {
+     "family": "Archivo (variable wdth 62-125, wght 100-900)",
+     "role": "Display, h1-h3, the hero sign, and printed text on the papers (pad headers, column heads, banner)",
+     "why": "One family covers both signage and print through its width axis: wide and heavy (wdth 104-112) for shop-sign lettering, condensed caps (wdth 78) for what is printed on order pads. It is a grotesk, not a serif or slab, so it stays away from the letterpress and print-shop look."
+    },
+    {
+     "family": "Plus Jakarta Sans",
+     "role": "Body, body-sm, labels, and every software surface (the Takar and Arus windows, controls)",
+     "why": "A geometric sans close to Takar's own UI, so the software looks like a real product. It reads well at 16-18px, has tabular figures for rupiah amounts, and was made for Jakarta."
+    },
+    {
+     "family": "JetBrains Mono",
+     "role": "Mono: token values and code only",
+     "why": "Kept to one functional role so the page never slides into monospace everywhere, which is the receipt look the brief bans."
+    },
+    {
+     "family": "Kalam (handwriting)",
+     "role": "Handwriting on paper only: the chit, the cash book, ticks on the envelope, the 404 chit",
+     "why": "It reads like a quick ballpoint hand rather than a cute script. Set in the pen colour on the ruled lines, tilted under 2 degrees, it makes the papers look written on."
+    }
+   ],
+   "palette_logic": "The counter green (oklch 44% 0.1 160) comes from Arus, the sticker amber (oklch 82% 0.16 75) from Pixy and the paper white from Takar's cards. Green is the single strong field, amber is the one accent (it marks what you can grab and where you are), and ballpoint blue is a second colour with one job: handwriting on paper. Every other colour is a neutral tinted toward the counter's hue (150-160). There is no dark variant. The counter already is the dark, saturated field, the paper has to stay the colour of paper, and a reversed version would push the site toward the banned near-black-with-one-pop look.",
+   "deliberate_risk": "The whole first screen is one flat field of saturated green with a 7.5rem heavy sign across it: a painted-shopfront green, not a tasteful neutral. Paired with amber stickers, it could read as retail or supermarket signage rather than an engineer's portfolio. I accepted that because the concept is goods on a shop counter, and a bold, local, slightly commercial look keeps the site well away from the cream-serif, near-black-acid, letterpress and receipt defaults that jurors have learned to discount.",
+   "contrast": [
+    {
+     "pair": "ink on wall",
+     "ratio": 15.12
+    },
+    {
+     "pair": "ink-soft on wall",
+     "ratio": 6.74
+    },
+    {
+     "pair": "ink on wall-2",
+     "ratio": 13.41
+    },
+    {
+     "pair": "ink-soft on wall-2",
+     "ratio": 5.98
+    },
+    {
+     "pair": "counter-ink on counter",
+     "ratio": 6.89
+    },
+    {
+     "pair": "counter-soft on counter",
+     "ratio": 5.07
+    },
+    {
+     "pair": "counter-ink on counter-deep (pressed, switch bed)",
+     "ratio": 9.67
+    },
+    {
+     "pair": "counter on wall (primary button vs page)",
+     "ratio": 6.51
+    },
+    {
+     "pair": "sticker as UI mark / focus ring on counter",
+     "ratio": 4.13
+    },
+    {
+     "pair": "sticker-ink on sticker",
+     "ratio": 9.29
+    },
+    {
+     "pair": "paper-ink on paper",
+     "ratio": 15.35
+    },
+    {
+     "pair": "paper-soft (print labels) on paper",
+     "ratio": 6.62
+    },
+    {
+     "pair": "pen (handwriting) on paper",
+     "ratio": 8.87
+    },
+    {
+     "pair": "ink on paper",
+     "ratio": 16.12
+    },
+    {
+     "pair": "counter-ink on ink",
+     "ratio": 16.01
+    },
+    {
+     "pair": "takar-ink on takar-card",
+     "ratio": 17.47
+    },
+    {
+     "pair": "takar-soft on takar-card",
+     "ratio": 5.91
+    },
+    {
+     "pair": "takar-card on takar-ink (black button)",
+     "ratio": 17.47
+    },
+    {
+     "pair": "takar-ink on takar-ground",
+     "ratio": 15.32
+    },
+    {
+     "pair": "arus-ink on arus-bg",
+     "ratio": 15.9
+    },
+    {
+     "pair": "arus-soft on arus-surface",
+     "ratio": 7.14
+    },
+    {
+     "pair": "arus-mint on arus-surface",
+     "ratio": 10.49
+    },
+    {
+     "pair": "arus-bg on arus-mint (active chip)",
+     "ratio": 11.83
+    }
+   ],
+   "dark_variant": "None, on purpose. The counter is already the dark, saturated field, and paper and product windows must keep their real colours. A reversed theme would turn the counter into near-black with an amber pop, which is one of the looks the brief bans. The page sets color-scheme: light, and every token lives in :root, so a dark theme could be added later under the same token names if it is ever wanted.",
+   "refine_next": [
+    "The 50 percent still. The folding half of the chit reads more like a box base than a sheet bending. It needs a real two-panel fold that shows the back of the paper with gradient shading, and the flying fields should cover less of the panel's Subtotal row.",
+    "The Kopi Sudut banner. The vertical crease runs straight through 'KOPI' and 'SUDUT', which looks like a glitch at a glance. Move the crease off the letters, or let the banner rest partly folded.",
+    "Draw the stock card (Takar's second paper) and the SiteOS and Pixy turns, so all four products show both worlds and the system is proven beyond two pairs.",
+    "On phones the photo-lab envelope covers the cash book's Saldo column in the hero. The 2x2 arrangement needs either a third row or a horizontal shelf that scrolls with snap points.",
+    "The Lab tiles are clean but generic. Each should show a live still of its own study, for example the easing curve drawn from --ease-paper with real sample dots.",
+    "Check the amber focus ring on the green counter (4.13:1) and on wall grounds at 200% zoom, and add a second inner ring if it gets thin."
+   ],
+   "screenshots": [
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/ad-shopfront-desktop.png",
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/ad-shopfront-hero-desktop.png",
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/ad-shopfront-phone.png"
+   ]
+  }
+ ],
+ "verdicts": [
+  {
+   "lens": "Design jury (Awwwards Design, 40%): visual hierarchy, a real type system, colour with intent and restraint, generous and consistent spacing, designed states, alignment discipline, and whether the inner-page samples match the home samples. I rendered every candidate at 1440 wide (the literal 6400px command, plus a 16000px full-height render cut into tiles) and at a true 390px. The phone layout needed a 390px iframe wrapper in the scratchpad, because headless Chrome on this machine will not lay out narrower than 500px. I also read each file's CSS. Screenshots: /Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/judge-design-jury-{flatlay,forms,shopfront}-desktop.png, -desktop-full.png and -phone.png. The phone.png files are the literal command, so they show a 500px layout cropped to 390 and are not a true 390px render. The true 390px renders are at /private/tmp/claude-501/-Users-FarizsMBP-Documents-portfolio-portfolio/a10051d5-62b8-4bbd-b9fa-b6d986150f72/scratchpad/jdj/*-p390.png.",
+   "candidates": [
+    {
+     "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/ad-forms.html",
+     "score": 7.3,
+     "strengths": [
+      "It has the most complete type system of the three, and each family has a clear job: Barlow Condensed caps is what the print shop set, Kalam in carbon blue is what a person wrote, and Geist is the software and the site's own voice. The Paper / Software switch sets each option in its own world's type, so the system shows itself inside the control.",
+      "The hero has the richest information design. The statement sits over printed form fields (Name, Title, City) with values in Geist, the product index pairs each product with its paper, the nav items are tick boxes with the current page ticked by hand, and the cash book runs off the right edge like a real flat lay. Hierarchy and air are both good.",
+      "It has the best 50% still. Handwritten fields fly with faint trails, the sheet folds behind them, and the order panel waits with dashed slots, so it reads as a moment of travel. At 100% it is the most believable product of the three: a full Takar window with breadcrumb, menu list, qty badges and the order panel, and the numbers reconcile to Rp101.000.",
+      "The papers are believable as real Indonesian stationery: the glued-pad bon with a No. serial, the ruled buku kas with red column rules, the manila CUCI CETAK envelope with tick boxes. None of them uses receipt vocabulary.",
+      "The inner pages match the home page. The case-study header carries the same chit over the Meja screenshot, a five-field meta row in the same form language, and reading text at about 70 characters. The 404 is a blank numbered form (No. 0404) with 'kosong?' in the hand. It has wit and is on-concept.",
+      "The palette is calm and on-brief: a celadon counter, warm paper stocks, one carbon accent with a stated job, and the product colours kept inside their frames."
+     ],
+     "weaknesses": [
+      "The designed states are weak. Button hover is only ink mixed 14% toward carbon (line 287), so it is nearly identical to rest. Nav hover only tints the empty box. A juror would mark these as undesigned.",
+      "The numbering red breaks its own stated job ('Serial numbers on paper. Nothing else.'). It also colours the site's section numbers (.spec-label b, line 139) and the recipe A–F markers (line 492).",
+      "Barlow Condensed letterspaced caps is used for every site label, column head and section header. Together with the red serials, it pushes the chrome toward the print-shop and form vernacular that the brief warns about.",
+      "The 50% still has a ghost '1 × Nasi goreng kampung' printed over its own landing slot, which looks messy. The folding lower half reads as a flat trapezoid floor rather than a bending sheet.",
+      "On phone the hero papers are zoomed to about 0.56, so the print is around 7px, and Kopi Sudut is cut at the left viewport edge.",
+      "It has the most raw size literals outside :root: about 160 px/rem/em values, many of them letter-spacing and object dimensions. Its token discipline is the weakest of the three.",
+      "The nav says 'Fariz Warman' while the owner field says 'Muhamad Fariz Warman'. The 'Replaces' meta value wraps and breaks the shared baseline. The s-10 spacing label '4 to 8rem' wraps inside the scale."
+     ]
+    },
+    {
+     "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/ad-flatlay.html",
+     "score": 7,
+     "strengths": [
+      "It has the most tactile and varied paper of the three. The pink top copy sits over its yellow carbon second copy, the cash book is blue-ruled with a red margin, the shop banner is crisp white and the photo-lab envelope is kraft with prints sticking out. The light falloff and grain make these read as paper, not divs.",
+      "It has the most disciplined colour logic. One teal-grey counter, every hue belongs to a paper or a product, and the single carbon-blue accent marks both handwriting and everything the visitor can move. It has zero hex values and 61 OKLCH values, so it is the cleanest token file.",
+      "It has the clearest designed states. Hover turns the button carbon blue, the nav item gets a pill, focus is a double ring, and active goes to carbon-deep. Each state is distinct at a glance.",
+      "The type system is restrained: one Archivo family does the hierarchy through its width axis, Plex Mono is kept to figures, and Kalam is kept to the hand. The specimen shows the clamp() values live and has a full measured contrast table.",
+      "The home and case-study pages match. The case-study header has the Kalam tagline, a key/value meta table, and the same chit overlapping the product screenshot."
+     ],
+     "weaknesses": [
+      "The whole page is one mid-light teal laminate with no change of ground. Over its length it goes flat and low-drama, and the components and Lab areas read as a neutral spec sheet rather than a portfolio.",
+      "The hero statement breaks into six ragged lines, with 'that' and 'the' left alone on their own lines. That is weak line-setting for a display line at this size.",
+      "The 50% fold is a single rotateX on the lower third, so it reads as a skewed panel. The Lab tiles are plain white squares and look like generic cards.",
+      "The 404, a blurred grey rectangle and a paperclip, is the weakest of the three.",
+      "The 'Tanggal' column head collides with the red margin rule in the cash book. On phone the chit covers the envelope's 'Cuci cetak foto' header."
+     ]
+    },
+    {
+     "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/ad-shopfront.html",
+     "score": 6.8,
+     "strengths": [
+      "It has the strongest first impression. A full-bleed counter green with a 7.5rem Archivo 800 sign is confident and memorable, and it is well clear of the cream-serif and near-black-acid defaults.",
+      "It has the most coherent accent semantics. The amber price sticker is the product label, the current nav item and the progress handle, so it always means 'grab this' or 'you are here'.",
+      "It has the best 404 copy ('There is no table 404.') on a chit with Meja 404 crossed out. The case-study header is a green slab that matches the hero.",
+      "The software windows are clean and believable: the Takar panel and a dark Arus ledger with filter chips and mint income. The figures reconcile."
+     ],
+     "weaknesses": [
+      "Saturated green with amber stickers reads as supermarket or retail signage, and the designer names that risk. Under the sign, the four papers line up in a row like product cards rather than lying on a counter seen from above.",
+      "All the paper stocks are the same off-white, so the papers lose the tactile variety the concept depends on. The Kopi Sudut crease cuts straight through 'KOPI' and 'SUDUT' and looks like a rendering glitch.",
+      "Every turn stage, recipe and 404 is a green rounded-corner panel, so the page becomes a stack of rounded coloured cards. The sections below the turns drop the counter entirely and turn generic: plain wall, About and Contact rows with boxed arrow buttons.",
+      "With four families (Archivo, Plus Jakarta Sans, JetBrains Mono and Kalam), the body face, Plus Jakarta, adds little distinction over Archivo, and the label and print roles overlap.",
+      "The amber focus ring on green measures 4.13:1. That passes but is thin, and the active nav item turns into a solid amber block."
+     ]
+    }
+   ],
+   "winner": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/ad-forms.html",
+   "why": "Forms wins on the design criteria that matter most: a real, purposeful type system (print, hand and software as three visibly separate worlds that clearly belong to one site), the strongest information hierarchy in the hero, the only 50% still that reads as motion, the most believable software, and the closest match between home, case study and 404. Flatlay has the better paper colour and better states, but its single teal ground and generic Lab and 404 make it read as a calm spec sheet rather than a Site of the Day. Shopfront has the loudest first screen, but it drifts toward retail signage, flattens every paper to one white, and repeats one green rounded card. Forms' weaknesses are mostly fixable state and colour discipline, not concept problems.",
+   "graft": [
+    "From flatlay: the paper stock palette that ties each colour to a product. The Takar chit becomes a pink top copy with its yellow carbon second copy showing underneath, which also carries the carbon-blue accent story. The cash book keeps its blue rules and gets a red margin.",
+    "From flatlay: its hover, focus-visible and active treatments. Hover turns the button carbon, the nav item gets a pill or underline, focus is a double ring, and active goes to carbon-deep. These states are clearly different at a glance.",
+    "From flatlay: the soft north-light falloff gradient on paper, alongside forms' existing grain, so the sheets have light direction.",
+    "From shopfront: confidence in display scale. Consider widening the hero statement's measure so it sets in three lines, and give one section (the hero or the 404) a single change of ground for drama, without adopting the retail green.",
+    "From shopfront: the 404 line 'There is no table 404.' could become the headline over forms' blank No. 0404 form, since Meja 404 is the sharper joke."
+   ],
+   "must_fix_in_winner": [
+    "Redesign hover states so they read at a glance. Button hover is currently ink mixed 14% toward carbon (ad-forms.html line 287) and looks the same as rest. Nav-item hover only tints the empty box (line 295). Give each one a visible change of fill or underline.",
+    "Keep --numbering red to paper serials only, as its own token note says. Remove it from .spec-label b (line 139) and from the .recipe A–F markers (line 492).",
+    "Move the site-level labels (section headers, the About table heads, archive) from letterspaced Barlow caps to Geist, and keep Barlow Condensed for things printed on paper. As it stands the chrome drifts toward the print-shop look the brief bans.",
+    "Fix the 50% still. Remove the ghost '1 × Nasi goreng kampung' over-print. Give the fold a lit back face and a crease highlight so it reads as a sheet bending, not a trapezoid floor.",
+    "Rebuild the phone hero. Replace the zoom 0.56 cluster (about 7px print, Kopi Sudut clipped at the left edge) with a phone composition of two papers at real size, or a horizontal shelf. Re-check from 320px with no horizontal scroll.",
+    "Move hard-coded sizes into :root tokens. About 160 raw px/rem/em literals sit outside :root, which breaks the rule that every size comes from a token.",
+    "Make the owner's name consistent: 'Fariz Warman' in the nav against 'Muhamad Fariz Warman' everywhere else.",
+    "Fix the case-study meta row, where 'Replaces' wraps and breaks the shared baseline. Fix the s-10 spacing label '4 to 8rem', which wraps inside the scale.",
+    "Move or soften the vertical crease on the Kopi Sudut banner so it no longer cuts through the letters."
+   ]
+  },
+  {
+   "lens": "Usability (30 percent) plus the developer jury's accessibility read. I re-measured contrast from each file's :root OKLCH tokens with a Node script (OKLCH to sRGB to WCAG), including blended alpha rails. I rendered each page myself at 1440 wide (two 6400px halves) and at 390 wide. The phone shots come from a true 390px iframe wrapper because headless Chrome holds the plain --window-size=390 layout at 500px. I read the hero, turn, Arus, rest, components, case study and 404 shots. Judge renders are at /Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/judge-usability-{flatlay,forms,shopfront}-{desktop,desktop-2,phone,phone-2}.png. The temporary scripts were deleted.",
+   "candidates": [
+    {
+     "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/ad-shopfront.html",
+     "score": 7.5,
+     "strengths": [
+      "Best three-second read. At 1440x900 one screen holds the statement in three lines, the owner plate (name, title, web & motion, Jakarta), the nav and an explicit next step ('See the first turn'), plus all four papers labelled 01 TAKAR to 04 PIXY. A first-time visitor knows what the site is, that it has four products and where to click.",
+      "The phone hero keeps the same order: name and Menu button, a four-line statement, the owner plate, the CTA, then the papers. Hierarchy holds at 390.",
+      "Each turn still states its progress three ways: the % printed on the sticker handle, PAPER and SOFTWARE end labels on the track, and a Paper / Software switch with aria-pressed. Every handle is a real <button role=slider> with valuemin, valuemax and valuenow.",
+      "The current nav item is a filled amber sticker with dark ink (9.29:1), so it is not shown by hue alone. Contact rows have 44px arrow boxes.",
+      "Focus ring changes with the ground: ink on the wall, amber on the counter (4.12:1), and counter-ink for the handle. Measured pairs match the self-report: ink on wall 15.12, ink-soft on wall 6.74, counter-ink on counter 6.88, counter-soft on counter 5.06, pen on paper 8.87, takar-soft on card 5.91.",
+      "Reading measure is 33em, about 68 characters, at clamp(16px to 18px). Money in and out in Arus carry +/- signs, not only mint.",
+      "The case study header reads clearly: a labelled meta grid (What, For, Pilot, Paper it replaced) and a live demo link."
+     ],
+     "weaknesses": [
+      "body-sm is clamp(14px to 15px) and label is 12px uppercase tracked. CV rows, meta, recipe steps and Lab captions sit at 14px, which makes the small print the weakest of the three.",
+      "The progress track rail is 22% white on green and measures 1.63:1, below the 3:1 floor for a meaningful mark. The sticker and fill carry the state, but the extent of the track is nearly invisible.",
+      "Amber means three things: the current nav item, the focus ring on the counter and the product stickers. A focused current nav item gives an amber ring around an amber fill. The focus state of the 'Lab' nav demo is weaker than the active state beside it.",
+      "The handle's visible height is 32px. Its ::before pseudo-element raises the hit area to about 45px, which only just clears 44.",
+      "The phone hero: the photo-lab envelope covers the cash book's Saldo column and the '02 ARUS' sticker, so one of the four product labels is lost on phones. At 1440x900 the Arus sticker sits on the fold.",
+      "There is no product index in the hero. The only way into the products is the single CTA or scrolling, because the stickers are labels, not links."
+     ]
+    },
+    {
+     "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/ad-forms.html",
+     "score": 7.3,
+     "strengths": [
+      "Best wayfinding list. Under the hero sits a product index (Takar / THE KITCHEN ORDER CHIT →, Arus, SiteOS, Pixy) with 52px rows. A visitor sees all four destinations by name and paper, and it stays intact at 390.",
+      "Best handle. It is a 44x44 round button with a carbon ring and a 0%/50%/100% readout, plus the line 'Scroll, drag the handle, or use the arrow keys' on every stage. The keyboard equivalent is stated where it is needed.",
+      "The focus language is one carbon outline everywhere (6.58:1 on counter, 5.82 on counter-deep). The current nav item is shown by a hand-drawn tick, a shape, not by colour alone.",
+      "Strong contrast throughout: ink on counter 13.13, ink-soft 6.53, carbon on manila 5.46, numbering red on manila 4.91. Labels are 13 to 14px, slightly larger than in the shop-front design.",
+      "The phone composition is tidy: the Takar turn stacks label, switch, instruction, stage, handle; Arus pairs stack; the work register becomes a two-column table. Contact rows are 64px."
+     ],
+     "weaknesses": [
+      "The nav is drawn as empty tick boxes. A first-time visitor can read Work / Lab / About / Contact as checkboxes or filters to toggle, not as links. That is a genuine affordance risk in the main navigation.",
+      "The progress rail (--rule) measures 1.66:1 on counter and 1.47:1 on counter-deep, below 3:1.",
+      "Reading measure is 58ch, just under the 60 to 75 rule; in practice that is about 64 characters, borderline.",
+      "The 50% switch thumb sits between Paper and Software, so the selected state is ambiguous in the still.",
+      "On the phone, the hero papers bleed off both edges (Kopi Sudut cut on the left, Buku kas on the right). It is intentional, but it reads like overflow at a glance.",
+      "At 1440x900 the product index falls below the fold after SiteOS, and there is no single primary CTA."
+     ]
+    },
+    {
+     "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/ad-flatlay.html",
+     "score": 6.2,
+     "strengths": [
+      "Cleanest type floor: body clamp(17px to 19px), body-sm 16px, label 13px. Nothing on the page is under 13px.",
+      "The only candidate whose progress rail passes 3:1 (rule 3.74:1 on counter, 3.34 on the stage well). All measured pairs hold: ink 11.07, ink-muted 6.26, carbon 5.83 on the teal-grey ground.",
+      "One accent with one job (carbon: links, focus, progress), so 'blue means interactive' is learnable. The reading measure is 66ch.",
+      "Phone turn stills are clear, with a Turn label, the % and a reduced-motion note beside the switch."
+     ],
+     "weaknesses": [
+      "Fails the three-second test. At 1440 the statement breaks into six lines and runs past the 900px fold ('replaces / the / paperwork.' is below it). There is no CTA, and the four papers carry no product names, so a visitor cannot tell there are four products or where to go.",
+      "The slider is a <div role=slider> with no tabindex and no aria-valuemin or aria-valuemax, and its handle is a 20px square div. As drawn it is not keyboard-reachable. The 44px track height only rescues the pointer target.",
+      "The current nav item is only a 2px carbon underline. Hover and active nav both use the counter-well tint, which measures only about 1.1:1 against the counter, so states are hard to tell apart.",
+      "Everything sits on a mid-light coloured ground with no reading surface, so ink-muted secondary text drops to 5.59:1 on the well. That is the tightest budget of the three.",
+      "The 404 leaves a large empty field, with a blurred blank sheet and a paperclip on the left that read as a rendering fault."
+     ]
+    }
+   ],
+   "winner": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/ad-shopfront.html",
+   "why": "On the usability lens, shop front is the only candidate where a first-time visitor reads, inside one 1440x900 screen and again at 390, what this is (the statement), who made it (the name plate), that there are four products (numbered stickers) and what to do next (a primary CTA). The turn shows its state three times over, through the % on the handle, the end labels and an aria-pressed switch, and its sliders are real buttons with full ARIA. Its small text and low-contrast rail are fixable token changes. Forms scores close and has the better product index and handle, but its tick-box navigation is a structural affordance risk in the main nav. Flat lay has the best type floor but fails first-view comprehension and keyboard access on the slider.",
+   "graft": [
+    "From forms: the product index under the hero (product name plus 'the paper it replaced' plus an arrow, rows at least 52px). Put it under the owner plate so the papers' stickers have linked equivalents, and the hero offers four routes, not one CTA.",
+    "From forms: the 44x44 round handle hit area as the visible minimum, and the line 'Scroll, drag the handle, or use the arrow keys' under every stage.",
+    "From forms: one focus colour that is never reused as a state fill, plus a shape cue for the current page, so focus, current and product label never share one look.",
+    "From flatlay: the type floor (body-sm 16px, label at least 13px in sentence case) and a progress rail token that clears 3:1 (flatlay's rule is 3.74:1).",
+    "From flatlay: the reduced-motion note beside the switch ('Reduced motion: two stills'), so the switch's purpose is stated, not inferred."
+   ],
+   "must_fix_in_winner": [
+    "Raise --fs-body-sm to at least 1rem and --fs-label to at least 0.8125rem. Drop or reduce the 0.1em uppercase tracking on labels used as running text: CV meta, recipe steps, Lab captions and case-study meta are 14px today.",
+    "Replace --counter-rule as the track rail with an opaque token of at least 3:1 on --counter. It is 1.63:1 now, while the switch bed and dividers can keep the 22% rule.",
+    "Separate focus from current-page and product label. Give the focus ring its own token (counter-ink or a double ring of ink and counter-ink) and add a non-colour cue to the current nav item (an underline or marker as well as the fill). Re-check the focus state against a focused current item.",
+    "Make the visible handle at least 44px tall as well as wide, not 32px plus a pseudo-element hit area. Keep the 3px focus offset clear of the track at 0% and 100%.",
+    "Phone hero: re-stack the papers so no paper covers another's product sticker; '02 ARUS' is hidden under the envelope at 390. Each sticker should either be a link or be paired with a linked product index row.",
+    "Add the product index (Takar, Arus, SiteOS, Pixy, each with its paper) to the hero at both widths, so routing does not depend on one CTA or on scrolling.",
+    "Check the 1440x900 fold: lift the paper row about 40px so every sticker, including 02 ARUS, sits fully above it.",
+    "Production markup: give the handle aria-valuetext ('Paper', 'Halfway', 'Software'), make the Paper / Software switch a labelled group, and keep real :hover and :focus-visible rules beside the .is-* demo classes, as the component rows do now.",
+    "Verify the page has no horizontal scroll at 320px and that the Arus figures (cash-book Saldo against the ledger balance Rp5.015.000) agree, so the two stills read as the same data."
+   ]
+  },
+  {
+   "lens": "concept-fit (Creativity + Content, 30 percent): does the system express paper turning into software for small Indonesian operators, with authentic local detail; is it clear of the receipt, print-shop and machine-default looks; do the two worlds read as different but one system; would the real screenshots sit in it; could this owner plausibly have made it. Rendered all three at 1440 and 390 (the CLI 390 renders lay out at 500px, so I checked a true 390px iframe render too) and read the CSS.",
+   "candidates": [
+    {
+     "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/ad-forms.html",
+     "score": 8,
+     "strengths": [
+      "Has the most authentic local papers of the three. BON PESANAN with Tgl./Meja/No. 0417 fields, a glue strip and JUMLAH. BUKU KAS with BULAN NOVEMBER and red column rules. CUCI CETAK with HASIL WARNA tick boxes. KARTU STOK with BARANG Ayam and SISA 4,2 kg. These read as Indonesian stationery, not as a costume.",
+      "The 50% still shows the concept best of the three. Kalam lines lift off the chit and one ('1 × Nasi goreng kampung') has already landed in Geist inside the order panel, so the handwriting visibly turns into software type mid-flight.",
+      "The two type worlds are cleanly separated: Barlow Condensed caps for print, Kalam for the hand, Geist for software. The Paper / Software switch sets each option in its own world's type, so the control carries the idea.",
+      "The 100% Takar still looks like a real till: a menu list with quantity badges, an order panel, Rp64.000/25.000/12.000, Subtotal and Total Rp101.000, black 'Buka sif untuk melayani'. The Arus cash book balances to the Arus window (Rp5.735.000). possum.png, which is light with a green brand, sits naturally on the pale celadon counter in the case-study header, with a mini chit overlapping it.",
+      "The 404 is a blank numbered form, BON PESANAN No. 0404 with 'kosong?' written in the hand. It is witty, local and nothing like VOID. The owner block as printed form fields and the hand-ticked nav make the site chrome itself carry the concept, which feels personal to this owner.",
+      "No receipt vocabulary: no thermal slip, barcode, stamp or dotted leaders. Mono is kept for data."
+     ],
+     "weaknesses": [
+      "Barlow Condensed letterspaced caps leak into the site's own chrome: section labels ('1 TOKENS', '3 THE TURN, TAKAR...'), table heads and the hero product index (THE KITCHEN ORDER CHIT...). Together with red numerals on every section label (.spec-label b uses --numbering, and the recipe counters use it too), this breaks its own rule that red is for serials on paper only. It pulls the page toward the print-shop look the brief bans.",
+      "The 50% fold reads as a flat trapezoid floor plane, not a sheet bending.",
+      "Phone hero: the paper cluster is shrunk to about 0.56, so the print on it is about 7px.",
+      "Lab tiles are thin line icons, and the Takar 100% panel has dead space under the menu."
+     ]
+    },
+    {
+     "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/ad-flatlay.html",
+     "score": 7.4,
+     "strengths": [
+      "The Takar chit is the most authentic single object across all three: a pink nota top copy with the yellow carbon copy showing underneath (an Indonesian duplicate order pad). It carries Ziggy Lounge, No. 0418 and Meja 4.",
+      "The colour logic is the most disciplined: one calm teal-grey counter, all colour comes from the papers, and one carbon blue that is both the handwriting and everything the visitor can move. The paper (grain, falloff, cut corner, rotation) and the software (square, crisp) read as two worlds on one counter.",
+      "The numbers hold up everywhere: the ledger balances and maps row by row to the dark-green Arus window with its mint and red amounts. The Takar 100% panel is accurate.",
+      "The 'Cuci cetak foto / Amplop 27 / Nama Fariz' envelope with three prints sticking out is a charming, plausible detail.",
+      "The phone composition is clean and complete."
+     ],
+     "weaknesses": [
+      "The site chrome (nav, big statement on the left, papers on the right, About and Contact) is the most generic of the three. Remove the papers and it is a standard grotesk portfolio with no owner signature.",
+      "The 50% still is weak: a rotateX shear on the lower third and two fields in white chips. The turn barely reads.",
+      "Lab tiles are plain white squares with generic diagrams, close to the anti-pattern card grid.",
+      "The hero leaves the lower-right of the counter empty, and the papers look small against the 112px statement. The 404 (a faint sheet silhouette with a paper clip) is pleasant but low on concept."
+     ]
+    },
+    {
+     "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/ad-shopfront.html",
+     "score": 6.9,
+     "strengths": [
+      "The most memorable first screen: a painted-shopfront green with a heavy Archivo sign and the four papers laid out like goods. It is bold and local, and well clear of the cream-serif and near-black-acid defaults.",
+      "The amber price sticker is one mark with one meaning ('grab this / you are here'): product index, progress handle and current nav. That is an elegant way to unify the system.",
+      "The 404 'There is no table 404.' with 'Meja 404?' written and struck through on a blank BON PESANAN is the best 404 line of the three.",
+      "The numbered sticker callouts in the paper and window recipes are clear and on-concept."
+     ],
+     "weaknesses": [
+      "The counter green is taken from Arus. On the Arus turn, the dark-green Arus window sits on a green well and nearly disappears. That weakens the 'product keeps its colour inside the frame' idea exactly where it matters.",
+      "Every stage and the case-study header is a green rounded panel with an amber tag in the corner. That drifts toward 'rounded cards with an accent' and toward supermarket signage, which the designer admits is a risk. It reads more retail than engineer.",
+      "The Kopi Sudut banner crease cuts through the letters (KOP|I SUD|UT) and looks like a rendering glitch.",
+      "Its 50% fold reads as a box base. The site's own type split (Archivo shop sign against Plus Jakarta) is less clearly paper versus software than Forms' print/hand/software split."
+     ]
+    }
+   ],
+   "winner": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/ad-forms.html",
+   "why": "Forms expresses the concept itself, not just its props. The papers are real Indonesian stationery (bon pesanan, buku kas, kartu stok, cuci cetak), filled in by a hand. The software is set clean in another family. The 50% still is the only one where you can see handwriting become interface type. It extends the idea into the site's own chrome (form-field owner block, hand-ticked nav, a numbered blank form as the 404), so it feels authored by this owner and not templated. Flatlay is calmer and more disciplined but generic outside the papers. Shopfront is the boldest, but its Arus-green counter swallows the Arus product and it leans toward retail signage. Forms' one real risk, print-shop drift, sits in the chrome and can be fixed. It is not built into the concept.",
+   "graft": [
+    "From flatlay: the Takar chit as a pink top copy with the yellow carbon copy offset underneath. Replace Forms' plain white pad sheet with this duplicate order pad; it is the most authentic Takar paper on any page.",
+    "From flatlay: sentence-case site labels in the software family, plus flatlay's single-meaning carbon blue. Use them for all site chrome so Barlow caps and red stay on paper only.",
+    "From flatlay: the 'Amplop 27 / Nama Fariz' envelope with three prints sticking out, and a ledger that balances and maps row by row to the software rows. Keep this numerical exactness on every pair.",
+    "From shopfront: one unified 'you can grab this / you are here' mark for the progress handle and the current nav item (in carbon, not amber), so the hand-tick and the handle read as the same gesture.",
+    "From shopfront: the 404 copy idea 'There is no table 404', with 'Meja 404?' struck through. Combine it with Forms' blank No. 0404 form and 'kosong?'.",
+    "From shopfront: numbered callout markers on the paper and window recipes, and its 2x2 phone hero, which keeps the papers legible instead of zooming the whole cluster to 0.56."
+   ],
+   "must_fix_in_winner": [
+    "Take Barlow Condensed letterspaced caps out of the site chrome: section labels, token table heads, the type-role caption and the hero product index ('THE KITCHEN ORDER CHIT...'). Keep print type on paper only, otherwise the page drifts toward the print-shop look the brief bans.",
+    "Stop using --numbering red outside paper serials. Section label numerals (.spec-label b) and the recipe list counters (.recipe li::before) both use it, which breaks the stated rule 'Serial numbers on paper. Nothing else.'",
+    "Redo the 50% still so the lower half reads as a sheet folding, not a flat trapezoid floor: show a lit back face, a crease highlight and the shadow cast onto the lower panel.",
+    "Replace the phone hero's zoom: 0.56 paper cluster, which puts print at about 7px, with a phone-specific arrangement (a 2x2 layout, or two papers peeking).",
+    "Fill the dead space under the Takar 100% menu, using only verified labels. Fix the case-study meta row, where the 'Replaces' value wraps and breaks the shared baseline.",
+    "Make the Lab tiles frames from the actual studies rather than thin line icons; Outbox especially.",
+    "Before production: draw the SiteOS and Pixy pairs, self-host Geist, Barlow Condensed and Kalam with size-adjust fallbacks, and check the 390px layout on a real device or with DevTools emulation (headless Chrome lays out at 500px at --window-size=390)."
+   ]
+  }
+ ],
+ "final": {
+  "base_file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/ad-forms.html",
+  "final_file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/ad-final.html",
+  "decisions": [
+   "BASE: Forms. Two of the three juries (design 7.3, concept 8.0) chose it. It is the only candidate whose concept reaches the site's own structure, its papers are the most authentically Indonesian, and its 50% still is the only one where you see handwriting turn into software type. Its weaknesses were in execution, not concept.",
+   "PALETTE LOGIC (two sentences): The site sits on one pale celadon counter with one dark ink. Every other hue belongs to a paper stock or to a product frame, and only two colours have interface jobs: carbon blue (the hand, meaning handwriting plus anything the visitor moves or presses) and numbering red (serials printed on paper, nothing else).",
+   "DELIBERATE RISK: The site chrome is set out like a form while carrying no print type. The owner block is three ruled fields (Title, City, Now), the About table is a register, and the current nav item is underlined with a hand-drawn carbon ballpoint stroke rather than a pill or a colour. Only the Paper option of the Paper / Software switch is set in Barlow caps, because it names paper. This keeps the concept in the chrome and keeps the chrome clear of the print-shop look, but it relies on one SVG scrawl to mark the current page.",
+   "No dark variant, by decision, and the reason is stated in a comment at the top of :root. The papers are physical objects lit on a daytime counter. A dark counter would be a second photograph, not a theme: the paper would glow like UI cards and Takar's near-white UI would invert. color-scheme is light.",
+   "Type: Geist is the site's voice and the software type. Geist Mono is for figures and data only. Barlow Condensed appears only on paper. Kalam appears only on paper, always in carbon. That is three families plus one handwriting face.",
+   "Moved every site label (section labels, table heads, the archive key, owner field keys, progress end labels) from letterspaced Barlow caps to Geist 600 in sentence case at 13px or more. Section numbers are now ink in mono, not red.",
+   "Numbering red is now used only on printed serials (No. 0417, 2291, 0088, 0404). Recipe markers are mono ink numerals, and the callout dots on the recipes are ink.",
+   "Nav: removed the empty tick boxes, which read as checkboxes (usability risk). Items are plain text, and the current page gets a hand-drawn carbon underline. That is a shape cue, so colour does not carry it alone, and the hand still sits in the chrome.",
+   "Hero: a three-field owner row (Title, City, Now) and a numbered product index (01 Takar, the kitchen order chit, through 04 Pixy) with 52px rows. The index ends about 805px below the nav, so statement, owner, four routes and the papers all fit in 1440x900. The wordmark and the name are both 'Muhamad Fariz Warman', so the name is consistent.",
+   "Statement kept at four balanced lines (display max 5.5rem). Three lines would need about 930px of measure and would push the papers below the fold.",
+   "50% still rebuilt. The ghost over-print is gone. Ayam bakar madu has already landed as a Geist row (Rp64.000, subtotal Rp64.000). Nasi goreng kampung is in flight on a pink scrap with a lift shadow and a blurred two-step trail. The top copy's lower half folds up toward the viewer past 90 degrees, so its lit back face shows, with a crease highlight. The yellow carbon copy stays behind and shows the faint carbon of all three lines: 'the carbon copy keeps the record'.",
+   "Switch semantics at 50%: the switch shows the end the turn is heading to (ties go forward), and the page says so beside the switch. This removes the ambiguous thumb parked between Paper and Software.",
+   "Progress: the visible handle is 44px and prints its own percent (0%, 50%, 100%) in mono, with role=slider, aria-valuemin, aria-valuemax, aria-valuenow and aria-valuetext (Paper, Halfway, Software). The rail uses a new opaque --rule-strong token, which measures 3.59:1 on the counter and 3.18:1 on counter-deep (it was 1.66 and 1.47). The fill is 3px carbon.",
+   "Takar at 100%: the menu is a two-column card grid with selected cards outlined, which removes the dead space. The status line reads 'Tersimpan di perangkat', a verified label. Every number reconciles: 2x32.000 + 25.000 + 2x6.000 = Rp101.000.",
+   "Arus corrected against the evidence file. The real app has no per-row running balance, so the window now shows verified labels only (Home, Total balance, In this month, Out this month, Cash / Bank / E-wallet, Transactions). Figures: in 6.620.000, out 885.000, total Rp5.735.000, matching the cash book's last Saldo. The accounts (735.000 + 4.600.000 + 400.000) sum to the same total. A caption states the caveat.",
+   "Phone hero: no zoom. The papers sit at real size on a horizontal scroll-snap shelf inside its own overflow container. The chit comes first, the next paper peeks in, and a 'The counter, four papers / Swipe' label sits above. The index follows at full width. Section 1's token tables reflow at phone width. Measured with a DOM script: no element overflows at 320, 390 or 1440, and documentElement.scrollWidth equals the viewport width at all three.",
+   "Kopi Sudut banner is now HVS white, with one horizontal crease at 68%, between the tagline and the small print. It no longer cuts through letters.",
+   "Case-study meta reduced to four short single-line fields (For, Replaces 'Kitchen chit, stock card', Pilot, Demo), aligned to the end so they share a baseline. The tagline is set in Kalam over the Geist translation. The prose runs at the 66ch measure.",
+   "404: the headline is 'There is no table 404.' on a blank BON PESANAN No. 0404. On the chit, '404' in the Meja field is struck through by hand, with 'kosong?' in the margin. It has a primary button and a text link.",
+   "Token hygiene: every size outside :root was moved to a named token, including measures, spec column widths, underline offset, ink bleed and the short field width. An audit script found no px/rem/em/ch/vw literals left outside :root, no hex, no rgb/hsl, and no inline style literals. The one exception is the 640px media query, because custom properties cannot be read there. It is documented in :root.",
+   "Lab tiles are drawn frames from each study, not icons. Easing: the paper curve with equal-time sample dots beside the software steps. Keyframes: three tracks with keys and a carbon playhead at t 0.42. Paper: the pink sheet with its flap folding over the yellow copy. Outbox: three queued pink chits waiting for a tray, captioned with the verified label 'Belum sinkron · 3'."
+  ],
+  "grafted": [
+   "From flatlay: the Takar chit as a pink top copy (paper-pink) with its yellow carbon second copy (paper-yellow) offset beneath. It is used on the hero, the turn, the case-study header and the 404, and at 50% it carries the idea that the carbon copy keeps the record.",
+   "From flatlay: the paper-ledger stock for the cash book, cool white with blue row rules and red column rules. The Tanggal column was widened to 17% so the header no longer collides with the rule.",
+   "From flatlay: the north-west light falloff on every sheet. A ::before soft-light gradient runs from sheen to fold-dark, under ::after grain at multiply. The grain is 3.5% alpha, so under 5%.",
+   "From flatlay: distinct designed states. Button: ink at rest, carbon fill on hover, carbon-deep plus shadow-press plus a 1px drop when active. Link: carbon text and a 2px underline on hover, carbon-deep on a tint when active. Nav: counter-deep pill on hover, pill plus carbon-deep text when active. Focus everywhere is a 2px carbon ring with a 2px counter-coloured gap.",
+   "From flatlay: the type floor (body-sm at least 16px, label at least 13px in sentence case), a meaningful rail token that clears 3:1, and the 'Reduced motion: two stills' note.",
+   "From flatlay: numerical exactness on every pair (Rp101.000 reconciles, and the cash book equals the Arus totals). Also the 'Nama Fariz' handwriting on the photo-lab envelope.",
+   "From shopfront: the 404 line 'There is no table 404.', combined with Forms' blank numbered form and 'kosong?'.",
+   "From shopfront: a numbered product system (01 to 04) that runs through the hero index and the turn headings ('01 · Takar', '02 · Arus'), and numbered callout dots on both recipes.",
+   "From shopfront: one mark meaning 'the hand is here' (current nav scrawl, handle ring, focus ring, all carbon), done in carbon instead of amber, with no fills reused as focus.",
+   "From shopfront and the usability jury: an above-the-fold route list, and percent printed on the handle so the turn shows its progress twice (handle and rail fill, plus end labels).",
+   "From the forms usability strengths (kept): the 'Scroll, drag the handle, or use the arrow keys' line on the stage, and the hero product index with 52px rows."
+  ],
+  "fonts": [
+   {
+    "family": "Geist",
+    "role": "Site voice and all software: display, h1 to h3, body, body-sm, labels, nav, buttons, owner fields, and every product UI (Takar, Arus)",
+    "axes_or_weights": "Variable wght 400..700 (uses 400, 500, 600, 700). Tabular numerals required."
+   },
+   {
+    "family": "Geist Mono",
+    "role": "Figures and data only: section numbers, progress percent on the handle, motion values, CV dates, index numbers, lab frame captions",
+    "axes_or_weights": "wght 400..500"
+   },
+   {
+    "family": "Barlow Condensed",
+    "role": "Print on paper only: form titles (BON PESANAN, BUKU KAS, CUCI CETAK, KARTU STOK), field labels, ledger column heads, the banner, numbering-machine serials. The one sanctioned off-paper use is the 'Paper' option of the switch, because it names paper.",
+    "axes_or_weights": "Static 500, 600, 700 (no variable axis on Google Fonts)"
+   },
+   {
+    "family": "Kalam",
+    "role": "Handwriting on paper only, always carbon: chit items and total, cash-book rows, envelope name, the struck '404', 'kosong?', the Takar tagline in the case study",
+    "axes_or_weights": "Static 400, 700"
+   }
+  ],
+  "usage_rules": [
+   "Copy the :root block verbatim as tokens.css. No colour, size, space, radius, shadow, leading or tracking value may appear outside it. Derive values with calc() from tokens. The 640px media query is the only literal; keep it in sync with the comment in :root.",
+   "Carbon is the only accent. Use it for handwriting, the progress handle and fill, the focus ring, link and button hover, and the current-page scrawl. Never use it for decoration, headings or section markers.",
+   "Numbering red is only for serial numbers printed on paper.",
+   "Barlow Condensed and Kalam never appear in site chrome, prose, tables or labels. Site labels are Geist 600 in sentence case at --t-label (13px or more), never letterspaced caps.",
+   "Body text uses --t-body (17 to 19px) at max-width var(--measure) (66ch). Captions and table rows use --t-body-sm (16px or more). Object sizes (--o-*) are for content inside a paper or product window only.",
+   "Meaningful lines (progress rail, index and contact row edges, control borders) use --rule-strong (3.59:1). --rule is for decorative hairlines only.",
+   "Focus is a 2px carbon outline with a 2px offset on every interactive element. Never signal focus by fill. The current page needs the scrawl shape, not colour alone.",
+   "Every interactive target is at least --hit (44px). The handle's visible size is 44px. Every drag has keyboard steps (arrows 5%, Home and End) and the Paper / Software switch as its button equivalent.",
+   "Paper: --r-paper corners, its own --stock, ::before falloff plus ::after grain, rotation up to 6 degrees, shadow-rest at rest and shadow-lift only while held or in flight. Software: --r-soft, 1px product line, flat, never rotated, same shadow-rest.",
+   "Products keep their own colours only inside their frame (tk-*, ar-*). Never let a product colour become a site colour.",
+   "Only state product facts that are in the brief or docs/superpowers/evidence. Arus has no per-row balance column, and its UI is English. Takar's UI labels are Indonesian.",
+   "Motion: paper uses --ease-paper (480 lift, 640 travel, 900 fold, 220 settle, no overshoot). Software uses steps(3) or --ease-software-ui at 120 or 200ms with rows 60ms apart. Reduced motion: two stills plus the switch, and no travel.",
+   "Decorative papers are aria-hidden, and their content exists as real DOM text elsewhere (the product index, the turn captions)."
+  ],
+  "component_recipes": [
+   {
+    "component": "Text link",
+    "recipe": "Ink text, 1px --rule-strong underline at --underline-offset. Hover: carbon text and a 2px carbon underline. Focus-visible: 2px carbon outline with a 2px gap. Active: carbon-deep text and underline on a --carbon-wash background. Transitions 120ms --ease-software-ui."
+   },
+   {
+    "component": "Button",
+    "recipe": "min-height --hit, padding 0 --s-5, --r-soft corners, ink fill, paper text, Geist 600 body-sm, shadow-rest, nowrap. Hover: carbon fill with on-carbon text (8.04:1). Focus-visible: carbon ring with a 2px gap. Active: carbon-deep fill (11.67:1), shadow-press, translateY(1px)."
+   },
+   {
+    "component": "Navigation item",
+    "recipe": "Plain Geist 500 text in a --hit-tall pill area with --s-3 inline padding. Current page (aria-current): a hand-drawn carbon SVG scrawl under the word, set in px inside the item. Hover: counter-deep pill. Focus-visible: carbon ring. Active: pill plus carbon-deep text plus 1px drop. Phone: a bordered Menu button."
+   },
+   {
+    "component": "Progress (the turn)",
+    "recipe": "Grid: Geist end labels 'Paper' and 'Software', with the track between. The track is --hit tall, with a 2px --rule-strong rail, 3px carbon fill to --p, and 2px tick marks at 0, 0.5 and 1. The handle is a 44px circle (2px carbon ring on paper) that prints its percent in mono, role=slider with valuemin, valuemax, valuenow and valuetext. Hover: --carbon-wash fill plus shadow-lift. Focus: ring with a gap. Active (dragging): carbon fill, on-carbon text, shadow-lift."
+   },
+   {
+    "component": "Paper / Software switch",
+    "recipe": "A group of two aria-pressed buttons in a counter-deep bed with a --rule-strong border and a paper thumb (shadow-rest) translated by --p. 'Paper' is Barlow caps and 'Software' is Geist, each in its own world's type. The selected option is ink (Paper selected is carbon). Hover on the unselected option: ink text plus an underline. Focus: inset carbon ring on the option. Active: the thumb becomes --carbon-wash with shadow-press. During the turn it shows the end being approached."
+   },
+   {
+    "component": "Sheet of paper",
+    "recipe": ".sheet: --stock background (pink chit, yellow copy, ledger, HVS, manila), --r-paper, shadow-rest plus a 1px lit top inset, rotate(--tilt) of 6 degrees or less, isolation. ::before is a 160deg soft-light falloff from sheen to fold-dark. ::after is grain at multiply (3.5%). Fold: .crease-h, 2px half fold-light and half fold-dark, never across lettering. Print: Barlow caps in --print, rules at --print-hair, serials in numbering red. Hand: Kalam in carbon, 3px above the rule, rotated under 1 degree, 0.5px ink bleed. A chit is a .chit-stack with the yellow .copy offset by --carbon-offset under the pink top copy."
+   },
+   {
+    "component": "Software window",
+    "recipe": ".win: product ground, 1px product line, --r-soft, shadow-rest (the same as paper), overflow hidden, Geist at object sizes with tabular numerals, never rotated, no grain or gradient. Title bar at --hit height: product mark, name, crumb, and a status on the right. Content uses the product's real labels only. Rows enter in steps(3) over 200ms, 60ms apart."
+   },
+   {
+    "component": "Product index row",
+    "recipe": "A grid of mono number, Geist 600 name, body-sm ink-soft paper description and an arrow. min-height --row (52px), --rule-strong edges, counter-deep on hover. On phone, the name and description stack beside the number."
+   },
+   {
+    "component": "Phone counter shelf",
+    "recipe": "Below 640px the cluster becomes an overflow-x:auto flex row with scroll-snap x mandatory, padded by the gutter plus --s-2 and bled to the viewport edges. Papers sit at real size with the chit first, and a ruled 'The counter, four papers / Swipe' label sits above. The page itself never scrolls horizontally."
+   }
+  ],
+  "open_risks": [
+   "MEASURED CONTRAST (OKLCH to sRGB to WCAG, Node script, since deleted). Ink on: counter 13.13, counter-deep 11.60, paper 15.95, carbon-wash 13.21. Ink-soft on: counter 6.53, counter-deep 5.78, paper 7.94. rule-strong (mark) on: counter 3.59, counter-deep 3.18. Carbon on: counter 6.58, counter-deep 5.82, paper 8.00, paper-pink 6.41, paper-yellow 7.19, paper-ledger 7.81, manila 5.46, carbon-wash 6.62. carbon-deep on: counter-deep 8.45, manila 7.93, carbon-wash 9.62. on-carbon on: carbon 8.04, carbon-deep 11.67. Print on: paper 12.79, paper-pink 10.25, paper-yellow 11.50, paper-ledger 12.49, manila 8.74. Numbering on: paper 7.19, paper-pink 5.76, manila 4.91. Takar: tk-ink on tk-card 17.85, tk-ink on tk-ground 15.89, tk-soft on tk-card 6.44, tk-soft on tk-ground 5.74, tk-on on tk-primary 18.02. Arus: ar-ink on ar-ground 15.61, ar-ink on ar-panel 13.73, ar-soft on ar-panel 6.94, ar-soft on ar-ground 7.89, ar-mint on ar-panel 10.49, ar-mint on ar-ground 11.92. Decorative only: ledger-blue on paper-ledger 2.12, ledger-red on paper-ledger 3.33.",
+   "Known low-contrast exception, left as is: the faint carbon impressions on the yellow copy in the 50% still are carbon at 45% opacity and fall below 4.5:1. They are aria-hidden duplicates of text already read on the chit, and the faintness is the point. The impeccable design hook flagged line 1029 for this. I did not add an ignore rule.",
+   "The 50% fold is still a static CSS still. The back-face flap reads as a sheet folding toward you, but at full size it hides the lower part of the chit header. In the real build the fold angle should be scrubbed (0 to 180 degrees), not frozen at 118 degrees, with a shadow cast onto the yellow copy.",
+   "SiteOS and Pixy pairs are not drawn yet. Only Takar and Arus prove the paper-to-software turn. The banner and envelope appear only as hero papers.",
+   "The Arus window is built from evidence labels, but the brief describes its look (dark green with mint) differently from the evidence (jade on bright paper, English UI). Check the window against arus-finance.png and the live app before building.",
+   "possum.png shows the older Meja UI (green accents) in the case-study header, while the turn draws the brief's near-monochrome Takar. A current Takar screenshot would make the two match.",
+   "Phone renders: headless Chrome on this Mac lays out at 500px even with --window-size=390. The literal 390 command was not used. ad-final-phone.png and ad-final-phone-2.png were made by loading the page in a 390px iframe (true 390 layout) and cropping to 390, covering 0 to 9800px and 9800 to 19600px. Overflow was checked with a DOM script at 320, 390 and 1440: scrollWidth equals the viewport and no unclipped element overflows. Still verify on a real device.",
+   "The phone counter shelf depends on swipe discovery. The label and the peeking cash book are the only cues; add snap-position dots if testing shows people miss it.",
+   "Hero fold check is from the full-page render. The index ends about 805px below the nav at 1440 wide; re-check at 1280x720, where it will fall below the fold.",
+   "Fonts load from Google Fonts in this specimen. Production must self-host Geist, Geist Mono, Barlow Condensed and Kalam with size-adjust fallbacks.",
+   "Refine next: scrub the fold properly; draw the SiteOS banner-to-builder and Pixy envelope-to-editor pairs; replace the Outbox tray square with a frame from the real study; one change of ground for drama (a counter-deep band for the 404 or the case-study header) was considered and left out to keep one counter."
+  ],
+  "screenshots": [
+   "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/ad-final-desktop.png",
+   "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/ad-final-desktop-full.png",
+   "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/ad-final-phone.png",
+   "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/ad-final-phone-2.png"
+  ]
+ }
+}

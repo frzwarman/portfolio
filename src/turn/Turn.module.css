@@ -1,0 +1,294 @@
+/*
+  The turn's shell (docs/superpowers/studies/ad-final.html, section 3): a stage well on the counter,
+  a Paper / Software switch above it and a rail with a 44px handle below it.
+  Without JavaScript the section is two stills stacked; `.is-live` (set by the engine) makes it a
+  tall section with a sticky stage. `.is-reduced` keeps the stills and cross-fades them in place.
+*/
+
+.turn {
+  --top-bar: calc(var(--s-4) + var(--hit) + var(--s-3));
+}
+
+.copy {
+  margin-bottom: var(--s-6);
+}
+.copy ul {
+  margin-top: var(--s-3);
+}
+
+/* ---------- the section and its stage ---------- */
+.sticky {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.well {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-7);
+  padding: var(--s-6) var(--s-4);
+  border-radius: var(--r-soft);
+  background: var(--counter-deep);
+  /* the product inside may recompose for the engine's one-column layout (under 760px of stage) */
+  container-type: inline-size;
+}
+
+.turn:global(.is-live) .section {
+  height: calc(var(--len) * 100svh);
+}
+.turn:global(.is-live) .sticky {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  padding-block: var(--s-4);
+}
+.turn:global(.is-live) .well {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  overflow: clip;
+}
+.turn:global(.is-live) .well > * {
+  grid-area: 1 / 1;
+}
+
+/* controls do nothing without JavaScript */
+.turn:not(:global(.is-live)) .top,
+.turn:not(:global(.is-live)) .progress {
+  display: none;
+}
+
+/* ---------- the switch: shows the side the turn is on ---------- */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  min-height: var(--hit);
+}
+.switch {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  padding: var(--stroke-3);
+  border: var(--hair) solid var(--rule-strong);
+  border-radius: var(--r-soft);
+  background: var(--counter-deep);
+}
+.thumb {
+  position: absolute;
+  top: var(--stroke-3);
+  bottom: var(--stroke-3);
+  left: var(--stroke-3);
+  width: calc(50% - var(--stroke-3));
+  border-radius: calc(var(--r-soft) - var(--stroke-3));
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+  transition: transform var(--dur-software-l) var(--ease-software-ui);
+}
+.turn:global(.is-software) .thumb {
+  transform: translateX(100%);
+}
+.switch button {
+  position: relative;
+  min-height: calc(var(--hit) - var(--stroke-3) * 2);
+  padding-inline: var(--s-4);
+  border: 0;
+  border-radius: calc(var(--r-soft) - var(--stroke-3));
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+/* each option in its own world's type: print names paper */
+.sp {
+  font: 600 var(--t-label) / 1 var(--f-print);
+  text-transform: uppercase;
+  letter-spacing: var(--tr-print);
+}
+.ss {
+  font: 500 var(--t-body-sm) / 1 var(--f-sans);
+}
+.switch [aria-pressed="true"] {
+  color: var(--ink);
+}
+.switch .sp[aria-pressed="true"] {
+  color: var(--carbon);
+}
+.switch button:hover:not([aria-pressed="true"]) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: var(--underline-offset);
+}
+.switch button:focus-visible {
+  outline: var(--stroke-2) solid var(--carbon);
+  outline-offset: calc(var(--focus-gap) * -1);
+}
+.switch:active .thumb {
+  background: var(--carbon-wash);
+  box-shadow: var(--shadow-press);
+}
+.instr {
+  font: 400 var(--t-body-sm) / var(--lh-ui) var(--f-sans);
+  color: var(--ink-soft);
+}
+
+/* ---------- the rail and its handle ---------- */
+.progress {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-4);
+}
+.end {
+  font: 600 var(--t-label) / 1 var(--f-sans);
+  color: var(--ink-soft);
+}
+.track {
+  position: relative;
+  height: var(--hit);
+  margin-inline: calc(var(--hit) / 2);
+}
+.track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: var(--stroke-2);
+  transform: translateY(-50%);
+  background: var(--rule-strong);
+}
+.fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - var(--stroke-3) / 2);
+  height: var(--stroke-3);
+  background: var(--carbon);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.mk {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--at) * 100%);
+  width: var(--stroke-2);
+  height: var(--s-3);
+  background: var(--rule-strong);
+  transform: translate(-50%, -50%);
+}
+/* the native range does the work; its thumb is the handle's hit area, the handle is drawn above it */
+.range {
+  position: absolute;
+  z-index: 2;
+  inset: 0 calc(var(--hit) / -2);
+  width: calc(100% + var(--hit));
+  height: var(--hit);
+  margin: 0;
+  opacity: 0;
+  cursor: grab;
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  touch-action: pan-y;
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--hit);
+  height: var(--hit);
+}
+.range::-moz-range-thumb {
+  width: var(--hit);
+  height: var(--hit);
+  border: 0;
+}
+.range:active {
+  cursor: grabbing;
+}
+/* the wrapper slides by p of the rail's width; the clip keeps its empty overhang out of the page's scroll width */
+.handleClip {
+  --spill: calc(var(--hit) / 2 + var(--stroke-2) + var(--focus-gap));
+  position: absolute;
+  inset: calc(var(--s-2) * -1) calc(var(--spill) * -1);
+  overflow: clip;
+  pointer-events: none;
+}
+.handleWrap {
+  position: absolute;
+  inset: var(--s-2) var(--spill);
+  transform: translateX(0%);
+}
+.handle {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: var(--hit);
+  height: var(--hit);
+  margin: calc(var(--hit) / -2) 0 0 calc(var(--hit) / -2);
+  border: var(--stroke-2) solid var(--carbon);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-rest);
+  font: 500 var(--o-ui-s) / 1 var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--dur-software) var(--ease-software-ui),
+    box-shadow var(--dur-software) var(--ease-software-ui);
+}
+.range:hover ~ .handleClip .handle {
+  background: var(--carbon-wash);
+  box-shadow: var(--shadow-lift);
+}
+.range:focus-visible ~ .handleClip .handle {
+  outline: var(--stroke-2) solid var(--carbon);
+  outline-offset: var(--focus-gap);
+}
+.range:active ~ .handleClip .handle {
+  background: var(--carbon);
+  color: var(--on-carbon);
+  box-shadow: var(--shadow-lift);
+}
+
+/* ---------- wide: the text column holds beside the sticky stage ---------- */
+@media (width >= 75rem) {
+  .turn {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0 var(--s-5);
+  }
+  .copy {
+    grid-column: 1 / 4;
+    align-self: start;
+    position: sticky;
+    top: 0;
+    margin: 0;
+    padding-top: var(--top-bar);
+  }
+  .section {
+    grid-column: 4 / 13;
+  }
+}
+
+/* ---------- phone: about two viewport heights, the rail on its own row ---------- */
+@media (width < 40rem) {
+  .turn:global(.is-live) .section {
+    height: calc(var(--len) * 67svh);
+  }
+  .instr {
+    display: none;
+  }
+  .progress {
+    gap: var(--s-2);
+  }
+}

@@ -1,0 +1,506 @@
+{
+  "slug": "siteos",
+  "home": {
+    "line": "SiteOS is a headless CMS and visual site builder that lets small-business owners compose and publish their own websites.",
+    "facts": [
+      "24 section types with 67 layout variants",
+      "Preview renders the same Astro components as public pages",
+      "Each publish writes a numbered, immutable version"
+    ],
+    "paper": "A printed banner and price list are a fair pairing: the Menu section lays out ruled categories, dotted leaders and right-aligned prices, and the Hero and Announcement bar sections do a banner's job."
+  },
+  "study": {
+    "slug": "siteos",
+    "positioning": "A site builder where owners edit typed sections in a preview built from the public site's components.",
+    "role": [
+      "Only git author",
+      "Commits across studio, renderer, edge and database",
+      "Co-author trailer on 20 of 21 commits"
+    ],
+    "status": "Studio, renderer and edge worker are configured as three Cloudflare Workers, and all nine roadmap milestones are marked done; the repository does not prove a live deployment.",
+    "overview": "SiteOS is a headless CMS and visual site builder for the owners and marketing staff of small and medium businesses. Owners build pages from 24 typed section types, such as Hero, Menu and Opening hours, and edit copy, layout variant and theme in a three-panel Studio with a live preview. Sixteen business packs, from café to law firm, propose a starting site. The hard part is keeping the preview true to the public page, and keeping a draft apart from the version visitors see until the owner publishes.",
+    "problem": "A small business needs a professional website it can edit itself, without touching CSS or breaking the layout. The preview should match the page visitors get as closely as it can. SiteOS stores each page as typed JSON sections with a schema version, never as HTML, and renders drafts and published pages through the same Astro components. A mutable draft sits apart from numbered published versions, so visitors keep seeing the live version until the owner publishes.",
+    "constraints": [
+      {
+        "title": "No CSS for owners",
+        "description": "Owners choose among predefined layout variants, alignment, theme and copy. There is no freeform layout and no custom-CSS field."
+      },
+      {
+        "title": "Two apps, two origins",
+        "description": "The Studio is a React single-page app, and the public site is Astro rendered on a Cloudflare Worker at a different origin. The preview has to cross that boundary on every edit."
+      },
+      {
+        "title": "Five roles per site",
+        "description": "Each site has owner, admin, publisher, editor and viewer roles, and all 16 tables have row-level security enabled. Only a publisher or above can publish."
+      },
+      {
+        "title": "Free-tier image handling",
+        "description": "Image handling was planned around a free tier with no Images binding or per-request transforms. No storage credential may reach the browser."
+      }
+    ],
+    "architecture": [
+      {
+        "title": "From an edit to a published page",
+        "description": "How one change travels from the Studio to a visitor.",
+        "steps": [
+          {
+            "label": "Section registry",
+            "detail": "Each section type is one defineSection() call holding its Zod schema, defaults, layout variants, inspector fields and migrations. The registry of 24 types drives the picker, the generated inspector and validation."
+          },
+          {
+            "label": "Editor state",
+            "detail": "A framework-free reducer holds the page, the selection and undo history, and edits to one field within 800 ms merge into one undo step. The Studio autosaves 1 s after the last edit, one save at a time."
+          },
+          {
+            "label": "Live preview",
+            "detail": "The Studio sends the resolved draft to the renderer's preview shell in an iframe, over an origin-checked, schema-validated postMessage channel. The shell posts it to a render route that uses the same Astro section components as the public routes, then swaps the returned HTML into place."
+          },
+          {
+            "label": "Draft save",
+            "detail": "Drafts go to Supabase Postgres through one function that locks the row and compares revisions. A stale save is rejected with a revision conflict."
+          },
+          {
+            "label": "Publish",
+            "detail": "The Publish dialog normalizes the page with the registry, lists changes against the live version, and inlines global sections, library entries and form definitions.",
+            "branches": [
+              {
+                "label": "Valid",
+                "detail": "The publish function writes the next numbered version, moves the published pointer and records an audit log entry.",
+                "continues": true
+              },
+              {
+                "label": "Blocked",
+                "detail": "Invalid sections, unsaved edits or a revision conflict stop the publish."
+              }
+            ]
+          },
+          {
+            "label": "Public rendering",
+            "detail": "Astro runs in server output on a Cloudflare Worker and reads published pages through two functions that join through the published pointer, so a draft cannot be returned. Redirects, form definitions and form submissions use separate functions."
+          },
+          {
+            "label": "Edge worker",
+            "detail": "A Hono worker on Cloudflare handles ticketed image uploads into R2, asset serving, the public form endpoint and a publisher-only cache purge hook."
+          }
+        ]
+      }
+    ],
+    "hardProblem": {
+      "title": "A preview built from the public site's components",
+      "problem": "The Studio is a React single-page app. The public site is Astro, rendered on a Cloudflare Worker at another origin. A second preview written in React would drift from what visitors see. So every edit has to reach the real Astro components across origins, keep up with typing, refuse untrusted messages, and still let a click in the preview select the right field.",
+      "solution": "The Studio embeds the renderer's own preview shell in an iframe. Both sides check the exact origin of every message and validate it with shared Zod schemas. The shell posts the draft to a render route on its own origin, which renders it with Site.astro and PageRenderer.astro, and swaps the returned main element into place. The preview still differs in small ways. It uses the draft theme, a fixed site name, noindex headers, and a striped placeholder for an invalid section that the public route skips.",
+      "steps": [
+        "The iframe loads the preview shell and announces that it is ready to the configured Studio origin.",
+        "The Studio ignores any message from another origin, from another window, or that fails its schema.",
+        "Content and theme changes send a render after a 120 ms debounce, and selection changes only move the outline, with no re-render.",
+        "The render route accepts only POST, validates the payload again and renders the page with the same Astro section components as the public site.",
+        "The shell parses the returned HTML with DOMParser, adds missing stylesheets and replaces its content, and a sequence counter drops responses that a newer render has superseded.",
+        "A click in the preview finds the nearest section and field and focuses that field in the Studio inspector."
+      ]
+    },
+    "decisions": [
+      {
+        "decision": "One renderer for preview and public site. The preview fetches HTML from the same PageRenderer.astro the public routes use.",
+        "why": "The docs state there is no second preview implementation, so section markup lives in one place.",
+        "tradeoff": "Every edit costs a round trip to the renderer, the preview depends on the renderer being reachable, and both origins must match exactly. The cross-origin protocol, stylesheet syncing and race handling are extra code."
+      },
+      {
+        "decision": "Pages are typed JSON sections with a schema version, and one defineSection() call defines schema, defaults, variants, inspector and migrations.",
+        "why": "Validation, the generated inspector and stepwise migrations come from one definition. Unknown or invalid sections can be kept and flagged, so nothing is dropped.",
+        "tradeoff": "Owners cannot place things freely or write CSS, and pick among 67 variants across 24 types. A new section type needs a definition, an Astro renderer and a map entry, which a test keeps in sync."
+      },
+      {
+        "decision": "Stale saves are rejected. Drafts carry an integer revision, and the save function raises a revision conflict when the expected revision is behind.",
+        "why": "A code comment reads \"Never last-write-wins.\" The migration comment and commit message say the error code moved from SQLSTATE 40001 to P0001 because 40001 is retried by PostgREST and connection poolers, which turned a conflict into a hang.",
+        "tradeoff": "There is no real-time collaboration and no merge. A second editor of the same page sees \"Changed elsewhere\" and must reload, losing unsaved local edits."
+      },
+      {
+        "decision": "Published versions are immutable and self-contained. Global sections, library entries and form definitions are inlined at publish, and a database trigger blocks updates to version rows.",
+        "why": "A public page needs one function call and no further lookups, and later edits to shared content cannot change an old version.",
+        "tradeoff": "A changed global section or library entry reaches live pages only when each page is republished. The Studio does the resolving, and the server checks only page id, slug and basic structure. Each publish also snapshots the site-wide theme and settings."
+      },
+      {
+        "decision": "Images are resized in the browser and uploaded through a ticketed edge worker.",
+        "why": "The free tier has no Images binding or per-request transforms, no storage credential should reach the browser, and published pages carry their own srcset sources.",
+        "tradeoff": "It depends on createImageBitmap and OffscreenCanvas in the editor's browser. Each image takes up to four uploads, GIFs and PDFs are stored as they are, and SVG is refused for lack of a sanitizer."
+      }
+    ],
+    "failureStates": [
+      {
+        "trigger": "Another session saved the same page first.",
+        "response": "The save function raises a revision conflict and leaves the stored draft unchanged. Autosave stops, the top bar shows \"Changed elsewhere\" with a Reload action, and Publish is blocked."
+      },
+      {
+        "trigger": "The preview renderer is unreachable, or a render fails.",
+        "response": "After 8 s without a ready signal, the Studio shows a message with a Retry button. A failed render shows the error inline with \"Your draft is still safe.\""
+      },
+      {
+        "trigger": "A section has an unknown type, a newer schema version, a missing migration step or invalid props.",
+        "response": "The section is kept and flagged. The preview shows a striped notice, public pages skip it, and the Publish dialog refuses to publish."
+      },
+      {
+        "trigger": "Uploaded bytes do not match the declared type, or the upload ticket is invalid or expired.",
+        "response": "The edge worker answers 415 for a type mismatch and 403 for a bad or expired ticket. If metadata registration fails after the bytes are stored, the worker deletes the variants it stored."
+      },
+      {
+        "trigger": "A form submission looks automated, is too large or fails validation.",
+        "response": "A best-effort rate limit, held in memory per worker isolate, answers 429, and bodies over 64 KB get 413. A filled honeypot or a form open for under 3 s or over 24 h gets 422, and a database function then validates the fields."
+      }
+    ],
+    "performance": [
+      {
+        "strategy": "Short shared-cache lifetime for published pages",
+        "detail": "Public HTML and the JSON content API are sent with s-maxage=60, stale-while-revalidate=86400 and an ETag equal to the version id, and the JSON API answers 304 on a match. The 60-second lifetime is designed so a publish reaches visitors in about a minute, and a purge hook can make it immediate when Cloudflare zone credentials are set. Stale-while-revalidate can serve the old version longer. None of this is measured."
+      },
+      {
+        "strategy": "Responsive images prepared at upload",
+        "detail": "The URLs of WebP variants at 1920, 960 and 320 px are stored in the section, so the page emits srcset with explicit width and height and no database lookup. Only the first section's media loads eagerly."
+      },
+      {
+        "strategy": "Almost no client JavaScript",
+        "detail": "Among the 24 section renderers, only the form section includes a script, a progressive enhancement over a form that posts without it. A page links at most two self-hosted font stylesheets."
+      },
+      {
+        "strategy": "An editor that renders through a server",
+        "detail": "Preview renders wait 120 ms after the last change, selection never re-renders, and superseded responses are dropped. Image resizing runs in a Web Worker, built so the interface thread stays free."
+      }
+    ],
+    "results": [
+      "An owner can compose a page from typed sections, check it in a preview built from the same Astro components as the public site, and publish a numbered version that a server-rendered Astro site serves with shared-cache headers.",
+      "The Studio can also start a multi-page site from a business pack, switch among seven theme presets without changing content, upload images and collect form submissions."
+    ],
+    "limitations": "The history is 21 commits over two days from one git author, 20 of them with a co-author trailer. Nothing in the repository proves a live deployment or any users. Image uploads were checked only against a local R2 simulation. Database and end-to-end tests skip without secrets, and no CI is tracked. There is no real-time collaboration, no custom domains, and the interface is English only.",
+    "sources": [
+      {
+        "label": "Shared page renderer",
+        "path": "apps/renderer/src/components/PageRenderer.astro"
+      },
+      {
+        "label": "Preview bridge in the Studio",
+        "path": "apps/studio/src/editor/Preview.tsx"
+      },
+      {
+        "label": "Section definition",
+        "path": "packages/sections/src/registry/define.ts"
+      },
+      {
+        "label": "Publishing and immutable versions",
+        "path": "supabase/migrations/20260922090000_publishing.sql"
+      },
+      {
+        "label": "Edge worker for uploads and forms",
+        "path": "apps/edge/src/index.ts"
+      }
+    ]
+  },
+  "trace": [
+    {
+      "sentence": "SiteOS is a headless CMS and visual site builder that lets small-business owners compose and publish their own websites.",
+      "evidence": "extract.one_line; extract.who_it_is_for (README.md:3-4)"
+    },
+    {
+      "sentence": "24 section types with 67 layout variants",
+      "evidence": "extract.numbers (packages/sections/src/index.ts:42-67; packages/sections/src/*/definition.ts); c3"
+    },
+    {
+      "sentence": "Preview renders the same Astro components as public pages",
+      "evidence": "c1 (checker's safer wording)"
+    },
+    {
+      "sentence": "Each publish writes a numbered, immutable version",
+      "evidence": "c7"
+    },
+    {
+      "sentence": "A printed banner and price list are a fair pairing: the Menu section lays out ruled categories, dotted leaders and right-aligned prices, and the Hero and Announcement bar sections do a banner's job.",
+      "evidence": "extract.paper_link.fit (the pairing is the portfolio's interpretation) and authentic_details (packages/sections/src/menu/Menu.astro:12-31; announcement-bar/definition.ts; hero/definition.ts)"
+    },
+    {
+      "sentence": "A site builder where owners edit typed sections in a preview built from the public site's components.",
+      "evidence": "c1 (checker's safer wording), c3, c15"
+    },
+    {
+      "sentence": "Only git author / Commits across studio, renderer, edge and database / Co-author trailer on 20 of 21 commits",
+      "evidence": "extract.owner_role_evidence (git shortlog -sn --all; commit trailers); c16; workspace layout in extract.numbers; extract.unknowns (job title and split of work not recorded)"
+    },
+    {
+      "sentence": "Studio, renderer and edge worker are configured as three Cloudflare Workers, and all nine roadmap milestones are marked done; the repository does not prove a live deployment.",
+      "evidence": "extract.status (apps/studio/wrangler.jsonc:4-6; apps/edge/wrangler.jsonc:3-6; docs/deployment.md:84-86; README.md:263-273); extract.limitations"
+    },
+    {
+      "sentence": "SiteOS is a headless CMS and visual site builder for the owners and marketing staff of small and medium businesses.",
+      "evidence": "extract.one_line; extract.who_it_is_for (README.md:3-4)"
+    },
+    {
+      "sentence": "Owners build pages from 24 typed section types, such as Hero, Menu and Opening hours, and edit copy, layout variant and theme in a three-panel Studio with a live preview.",
+      "evidence": "c3; c15; extract.paper_link.authentic_details (section titles); extract.status (README.md:12-58)"
+    },
+    {
+      "sentence": "Sixteen business packs, from café to law firm, propose a starting site.",
+      "evidence": "extract.who_it_is_for (packages/business-packs/src/packs/index.ts:20-37); extract.numbers; extract.flows_to_record[2]"
+    },
+    {
+      "sentence": "The hard part is keeping the preview true to the public page, and keeping a draft apart from the version visitors see until the owner publishes.",
+      "evidence": "extract.problem; extract.hard_problem.problem; apps/studio/src/editor/PublishDialog.tsx:91"
+    },
+    {
+      "sentence": "A small business needs a professional website it can edit itself, without touching CSS or breaking the layout.",
+      "evidence": "extract.problem (README.md:3-6)"
+    },
+    {
+      "sentence": "The preview should match the page visitors get as closely as it can.",
+      "evidence": "extract.problem (docs/architecture.md:5-9)"
+    },
+    {
+      "sentence": "SiteOS stores each page as typed JSON sections with a schema version, never as HTML, and renders drafts and published pages through the same Astro components.",
+      "evidence": "c4; c1"
+    },
+    {
+      "sentence": "A mutable draft sits apart from numbered published versions, so visitors keep seeing the live version until the owner publishes.",
+      "evidence": "extract.problem; c7; apps/studio/src/editor/PublishDialog.tsx:91"
+    },
+    {
+      "sentence": "Owners choose among predefined layout variants, alignment, theme and copy. There is no freeform layout and no custom-CSS field.",
+      "evidence": "c15 (refute: no custom-CSS field exists); extract.decisions[1].tradeoff"
+    },
+    {
+      "sentence": "The Studio is a React single-page app, and the public site is Astro rendered on a Cloudflare Worker at a different origin. The preview has to cross that boundary on every edit.",
+      "evidence": "extract.hard_problem.problem"
+    },
+    {
+      "sentence": "Each site has owner, admin, publisher, editor and viewer roles, and all 16 tables have row-level security enabled. Only a publisher or above can publish.",
+      "evidence": "c10; extract.architecture[4] (publish_page publisher role or above, supabase/migrations/20260922180000_seo_forms.sql:139-166)"
+    },
+    {
+      "sentence": "Image handling was planned around a free tier with no Images binding or per-request transforms. No storage credential may reach the browser.",
+      "evidence": "extract.decisions[4].why (docs/deployment.md:124-125); c11 corrected"
+    },
+    {
+      "sentence": "Each section type is one defineSection() call holding its Zod schema, defaults, layout variants, inspector fields and migrations. The registry of 24 types drives the picker, the generated inspector and validation.",
+      "evidence": "extract.architecture[0] (packages/sections/src/registry/define.ts:27-46; registry.ts:48-97); c3"
+    },
+    {
+      "sentence": "A framework-free reducer holds the page, the selection and undo history, and edits to one field within 800 ms merge into one undo step. The Studio autosaves 1 s after the last edit, one save at a time.",
+      "evidence": "extract.architecture[1] (packages/editor-core/src/reducer.ts:48-82; apps/studio/src/editor/EditorProvider.tsx:99-167); extract.decisions[2]"
+    },
+    {
+      "sentence": "The Studio sends the resolved draft to the renderer's preview shell in an iframe, over an origin-checked, schema-validated postMessage channel. The shell posts it to a render route that uses the same Astro section components as the public routes, then swaps the returned HTML into place.",
+      "evidence": "extract.architecture[2]; extract.hard_problem.solution (apps/renderer/src/pages/preview/render.astro:11-32); c1; c2"
+    },
+    {
+      "sentence": "Drafts go to Supabase Postgres through one function that locks the row and compares revisions. A stale save is rejected with a revision conflict.",
+      "evidence": "extract.architecture[3] (supabase/migrations/20260922120000_assets.sql:76-94); c5"
+    },
+    {
+      "sentence": "The Publish dialog normalizes the page with the registry, lists changes against the live version, and inlines global sections, library entries and form definitions.",
+      "evidence": "extract.architecture[4] (apps/studio/src/editor/PublishDialog.tsx:45-70; packages/editor-core/src/diff.ts:18-63); c9"
+    },
+    {
+      "sentence": "The publish function writes the next numbered version, moves the published pointer and records an audit log entry.",
+      "evidence": "extract.architecture[4]; c7"
+    },
+    {
+      "sentence": "Invalid sections, unsaved edits or a revision conflict stop the publish.",
+      "evidence": "extract.architecture[4] (apps/studio/src/editor/PublishDialog.tsx:45-70)"
+    },
+    {
+      "sentence": "Astro runs in server output on a Cloudflare Worker and reads published pages through two functions that join through the published pointer, so a draft cannot be returned. Redirects, form definitions and form submissions use separate functions.",
+      "evidence": "extract.architecture[5] (apps/renderer/astro.config.mjs:7,13); c8 as corrected; refute.other_problems (architecture[6])"
+    },
+    {
+      "sentence": "A Hono worker on Cloudflare handles ticketed image uploads into R2, asset serving, the public form endpoint and a publisher-only cache purge hook.",
+      "evidence": "extract.architecture[6] (apps/edge/src/index.ts)"
+    },
+    {
+      "sentence": "The Studio is a React single-page app. The public site is Astro, rendered on a Cloudflare Worker at another origin. A second preview written in React would drift from what visitors see. So every edit has to reach the real Astro components across origins, keep up with typing, refuse untrusted messages, and still let a click in the preview select the right field.",
+      "evidence": "extract.hard_problem.problem"
+    },
+    {
+      "sentence": "The Studio embeds the renderer's own preview shell in an iframe. Both sides check the exact origin of every message and validate it with shared Zod schemas.",
+      "evidence": "c2; extract.hard_problem.solution"
+    },
+    {
+      "sentence": "The shell posts the draft to a render route on its own origin, which renders it with Site.astro and PageRenderer.astro, and swaps the returned main element into place.",
+      "evidence": "extract.hard_problem.solution (apps/renderer/src/pages/preview/render.astro:11-32); c1"
+    },
+    {
+      "sentence": "The preview still differs in small ways. It uses the draft theme, a fixed site name, noindex headers, and a striped placeholder for an invalid section that the public route skips.",
+      "evidence": "c1 correction; extract.hard_problem.solution"
+    },
+    {
+      "sentence": "The iframe loads the preview shell and announces that it is ready to the configured Studio origin.",
+      "evidence": "extract.hard_problem.steps[0] (apps/renderer/src/pages/preview/index.astro:6-8,171)"
+    },
+    {
+      "sentence": "The Studio ignores any message from another origin, from another window, or that fails its schema.",
+      "evidence": "extract.hard_problem.steps[1]; c2 (apps/studio/src/lib/preview-bridge.ts:19-22)"
+    },
+    {
+      "sentence": "Content and theme changes send a render after a 120 ms debounce, and selection changes only move the outline, with no re-render.",
+      "evidence": "extract.hard_problem.steps[3] (apps/studio/src/editor/Preview.tsx:58-74)"
+    },
+    {
+      "sentence": "The render route accepts only POST, validates the payload again and renders the page with the same Astro section components as the public site.",
+      "evidence": "extract.hard_problem.steps[5] (apps/renderer/src/pages/preview/render.astro:11-32), without the unsupported checkOrigin part; c1 wording"
+    },
+    {
+      "sentence": "The shell parses the returned HTML with DOMParser, adds missing stylesheets and replaces its content, and a sequence counter drops responses that a newer render has superseded.",
+      "evidence": "extract.hard_problem.steps[6] and [7] (apps/renderer/src/pages/preview/index.astro:45,59-118)"
+    },
+    {
+      "sentence": "A click in the preview finds the nearest section and field and focuses that field in the Studio inspector.",
+      "evidence": "extract.hard_problem.steps[9] (apps/renderer/src/pages/preview/index.astro:160-169; apps/studio/src/editor/EditorProvider.tsx:227-230)"
+    },
+    {
+      "sentence": "One renderer for preview and public site. The preview fetches HTML from the same PageRenderer.astro the public routes use.",
+      "evidence": "extract.decisions[0]; c1"
+    },
+    {
+      "sentence": "The docs state there is no second preview implementation, so section markup lives in one place.",
+      "evidence": "extract.decisions[0].why (docs/architecture.md:6; apps/renderer/src/components/PageRenderer.astro:3-4)"
+    },
+    {
+      "sentence": "Every edit costs a round trip to the renderer, the preview depends on the renderer being reachable, and both origins must match exactly. The cross-origin protocol, stylesheet syncing and race handling are extra code.",
+      "evidence": "extract.decisions[0].tradeoff (docs/deployment.md:17; apps/studio/src/editor/Preview.tsx:58-65)"
+    },
+    {
+      "sentence": "Pages are typed JSON sections with a schema version, and one defineSection() call defines schema, defaults, variants, inspector and migrations.",
+      "evidence": "extract.decisions[1]; c4"
+    },
+    {
+      "sentence": "Validation, the generated inspector and stepwise migrations come from one definition. Unknown or invalid sections can be kept and flagged, so nothing is dropped.",
+      "evidence": "extract.decisions[1].why; c4"
+    },
+    {
+      "sentence": "Owners cannot place things freely or write CSS, and pick among 67 variants across 24 types. A new section type needs a definition, an Astro renderer and a map entry, which a test keeps in sync.",
+      "evidence": "extract.decisions[1].tradeoff (apps/renderer/test/map.test.ts:6); c3; extract.numbers"
+    },
+    {
+      "sentence": "Stale saves are rejected. Drafts carry an integer revision, and the save function raises a revision conflict when the expected revision is behind.",
+      "evidence": "extract.decisions[2]; c5"
+    },
+    {
+      "sentence": "A code comment reads \"Never last-write-wins.\" The migration comment and commit message say the error code moved from SQLSTATE 40001 to P0001 because 40001 is retried by PostgREST and connection poolers, which turned a conflict into a hang.",
+      "evidence": "c6, attributed to the author's own migration comment and commit message (supabase/migrations/20260921203000_conflict_errcode.sql:1-14; commit 325ca55); apps/studio/src/editor/EditorProvider.tsx:143"
+    },
+    {
+      "sentence": "There is no real-time collaboration and no merge. A second editor of the same page sees \"Changed elsewhere\" and must reload, losing unsaved local edits.",
+      "evidence": "extract.decisions[2].tradeoff; extract.limitations"
+    },
+    {
+      "sentence": "Published versions are immutable and self-contained. Global sections, library entries and form definitions are inlined at publish, and a database trigger blocks updates to version rows.",
+      "evidence": "c7; c9; extract.decisions[3]"
+    },
+    {
+      "sentence": "A public page needs one function call and no further lookups, and later edits to shared content cannot change an old version.",
+      "evidence": "extract.decisions[3].why"
+    },
+    {
+      "sentence": "A changed global section or library entry reaches live pages only when each page is republished. The Studio does the resolving, and the server checks only page id, slug and basic structure. Each publish also snapshots the site-wide theme and settings.",
+      "evidence": "extract.decisions[3].tradeoff; c9 caveat; refute.other_problems (architecture[5] publish_page snapshots site theme and settings)"
+    },
+    {
+      "sentence": "Images are resized in the browser and uploaded through a ticketed edge worker.",
+      "evidence": "extract.decisions[4]; c11 as corrected"
+    },
+    {
+      "sentence": "The free tier has no Images binding or per-request transforms, no storage credential should reach the browser, and published pages carry their own srcset sources.",
+      "evidence": "extract.decisions[4].why (apps/renderer/astro.config.mjs:11-13; docs/deployment.md:124-125)"
+    },
+    {
+      "sentence": "It depends on createImageBitmap and OffscreenCanvas in the editor's browser. Each image takes up to four uploads, GIFs and PDFs are stored as they are, and SVG is refused for lack of a sanitizer.",
+      "evidence": "extract.decisions[4].tradeoff; c11 correction; c12"
+    },
+    {
+      "sentence": "Another session saved the same page first. / The save function raises a revision conflict and leaves the stored draft unchanged. Autosave stops, the top bar shows \"Changed elsewhere\" with a Reload action, and Publish is blocked.",
+      "evidence": "extract.failure_states[0]; c5"
+    },
+    {
+      "sentence": "The preview renderer is unreachable, or a render fails. / After 8 s without a ready signal, the Studio shows a message with a Retry button. A failed render shows the error inline with \"Your draft is still safe.\"",
+      "evidence": "extract.failure_states[1] (apps/studio/src/editor/Preview.tsx:76-85,116-131)"
+    },
+    {
+      "sentence": "A section has an unknown type, a newer schema version, a missing migration step or invalid props. / The section is kept and flagged. The preview shows a striped notice, public pages skip it, and the Publish dialog refuses to publish.",
+      "evidence": "extract.failure_states[2]; c4"
+    },
+    {
+      "sentence": "Uploaded bytes do not match the declared type, or the upload ticket is invalid or expired. / The edge worker answers 415 for a type mismatch and 403 for a bad or expired ticket. If metadata registration fails after the bytes are stored, the worker deletes the variants it stored.",
+      "evidence": "extract.failure_states[3]; c12 (rollback covers only the registration step)"
+    },
+    {
+      "sentence": "A form submission looks automated, is too large or fails validation. / A best-effort rate limit, held in memory per worker isolate, answers 429, and bodies over 64 KB get 413. A filled honeypot or a form open for under 3 s or over 24 h gets 422, and a database function then validates the fields.",
+      "evidence": "extract.failure_states[4] (apps/edge/src/index.ts:293-390; supabase/migrations/20260922180000_seo_forms.sql:68-103); refute.other_problems (architecture[7] best effort)"
+    },
+    {
+      "sentence": "Public HTML and the JSON content API are sent with s-maxage=60, stale-while-revalidate=86400 and an ETag equal to the version id, and the JSON API answers 304 on a match. The 60-second lifetime is designed so a publish reaches visitors in about a minute, and a purge hook can make it immediate when Cloudflare zone credentials are set. Stale-while-revalidate can serve the old version longer. None of this is measured.",
+      "evidence": "c14 as corrected (304 only on the JSON API; intent, not measured; stale-while-revalidate caveat); extract.performance[0] (apps/studio/src/lib/purge.ts:13-19)"
+    },
+    {
+      "sentence": "The URLs of WebP variants at 1920, 960 and 320 px are stored in the section, so the page emits srcset with explicit width and height and no database lookup. Only the first section's media loads eagerly.",
+      "evidence": "extract.performance[1] (variant URLs stored as `sources`; packages/sections/src/primitives/Picture.astro:11-23)"
+    },
+    {
+      "sentence": "Among the 24 section renderers, only the form section includes a script, a progressive enhancement over a form that posts without it. A page links at most two self-hosted font stylesheets.",
+      "evidence": "c13; extract.performance[2] (apps/renderer/src/lib/fonts.ts:17-20)"
+    },
+    {
+      "sentence": "Preview renders wait 120 ms after the last change, selection never re-renders, and superseded responses are dropped. Image resizing runs in a Web Worker, built so the interface thread stays free.",
+      "evidence": "extract.performance[3]; c11 correction (only the resize runs in the worker)"
+    },
+    {
+      "sentence": "An owner can compose a page from typed sections, check it in a preview built from the same Astro components as the public site, and publish a numbered version that a server-rendered Astro site serves with shared-cache headers.",
+      "evidence": "c1 (checker's safer wording); c3; c7; c14 (headers only, caching not measured)"
+    },
+    {
+      "sentence": "The Studio can also start a multi-page site from a business pack, switch among seven theme presets without changing content, upload images and collect form submissions.",
+      "evidence": "extract.flows_to_record[2]; c15; c11; extract.architecture[6]"
+    },
+    {
+      "sentence": "The history is 21 commits over two days from one git author, 20 of them with a co-author trailer.",
+      "evidence": "c16; extract.owner_role_evidence"
+    },
+    {
+      "sentence": "Nothing in the repository proves a live deployment or any users.",
+      "evidence": "extract.limitations[2]; extract.unknowns"
+    },
+    {
+      "sentence": "Image uploads were checked only against a local R2 simulation.",
+      "evidence": "extract.limitations[2] (README.md:257)"
+    },
+    {
+      "sentence": "Database and end-to-end tests skip without secrets, and no CI is tracked.",
+      "evidence": "extract.limitations[5]; extract.status (packages/db/test/rls.test.ts:33,145; e2e/milestone-5.spec.ts:5)"
+    },
+    {
+      "sentence": "There is no real-time collaboration, no custom domains, and the interface is English only.",
+      "evidence": "extract.limitations[7], [8], [11] (README.md:250-259; packages/schemas/src/site.ts:31-35)"
+    },
+    {
+      "sentence": "Free-tier image handling",
+      "evidence": "extract.decisions[4].why (docs/deployment.md:124-125)"
+    },
+    {
+      "sentence": "A preview built from the public site's components",
+      "evidence": "c1 (checker's safer wording)"
+    }
+  ],
+  "left_out": [
+    "The brief's \"publish to a static site\" wording: the renderer is server output on a Cloudflare Worker, so the copy says server-rendered with shared-cache headers.",
+    "The brief's hero line \"Coffee, but slower\": the code's Kopi Sudut fixture says \"Coffee worth slowing down for\", and the demo shop is not needed in the copy.",
+    "Kopi Sudut and other Indonesian dish and place names: left out for length, so no Indonesian words needed a gloss. The interface itself is English.",
+    "The claim that Astro's checkOrigin protects the preview render route: the checker marked it unsupported.",
+    "The iframe sandbox as a security boundary: its flags give little isolation, so it is not presented as protection.",
+    "\"A publish reaches visitors within about a minute\": not measured, and stale-while-revalidate can serve the old version longer.",
+    "\"Every table carries site_id\": wrong for organizations, organization members and sites; the copy avoids the phrase.",
+    "SHA-256 hashing in a Web Worker: hashing runs on the main thread, so only resizing is credited to the worker.",
+    "Exact test, file and line counts (17 Vitest files, 93 cases, 20 Playwright tests, 334 files): counted from files, never run, so they would read as proof of passing tests.",
+    "The possible delete_site and version-trigger defect: inferred from reading SQL, not reproduced.",
+    "The rate limit figure of 10 per minute: kept the behavior and the best-effort framing, dropped the number to avoid presenting it as a firm limit.",
+    "Admins granting the owner role, and create_site checking only the signed-in user: real nuances, too fine for this page.",
+    "Documentation drift (README says 23 types, 61 variants, six presets, s-maxage=300, 40001): counts in the copy come from code.",
+    "The demo Studio URL: it opens on a login screen with no public sign-up or demo account, and the repository cannot prove it is live.",
+    "Business pack names beyond café and law firm: several are shortened in the extract, so only two exact names are used.",
+    "The coding assistant named in the commit trailers: the copy records the co-author trailer count without naming who or what the co-author is.",
+    "\"Production renderer\" and \"edge-cached\": the preview is built from the same components but differs in four ways, and no caching was measured, so the copy says shared-cache headers.",
+    "\"Full-stack engineering\" as a role label: the history records commits across packages, not a job title or the split of work."
+  ]
+}

@@ -1,0 +1,486 @@
+{
+ "turn": {
+  "built": [
+   {
+    "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/turn-travel.html",
+    "technique": "All motion comes from one value, p, through a single TIMELINE object. Each of the six travellers (table, service, three lines, total) has its own window and paper easing, cubic-bezier(0.16,1,0.3,1). The sheet has tracks for lift, folding the top third, folding the bottom third and sliding away. The panel has steps() tracks written in panel time u, which a per-layout span maps onto p. A small sampler handles cubic-bezier (Newton iteration with a bisection fallback), steps(n) and linear easing. Each traveller is one DOM element per field, holding a Kalam handwriting layer and a Plus Jakarta Sans type layer. The two layers cross-fade around the middle of the path and are scaled so their widths match during the fade. The start and end rectangles come from hidden ghost text on the chit and hidden slots in the panel. They are measured only on load, on resize and after fonts.ready, with the chit's transform switched off while measuring. Until a traveller leaves, its start pose is recomputed from the sheet's current transform, so words stay stuck to the paper while it lifts. The path is a quadratic bezier whose control point is pushed sideways by an authored arc, and the quantity digits jump higher into their steppers. The sheet folds in thirds with real CSS 3D: the thirds rotate on rotateX with perspective, have front and back faces, and get a shade that grows with sin(angle), a crease that darkens as the fold closes, and a shadow cast on the middle third. The contact shadow resizes to whatever part of the sheet is still flat. The folded packet then slides under the panel; on wide screens a sliver stays visible under the panel's left edge. The panel builds in exact steps: the ground is revealed with clip-path steps(4), the card with opacity steps(2), the field, the segmented control and the rows with clip-path steps(3), and single steps cover the heading, the selected-segment thumb, the subtotal and the Total label. On wide screens, words that cross bare counter are clipped into three surfaces: pen ink over the paper, the page's own ink over the counter, product ink over the panel. That keeps every word readable in dark mode, and a word becomes type at the moment it leaves the paper. There is one requestAnimationFrame loop. Displayed p follows its input with a 70ms exponential lag so scrubbing never jumps, and the loop stops once p settles. Style writes are cached per element so frames where nothing changed write nothing. Under prefers-reduced-motion the hand layers stay on the chit and the type layers sit in the panel, and a CSS opacity cross-fade of 150ms switches between them on the .is-soft class (p at or above 0.5).",
+    "screenshots": [
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-d-p0.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-d-p0.25.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-d-p0.5.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-d-p0.75.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-d-p1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-m-p0.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-m-p0.25.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-m-p0.5.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-m-p0.75.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-m-p1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-dark-p0.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-dark-p0.25.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-dark-p0.5.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-dark-p0.75.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-dark-p1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-mdark-p0.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-mdark-p0.25.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-mdark-p0.5.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-mdark-p0.75.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-mdark-p1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-reduced-p0.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-reduced-p0.25.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-reduced-p0.5.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-reduced-p0.75.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-reduced-p1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-mreduced-p0.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-mreduced-p0.25.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-mreduced-p0.5.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-mreduced-p0.75.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-mreduced-p1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-x-p0.1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-x-p0.18.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-x-p0.38.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-x-p0.44.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-dark-p0.12.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-dark-p0.18.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-true390-p0.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-true390-p0.25.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-true390-p0.4.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-true390-p0.5.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-true390-p1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-travel-true320-p1.png"
+    ],
+    "console_clean": true,
+    "would_improve": [
+     "On narrow screens the words reach their panel positions (about p 0.3) well before the panel finishes building (p 0.36 to 0.80), so for a while they float in type over a blank ruled sheet. A narrow-only choreography that folds the sheet earlier, or starts the panel ground sooner, would make the phone turn tell its story more tightly.",
+     "On wide screens at p=1 the composition sits right of centre (panel on the right, a folded sliver under its left edge). A slight shift of the whole scene toward centre during the slide, as part of the sheet track, would balance the end state.",
+     "Faint mirrored ink showing through on the back faces of the flaps, and a very light paper grain, would make the folded packet read more like paper and less like a blank card.",
+     "The handwriting-to-type cross-fade is driven by eased progress, so it happens early in each flight. Driving it from the surface clip on narrow screens too, so the word turns to type as the panel appears under it, would tie the morph to meaning on every layout.",
+     "Measure the paper's top and bottom edges as well as its rotated right edge, so the three-surface ink clip also covers arcs that leave the paper vertically."
+    ],
+    "limitations": [
+     "Headless Chrome 158 here draws window-scrolled pages offset by scrollY: a test page scrolled to 300px came out shifted down 300px, and pages scrolled further came out blank. A nested scroller renders correctly. So in test-pose mode (?p=...) the study root becomes its own 100svh scroller (class is-pose) and the stage is scrolled into view inside it. Without ?p the page uses normal window scroll with a sticky stage, as specified.",
+     "Headless Chrome will not lay out narrower than 500px: innerWidth stays 500 with --window-size=390,844, even with --screen-info. The required 390x844 headless shots (turn-travel-m-*, mdark-*, mreduced-*) are therefore crops of a 500px-wide layout and look cut off on the right. True 390px and 320px renders were taken with DevTools device emulation (turn-travel-true390-*.png, turn-travel-true320-p1.png): the panel fits in one column and there is no horizontal scroll at 320px (scrollWidth equals clientWidth, checked at p 0, 0.3, 0.45, 0.6 and 1).",
+     "The panel's steppers and segmented control are drawn, not interactive (aria-hidden, 28 to 32px circles), so changing them cannot break the choreography. The only interactive controls are Paper, Software and the native range input, all at least 44px tall with visible focus rings.",
+     "Screen-reader order: the travellers sit in their own layer and read 'Meja 4, Makan di sini, 2 Ayam bakar madu, ... Rp101.000'. The panel's own words (Pesanan baru, Bungkus, prices, Subtotal, Total) are aria-hidden below p 0.5 and exposed above it, in a separate part of the DOM from the travellers.",
+     "Two choreography spans are authored, wide and narrow; the layout is picked by measured geometry (whether the panel sits beside the chit), not by a media query in JS.",
+     "Style values are strings, so the frame loop does build strings, but it creates no objects, arrays or closures, and unchanged values are not written again. Verified in a real browser: no rAF calls once p settles; fast back-and-forth scrubbing ends on exactly the same transforms as a direct jump to the same p; the Software button reaches 100% and moves the slider and scroll position with it; under reduced motion the button cross-fades the two stills.",
+     "On short phones (about 568px tall) the about-560px panel can be taller than the stage area; layout was not tuned below about 640px height."
+    ]
+   },
+   {
+    "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/turn-carbon.html",
+    "technique": "The chit is the top sheet of a duplicate pad, and its handwriting is decorative (aria-hidden). Underneath is a yellow carbon copy. On it, the travellers sit at the exact rotated spot where each line was written. They are measured once from the top sheet's offset chain, with the pad's -3deg turn and each line's own tilt applied. They are drawn in carbon violet and live in the panel's own DOM in reading order, so the travellers are the real text.\n\nAs p advances, the sheet behaves like paper:\n- The top-right corner folds back as a 3D flap. The fold line moves through a clip-path pentagon and triangle, a rotate3d turns about that fold line, and a crease gradient darkens with the fold angle.\n- The whole sheet then turns on its left edge (rotateY with perspective) and is carried up and to the left, off the stage. A pre-blurred shadow follows it.\n\nNext, each carbon line becomes Plus Jakarta Sans in place, top to bottom. This is a short cross-fade between two stacked glyph layers, which overlap only around the midpoint, while the typed layer is scaled to the handwriting's height. On desktop a camera pan moves the view from the chit to the panel. The panel then arrives like software: the ground and card appear with steps(4) clip-path reveals, and the heading, segmented control, field, steppers, prices and summary appear with single steps. The travellers settle into their slots on short linear segments, top to bottom; the quantities arc over their names into the steppers. \"Makan di sini\" switches to its white-on-black glyph layer at the moment the black pill steps in.\n\nAll motion reads from one CHOREO object: sheet tracks, camera, pad exit, panel steps, and per-traveller land and move windows with their easing. A small sampler handles cubic-bezier (bisection), steps and linear. Measuring happens on load, resize, fonts.ready and load, never per frame. One requestAnimationFrame runs only on scroll or input events and during the 1.4s button tween. p is derived from the scroll position, and the range input and the buttons write back to the scroll position, so all three stay in sync. Under reduced motion there is no travel: the two stills share one grid cell and cross-fade over 150ms, switched by the buttons or by whether p is above or below 0.5.",
+    "screenshots": [
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-d-0.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-d-0.25.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-d-0.5.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-d-0.75.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-d-1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-d-dark-0.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-d-dark-0.25.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-d-dark-0.5.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-d-dark-0.75.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-d-dark-1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-d-reduced-0.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-d-reduced-0.25.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-d-reduced-0.5.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-d-reduced-0.75.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-d-reduced-1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-d-1920-0.6.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-m-0.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-m-0.25.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-m-0.5.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-m-0.75.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-m-1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-m-dark-0.4.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-m-reduced-0.75.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-carbon-320-1.png"
+    ],
+    "console_clean": true,
+    "would_improve": [
+     "Give the sheet a real curl, not a flat dog-ear and a rigid sheet: a strip of transformed slices, or a small WebGL plane if the budget allows. Show faint mirrored ink through the back of the flap.",
+     "Add a light-weight path to the traveller move, for example a 2-step quantised settle, so it reads less like a constant-speed slide. Tune each window against a real scroll recording rather than still poses.",
+     "On a tall phone the chit sits low with empty space above it. Size the chit and panel from the available stage height as well as width, and handle 320x568 short screens, where the panel is taller than the scene.",
+     "Unify the screen-reader story: the whole panel (labels and travellers) is in the accessibility tree at p=0, so announce state with aria-hidden and visibility switching at p<0.5 and p>=0.5.",
+     "Unit-test the sampler, measurement and pose with Vitest when this is ported to the Next.js codebase. The pose is already a pure function of p and the geometry."
+    ],
+    "limitations": [
+     "The 390x844 screenshots from the required headless command are wrong. On this machine headless Chrome will not make a window narrower than 500 CSS px: innerWidth reported 500 for --window-size=390,844. Those captures lay out at 500px and are cropped to 390. All turn-carbon-m-*.png and turn-carbon-320-1.png were therefore taken through Chrome DevTools device emulation at a true 390x844 (and 320x640) at DPR 2. A reviewer re-running the required command at 390 will see a cropped 500px layout.",
+     "Headless --screenshot does not paint a scrolled window. A minimal test page with only window.scrollTo came out blank. So ?p= test poses pin p, hide the leading 'Scroll' filler (class is-posed) and leave the window unscrolled. The first pointer, wheel, touch or key interaction un-pins p and scrolls to the matching position. Without ?p the page is the specified 60vh filler, a 320vh track with a sticky 100svh stage, and a 60vh 'End' filler.",
+     "The visible writing at p=0 is the top sheet's own aria-hidden pen copy. The travellers are the carbon impression exactly beneath it, which is the carbon concept. So the text you see at p=0 is not the traveller element itself.",
+     "Screen readers get the panel's text (labels plus travellers) at every p, including p=0. The decorative pad is aria-hidden.",
+     "Traveller moves are linear (software) over about 0.06 of p, so at normal scroll speed they cover about 4 to 6 px of travel per px of scroll. Sampled every 0.0025 of p, the largest per-step move was 20 to 36 px, with no discontinuities. A fast scrub from 0.63 to 0.1, then 0.95, then back to 0.63 ended pixel-identical to the forward pass.",
+     "On desktop the panel and the chit are side by side, and a camera pan (transform on the scene) moves between them from p=0.40 to p=0.64. Each state is centred at rest. During the move, ink-colored type briefly crosses the counter, which in dark theme is low contrast for that moment.",
+     "At the exact middle of a glyph cross-fade both layers are faint (about 0.17 opacity each) for roughly 10px of scroll.",
+     "Headless console check (--enable-logging, grep CONSOLE|Uncaught): no lines from any render. The DevTools session also showed no console messages after scroll, slider, keyboard and button tests.",
+     "Fonts load from Google Fonts (Nanum Pen Script, Plus Jakarta Sans). Offline, fallbacks are used, and geometry is re-measured after fonts.ready."
+    ]
+   },
+   {
+    "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/turn-free.html",
+    "technique": "Choreography \"read off, then filed under the till\". It is a transcription, not a travel-and-fold or a peel-back. The waiter's chit is picked up off the counter: it lifts toward the viewer with a small 3D tilt, the contact shadow gives way to a detached lift shadow, a sheen crosses the paper, and the chit is held to one side (on the left on desktop; on phones it is held smaller above the panel). Then the facts are read off it in the cashier's reading order: Meja 4, Makan di sini, each line (name first, then its quantity), and the circled total. Each one lifts out on a small paper card, crosses over, turns from handwriting into type halfway through its window, and lands in its field. Behind it, the pen's pressed impression stays on the chit. The panel builds in exact steps (clip-path steps(4) and steps(3) reveals, then hard steps for the heading, the field box, the segmented control, stepper chrome, prices, subtotal and the Total label), each step arriving just before the fact that needs it. Finally the emptied chit is set down and slid under the tablet, and the panel settles onto it. Why this fits: an order chit is not discarded but transcribed. Being read line by line and then kept under the till is exactly what happens to a bon at the counter, and reading order makes the turn read as a sentence. Engineering: one TIMELINE object holds all the tracks (paper hold, lift and tuck; the software step tracks; the per-line traveller windows with per-part delays). A sampler supports cubic-bezier (Newton with a bisection fallback), steps(n) and linear. Paper uses cubic-bezier(0.16,1,0.3,1) and (0.22,1,0.36,1), so there is no overshoot. Each traveller is the real text: it lives in its panel slot (so DOM order is the panel's reading order) with an aria-hidden handwriting layer. The handwriting slot rectangles on the chit and the panel rectangles are measured with transforms disabled, on load, on resize and after document.fonts.ready. Each frame the source point is mapped through the chit's current affine pose (translate, rotate, scale) and interpolated to the panel slot plus the panel's offset. One rAF loop runs only while p is settling or a button tween is running. A light follower absorbs wheel jumps and cannot overshoot. The range input, scroll position and the 1.4s Paper/Software tweens stay in sync. Reduced motion uses two still states (the chit with its own ink, and the finished panel) and a 150ms CSS opacity cross-fade, switched by the buttons or by p crossing 0.5. aria-hidden is swapped so only the visible state is announced.",
+    "screenshots": [
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-d-0.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-d-0.25.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-d-0.5.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-d-0.75.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-d-1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-m-0.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-m-0.25.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-m-0.5.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-m-0.75.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-m-1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-dark-d-0.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-dark-d-0.25.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-dark-d-0.5.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-dark-d-0.75.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-dark-d-1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-dark-m-0.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-dark-m-0.25.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-dark-m-0.5.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-dark-m-0.75.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-dark-m-1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-reduced-d-0.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-reduced-d-0.25.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-reduced-d-0.75.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-reduced-d-1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-reduced-m-0.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-reduced-m-1.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-320-0.45.png",
+     "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/turn-free-320-1.png"
+    ],
+    "console_clean": true,
+    "would_improve": [
+     "Give the lifted chit a real bend: two halves, with a slight rotateX curl along the hand's grip. Make the non-departed travellers follow that 3D tilt exactly, not only the 2D affine pose.",
+     "Give each traveller a short arc (a mid-window y offset) instead of a straight eased line, so each crossing has a noticeable lift-off.",
+     "Draw the pen impressions as a true emboss (an inset highlight and shadow pair), and fade the hand-drawn rule and circle slightly once the total has left.",
+     "Write transforms through reused CSSTransformValue objects (Typed OM) so the frame loop allocates no strings either.",
+     "Choreograph short phone screens separately (for example 320x568) instead of clipping the waiting panel's empty foot.",
+     "Snap the scroll-derived p to the step boundaries of the software tracks under very slow scrubbing, so a step never sits half-revealed between two scroll ticks (currently impossible, but untested on trackpads with sub-pixel scroll)."
+    ],
+    "limitations": [
+     "Headless Chrome (new) on this machine has a 500px minimum window width. With the prescribed command at --window-size=390,844, the page lays out at 500px and the PNG crops it, so the right edge (Software button, panel steppers) is cut off. The 390x844 shots listed (turn-free-m-*, turn-free-dark-m-*, turn-free-reduced-m-*) were captured through the DevTools protocol with Emulation.setDeviceMetricsOverride at a true 390x844 viewport. The 1440x900 shots use the prescribed command exactly. A reviewer re-rendering the 390 poses with the plain command will see the 500px crop, not the real 390 layout.",
+     "Headless --screenshot captures from the document origin and does not follow window scroll (verified with a marker page). The ?p test poses therefore add an is-pose class that folds away the 60vh lead-in filler, so the sticky stage sits at the document top, and they do not scroll. In pose mode p is held and the slider shows p while scrollY is 0. The first wheel, touch or key input releases the pose, and p then follows scroll again.",
+     "The frame loop creates no objects, arrays or closures, but building the transform strings still allocates strings each frame. The loop runs only while p is changing.",
+     "Travellers get a discrete z-index flag while they are in the air, so they pass over lines still on the chit. It is written only on state change and never animated.",
+     "The 3D tilt of the lifted chit (about 4 degrees) is not part of the traveller source mapping. The facts riding on it can be off from their pen impressions by about 1 to 2px; this is invisible because the impressions are hidden until the fact departs.",
+     "The qty and its name are two elements of one line (each lands in a different product field). The quantity follows the name with a 0.045 lag. At each traveller's crossfade midpoint both glyph layers are briefly half visible (for example '11' for the qty 1).",
+     "On very short phones (about 640px tall or less) the waiting panel's empty lower part is clipped by the scene until it rises, so the total can land behind the clip edge for a moment. 390x844 and taller are not affected.",
+     "Interaction checks were run via CDP: scroll to 50% gives 50% and range 500; after 90 frames of fast back-and-forth scrubbing, settling gives exact values; rAF calls are zero once idle; the Software and Paper buttons tween and land exactly on the track ends; range input moves the scroll; reduced motion switches data-still and aria-hidden; no horizontal overflow at 320, 390, 768, 1440 or 1920. These checks are not checked in anywhere, because only the study file and screenshots were allowed.",
+     "Fonts (Caveat, Plus Jakarta Sans) come from Google Fonts. Offline, the fallbacks are Bradley Hand or a system cursive font and the system sans, and the measurements adapt after document.fonts.ready."
+    ]
+   }
+  ],
+  "reviews": [
+   {
+    "lens": "craft (senior motion designer, Awwwards jury): film-strip read of every pose at 1440x900 and true 390x844 (CDP device emulation, since headless will not go below 500px), light and dark, reduced motion, plus extra in-between poses (0.12, 0.38, 0.4, 0.6, 0.62, 0.88). All renders saved as /Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/review-craft-*.png (81 files). The console was clean for all three candidates, both headless and over CDP. There was no horizontal overflow at 390 or 320.",
+    "candidates": [
+     {
+      "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/turn-free.html",
+      "score": 6.5,
+      "strengths": [
+       "The only candidate whose turn reads as a sentence. Facts leave in the cashier's reading order (Meja 4, Makan di sini, each line, then the total), and each panel step arrives just before the fact that needs it (field box, then Meja 4; segmented control, then Makan di sini; stepper chrome, then quantities). At p 0.25, 0.38, 0.5 and 0.62 you can always name which fact is moving and where it is going.",
+       "Each traveller rides on a small lifted card that keeps handwriting until mid-flight and lands as Plus Jakarta Sans. This gives the eye a clear object to follow on both light and dark counters, with no unreadable text over bare ground.",
+       "Pen impressions stay behind on the chit as faint ghosts after each fact leaves. This is a lovely, honest paper detail and makes the chit read as the source.",
+       "The time budget uses the whole 0..1 range: lift (0 to 0.12), transcription (0.12 to 0.7), tuck under the tablet, settle. Nothing is dead at the end.",
+       "The end state is centred and convincing: white card on a pale grey-blue ground, black + buttons, correct prices, Subtotal and a heavier Total. The chit is clearly handwritten (Caveat, blue ballpoint, circled total, hand rule), with nothing printer-like.",
+       "The reduced-motion stills are clean and centred."
+      ],
+      "defects": [
+       {
+        "severity": "major",
+        "what": "The paper never folds and has no crease. The spec asks for fold, lift or slide 'with weight' and 'a crease that darkens as it folds'. Here the chit straightens, lifts with a flat 2D pose and slides under the tablet, so the paper move reads as a card being repositioned, not a sheet of paper.",
+        "fix": "Graft turn-travel's fold-in-thirds (rotateX flaps with back faces, a shade growing with sin(angle), a crease line darkening with the fold, a contact shadow resized to the flat part) into the tuck phase (about 0.7 to 0.85), so the emptied chit folds once before sliding under the tablet."
+       },
+       {
+        "severity": "major",
+        "what": "Travellers collide mid-flight. At p 0.38 the quantity card crosses its own name card and reads 'Ayam 2ar madu'. At 390px p 0.25 the 'Makan di sini' card covers 'Nasi goreng kampung' still on the chit, and at p 0.5 'Es teh manis' lands on top of 'Nasi goreng kampung'. At p 0.62 the total card overlaps 'Subtotal Rp101.000'.",
+        "fix": "Launch the quantity after its name has cleared (or route it on an arc above the name, as in turn-travel's qty arc). Keep one traveller in the air per lane on narrow screens, by tightening windows so each one lands before the next leaves. Delay the Subtotal step until the total has landed."
+       },
+       {
+        "severity": "minor",
+        "what": "The traveller carriers are white rounded cards with soft drop shadows, which read as UI toasts or tooltips more than torn paper. At the cross-fade midpoint both glyph layers show ('11' for the qty 1).",
+        "fix": "Make the carrier the paper itself: chit-coloured, square-cut with a slight tilt, and no carrier at all once the glyph is type. Hold the cross-fade so the two layers overlap for under about 0.01 of p, or swap the hand and type layers with a clip-path wipe instead of opacity."
+       },
+       {
+        "severity": "minor",
+        "what": "The hand-drawn rule and circle stay at full blue ink on the chit after the total has left (p 0.62 to 0.75), so the emptiest moment of the chit still shouts.",
+        "fix": "Fade the rule and circle to impression strength, along with the totals ghost, inside the total's window."
+       }
+      ]
+     },
+     {
+      "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/turn-carbon.html",
+      "score": 6,
+      "strengths": [
+       "It has the strongest single paper moment of the three. The top sheet of a duplicate pad peels off with a real dog-ear (clip-path flap, rotate3d about the fold line, crease gradient) and is carried off up-left with a following shadow, revealing the yellow carbon copy beneath. It has weight and no bounce, and the concept (bon rangkap) is witty and specific to Indonesian counters.",
+       "It has the best product end state. 'Makan di sini' sits on a black selected segment, which matches the brief's 'black primary control', and the panel is centred with a correct grid, steppers and summary.",
+       "The Paper and Software buttons show the current side with a filled state, which is a nice progress cue.",
+       "The carbon-violet ink on yellow is a distinct and plausible palette that avoids receipt and letterpress tropes."
+      ],
+      "defects": [
+       {
+        "severity": "blocker",
+        "what": "Information is not ONE element that travels. At p 0.25 every line is visible twice: once on the departing top sheet and once on the carbon. The handwriting the visitor reads at p=0 is decorative and never becomes the interface; the carbon copy does. The core promise ('the fields written on the paper lift off and land') is broken at exactly the moment the eye is watching.",
+        "fix": "Either make the top sheet's ink the travellers (they detach before the sheet peels and the sheet leaves blank, with only pressure marks), or present the carbon copy as the reveal and let the top sheet leave with its ink fading to impressions, so each fact is only visible once at any p."
+       },
+       {
+        "severity": "major",
+        "what": "The handwriting becomes type while still on the paper (p 0.4 to 0.5): rotated Plus Jakarta Sans lines sit on the ruled yellow carbon with the hand rule and circle. That frame reads as a printed slip, drifting toward the forbidden receipt-printer look, and the morph has no reason to happen there. At 390px p 0.5 the chit layout (tilted rows, qty columns) floats on an empty white card with no paper at all, which is a confusing frame.",
+        "fix": "Tie the hand-to-type swap to the moment each traveller crosses onto the panel surface (as turn-travel does with its surface clip), not to a fixed slot on the paper."
+       },
+       {
+        "severity": "major",
+        "what": "Travel is a camera pan plus short linear hops. Facts don't visibly journey from paper to their fields; the scene pans and words snap a few dozen pixels. The desktop mid-frame (p 0.5) is a typed chit on the left and an empty grey card on the right, so nothing connects them. At p 0.75 the total floats above and right of its row, misaligned, with Subtotal not yet shown.",
+        "fix": "Drop the camera pan. Put chit and panel in one composition and give each traveller a real paper-eased path (cubic-bezier(0.16,1,0.3,1)) into its slot, staggered in reading order. Land the total before p 0.7."
+       },
+       {
+        "severity": "minor",
+        "what": "In light theme the panel's pale ground almost disappears into the page background, so the 'card on grey-blue ground' reads as a single white card.",
+        "fix": "Give the product ground its own value (a slightly bluer grey) or a 1px border, defined on the study root."
+       }
+      ]
+     },
+     {
+      "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/turn-travel.html",
+      "score": 5.5,
+      "strengths": [
+       "It has the most physical paper. The emptied sheet folds in thirds with real CSS 3D: rotateX flaps with back faces, shade growing with sin(angle), a darkening crease and a contact shadow tracking the flat part. At p 0.38 it reads as a sheet being folded on a counter.",
+       "Its engineering suits a seed implementation. One TIMELINE with per-traveller windows, arcs, sheet tracks and a stepped panel track; sheet-follow start poses; a three-surface ink clip so type never sits unreadable on the dark counter.",
+       "The p=0 chit is convincing: ruled pad, Kalam blue ballpoint, circled and underlined total."
+      ],
+      "defects": [
+       {
+        "severity": "major",
+        "what": "The choreography is front-loaded and the order is backwards. With expo-out easing every traveller reaches its destination in the first fifth of its window, so by p 0.25 all words are already type and parked beside an empty card. Rows, steppers and prices only step in later (rows at about p 0.26 to 0.38 and Total at about 0.47), and from about p 0.55 to 1 nothing changes except a packet sliding. At p 0.12 'Makan di sini' floats above 'Meja 4' in mid-air, off the card, with no slot drawn yet. The eye sees a swarm, then a blank wait.",
+        "fix": "Spread the traveller windows across about 0.1 to 0.75 in reading order. Make each panel step precede its traveller (field, then Meja 4; segmented control, then Makan di sini; row, then line). Use a gentler paper curve for the travel (or a larger window) so the path is visible rather than a jump."
+       },
+       {
+        "severity": "major",
+        "what": "The handwriting-to-type morph is spent the instant words leave the paper, so the signature 'hand becomes type' is never actually seen mid-flight. At 390px p 0.25 the hand-drawn rule passes through 'Es teh manis', which reads as a struck-out item, and the stack order is scrambled (Makan di sini above Meja 4, quantities scattered).",
+        "fix": "Cross-fade at the true midpoint of each path. On narrow screens let travellers wait in hand on the chit until the panel is under them, and keep the rule and circle behind the travellers or fade them before a traveller crosses."
+       },
+       {
+        "severity": "major",
+        "what": "The mid-build panel looks broken. At p 0.38 row 3 has no steppers, its divider is half drawn and 'Es teh manis' is offset about 4px. At p 0.5 the folded packet is a blank white slab, and from p 0.75 to 1 a sliver of it pokes out from under a right-of-centre panel. The end composition is unbalanced, and the reduced-motion stills are off-centre too.",
+        "fix": "Let the slide carry the panel to the centre as the packet tucks fully under it, ending with the panel centred and no sliver (or a deliberate, shadowed edge). Add faint mirrored ink to the flap backs so the packet reads as paper, not a blank card."
+       }
+      ]
+     }
+    ],
+    "winner": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/turn-free.html",
+    "why": "turn-free is the only one where the eye can follow every fact from paper to interface and the turn reads as a sentence: reading order, a panel step just before each fact, legible mid-flight frames at 0.25, 0.5 and 0.62, a centred and convincing end state, and the whole 0..1 range used. Its weaknesses are fixable craft problems: no fold or crease, traveller collisions, toast-like carriers. turn-carbon has the best paper gesture (the top-sheet peel) and the best product end state, but it breaks the core rule: each fact shows twice, and type appears on the paper before anything travels. turn-travel has the best fold physics and engineering, but its choreography is front-loaded and in the wrong order (words arrive before their slots, the last quarter of p is dead), and its end composition is off-centre. None of them reaches 7 yet. turn-free with the grafts below could.",
+    "graft_from_others": [
+     "From turn-travel: fold the emptied chit in thirds during the tuck (rotateX flaps with front and back faces, a sin(angle) shade, a crease line darkening as the fold closes, a contact shadow that shrinks to the flat part). This fills turn-free's missing paper-fold-with-crease requirement.",
+     "From turn-travel: arc paths (a sideways or upward control-point offset), with a larger arc for quantities, so a qty flies over its name into the stepper instead of crossing it. This fixes the 'Ayam 2ar madu' collision.",
+     "From turn-travel: the three-surface clip (pen ink over paper, page ink over the counter, product ink over the panel), so the hand-to-type swap happens when a fact crosses onto the panel, not at a fixed fraction of the path.",
+     "From turn-travel: sheet-follow start poses (recompute a traveller's source from the sheet's live transform until it departs), including the 3D tilt that turn-free admits is off by 1 to 2px.",
+     "From turn-carbon: 'Makan di sini' on a black selected segment, matching the product's black primary control, with the type layer switching to white at the moment the pill steps in.",
+     "From turn-carbon: the filled active state on the Paper and Software buttons as a second progress cue.",
+     "From turn-carbon (optional, as the exit gesture only): the top-right dog-ear fold with a clip-path flap, rotate3d about the fold line and a crease gradient. A corner lift before the tuck sells paper weight cheaply."
+    ]
+   },
+   {
+    "lens": "engineering (senior front-end, Awwwards Developer Award): purity of p, one keyframe structure, measurement discipline, reversibility, loop gating, allocation, animated properties, reduced motion, keyboard/focus, slider-scroll sync, resize, scoping",
+    "candidates": [
+     {
+      "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/turn-travel.html",
+      "score": 8.5,
+      "strengths": [
+       "Every motion comes from one TIMELINE object: traveller windows and easings, sheet lift/foldTop/foldBottom/slide, panel steps written in panel time u and mapped through a per-layout span, button duration and follow constant. The sampler supports cubic-bezier (Newton with a bisection fallback), steps(n) and linear.",
+       "The most robust scroll/slider/tween sync of the three. Self-made scrolls are recognised by lastSetY within 1.5px, so any real user scroll, including a scrollbar drag or keyboard scroll, cancels the button tween. There is no feedback loop. Measured: the range matched the scroll at 5 sample points, range input 640 put the scroll at p 0.6403, and Software and Paper landed on 1000/100% and 0/0%.",
+       "Reversibility verified in a real browser. At p 0.12, 0.33, 0.47, 0.61 and 0.83, a direct jump, a 10-step frame-by-frame scrub through the extremes, and an approach from above all produced byte-identical inline transform, opacity and clip strings.",
+       "The loop is gated correctly: 0 requestAnimationFrame calls in 600ms when idle, both after scrolling and after range input. The follow is time-based (exp(-dt/70ms)), so it behaves the same at 60Hz and 120Hz.",
+       "A write cache per element (setT/setO/setC) means unchanged frames write nothing. Precomputed clip strings for the step tracks. No objects or closures are created per frame.",
+       "Measurement runs only on load, on rAF-debounced resize and on fonts.ready, with the chit transform switched off while measuring. After resizing from 1440 to 820, every traveller sat at its slot to 0.0 to 0.5px.",
+       "Real 3D fold: thirds with rotateX under perspective, front and back faces, shade growing with sin(angle), a crease that darkens with the fold, and a contact shadow that follows the flat part of the sheet.",
+       "Reduced motion: drawn once (stillDrawn), CSS 150ms cross-fade on .is-soft, 0 rAF calls during the switch, panel aria-hidden swapped at 0.5, output aria-hidden. The type layers sat at their slots to 0.0 to 0.5px.",
+       "Merged into the template's single <style>; all study selectors start with #study-turn; one IIFE with no globals."
+      ],
+      "defects": [
+       {
+        "severity": "major",
+        "what": "Narrow layout: the travellers land in type at about p 0.30 to 0.54, but the panel span for narrow is [0.36, 0.80]. Between those, words float over an empty card with no field, rows or steppers (confirmed in a true 390x844 render at p 0.4). The turn stops reading as a sentence on phones.",
+        "fix": "Change TIMELINE.panel.span.narrow to about [0.08, 0.50], or give travellers a narrow-layout window set (e.g. win scaled into [0.30, 0.78]) selected in measure() next to the span. Either way each row's chrome must step in just before its traveller lands."
+       },
+       {
+        "severity": "minor",
+        "what": "The traveller type layer copies fontSize, weight, letterSpacing and color from the slot, but not font-variant-numeric. The tabular-nums qty slot and the proportional traveller differ: l2-qty '1' measured 3.1px narrower than its slot at p=1, so the digit is about 1.5px off centre in the stepper.",
+        "fix": "In measure(), also copy fontVariantNumeric (pt.type.style.fontVariantNumeric = ss.fontVariantNumeric), or put `font-variant-numeric: tabular-nums` on #study-turn .tv-type."
+       },
+       {
+        "severity": "minor",
+        "what": "measure() interleaves reads (getBoundingClientRect, getComputedStyle) with writes (hand/type fontSize and top) inside the parts loop. That forces a layout on every iteration (9 forced layouts per measure).",
+        "fix": "Split it into two passes: read all ghost and slot rects and computed styles into pt fields first, then write all the styles."
+       },
+       {
+        "severity": "minor",
+        "what": "Under reduced motion at 1440 the two stills keep the two-column grid. The cross-fade swaps a chit on the left for a panel on the right, so each still sits off-centre with a blank half.",
+        "fix": "Add `#study-turn.is-reduced .st-app { grid-area: 1 / 1; }` and center the scene under .is-reduced (as carbon does), so the stills cross-fade in place."
+       },
+       {
+        "severity": "minor",
+        "what": "The range has step=1 over 0..1000 and no key handler. One arrow key press moves 0.1%, so keyboard scrubbing needs about 1000 presses (only PageUp/PageDown and Home/End are usable).",
+        "fix": "Add a keydown handler on the range (Arrow ±10, Page ±100, Home/End) that sets the value and dispatches the same path as input, or set step=\"10\"."
+       },
+       {
+        "severity": "minor",
+        "what": "Write-cache state is stored as expando properties on DOM nodes (el.__w). This will not port cleanly to React/TypeScript strict.",
+        "fix": "Keep the caches in a parallel record (e.g. the parts/chrome objects already exist; add t/o/c fields there) or in a WeakMap<Element, Cache>."
+       },
+       {
+        "severity": "minor",
+        "what": "On wide screens at p=1 the panel sits right of centre with a folded sliver showing (confirmed in render), and the folded packet's back faces are blank, so it reads as a card.",
+        "fix": "Add a scene recentre track in TIMELINE.sheet (translateX of .st-scene from 0 to the centre offset over slide.win) and put it in measure()'s G."
+       }
+      ]
+     },
+     {
+      "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/turn-carbon.html",
+      "score": 7,
+      "strengths": [
+       "The purest render: renderPaper(p) and renderSoftware(p) read only p and the measured geometry. There is no follower state at all, so stability is guaranteed. Reversibility tests (direct jump, fast scrub, approach from above) were byte-identical at all 5 sample points.",
+       "Flat multi-key track format [p0,v0,ease0,p1,v1,...] with per-segment easing. It is more expressive than single-window tracks (e.g. the shadow rises then falls in one track).",
+       "Measurement walks the offsetParent chain, which ignores transforms, so no transform toggling is needed. After resizing both ways (820 and 1440), the carbon travellers matched the pen words to 0.5px at p=0 and their slots to 0.0px at p=1.",
+       "Good keyboard handling: Arrow keys move 1% and PageUp/PageDown 10%. Paper and Software buttons carry aria-pressed.",
+       "Reduced motion stacks both stills in one grid cell and cross-fades in place over 150ms, with 1 rAF call total during the switch.",
+       "Loop runs only on scroll/input/tween; idle rAF count was 0."
+      ],
+      "defects": [
+       {
+        "severity": "major",
+        "what": "This departs from the core spec: 'every piece of information is ONE element that exists in both states and travels'. The handwriting visible at p=0 is a separate aria-hidden copy on the top sheet. The travellers are a carbon impression hidden beneath it, revealed when the sheet peels away. Nothing leaves the paper, and the text the user sees at p=0 is not the traveller.",
+        "fix": "Drop the decorative pen copy. Put the travellers (hand layer) on top of the top sheet, glued to its transform until each one departs (map the source point through the sheet's current pose, as travel and free do). Then the sheet peels from under them."
+       },
+       {
+        "severity": "major",
+        "what": "There is no smoothing between scroll and p, and the windows are very short: land 0.022 of p (about 44px of scroll at 900px tall) and move 0.06 (about 119px). One 100px wheel notch carries a traveller through almost its whole move, so on a trackpad or a non-smooth wheel the travellers teleport rather than travel. At the cross-fade midpoint both glyph layers sit at about 0.17 opacity (the doubled 'Es teh manis' is visible at 390 p=0.4).",
+        "fix": "Add a time-based follower (p += (target - p) * (1 - exp(-dt/70))), with the loop running while p != target as in travel. Widen land to about 0.05 and move to about 0.10. Make the cross-fade overlap at 50/50 (hand = 1 - smoothstep(0.35,0.65,g), type = smoothstep(...)), not 1 - g/0.6 against (g - 0.4)/0.6."
+       },
+       {
+        "severity": "minor",
+        "what": "The sheet uses PAPER_SOFT = cubic-bezier(0.3, 0.6, 0.3, 1). The spec requires the cubic-bezier(0.16, 1, 0.3, 1) family for paper.",
+        "fix": "Use PAPER for fold, flap, peel and carry. If the start feels abrupt under scroll, widen the windows rather than changing the curve."
+       },
+       {
+        "severity": "minor",
+        "what": "Accessibility: the panel (labels, prices, travellers) is always in the accessibility tree. Under reduced motion it stays there at opacity 0 while 'Paper' is shown, and the visible paper text is aria-hidden. A screen reader always hears the software state.",
+        "fix": "In paint(), at the side change, toggle aria-hidden on the [data-k] text labels (Pesanan baru, Bungkus, prices, Subtotal, Total) below 0.5, as free's chromeText does. In reduced mode, also swap aria-hidden between .st-padwrap and .st-panel."
+       },
+       {
+        "severity": "minor",
+        "what": "The button tween is cancelled only by wheel and touchstart. Keyboard page scroll or a scrollbar drag during the 1.4s tween is overwritten every frame by scrollToP. After the tween, the trailing scroll event re-reads the fractional scroll, so the range ends at 999, not 1000.",
+        "fix": "Track the last programmatic scrollY (as travel's lastSetY does) and cancel the tween on any scroll that does not match it. On tween end, set p to the target and skip the next scroll-derived p when |scrollY - target| < 1.5px."
+       },
+       {
+        "severity": "minor",
+        "what": "The resize handler is not debounced (measure() forces layout on every resize event). Styles are written every painted frame with no change cache. There are two <style> blocks and the script sits outside the FRAGMENT markers.",
+        "fix": "Wrap remeasure in a rAF debounce. Cache the last written string per element. Merge the study CSS into one <style> and move the <script> inside the fragment."
+       }
+      ]
+     },
+     {
+      "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/turn-free.html",
+      "score": 7.5,
+      "strengths": [
+       "One TIMELINE with multi-key tracks ([[p, v, ease], ...], zero-length segments for hard steps). Easing names are resolved to functions once. The traveller windows are flattened into Float64Array/Int8Array for the hot loop. A precomputed PCT string table avoids building the read-out string.",
+       "The travellers live in-flow in their panel slots, so DOM order is the panel's reading order and the end state is exact by construction (transform 0 at e=1). The hand layer matched its chit slot to 0.0px at p=0.",
+       "Measurement uses an .is-measuring class with transform:none !important on chit, panel, travellers and slots. This is the cleanest way to measure rest rectangles. A resize from 1440 to 820 at p=0.4 produced positions identical to a fresh load at 820.",
+       "Reversibility was byte-identical at all 5 sample points. Idle rAF was 0. Range input 640 put the scroll at p 0.64. The buttons land on 1000/100% and 0/0%.",
+       "Reduced motion: in-place 150ms cross-fade via data-still, aria-hidden swapped between chit and panel. A live switch from full to reduced mode clears every inline style, with 0 rAF calls.",
+       "The composition at p=1 is centred and balanced."
+      ],
+      "defects": [
+       {
+        "severity": "major",
+        "what": "The <output> read-out is not aria-hidden. <output> has an implicit status role (aria-live polite), so a screen reader announces every percentage change during a scrub or the 1.4s tween.",
+        "fix": "Add aria-hidden=\"true\" to .ct-out (the range already carries aria-valuetext), or give it aria-live=\"off\"."
+       },
+       {
+        "severity": "minor",
+        "what": "The follower is frame-rate dependent (p += d * 0.24 per frame), so the scrub lag halves on 120Hz displays and doubles on throttled 30Hz devices.",
+        "fix": "Use a dt-based factor: p += d * (1 - Math.exp(-dt / 70)), with dt from the rAF timestamp clamped to 64ms."
+       },
+       {
+        "severity": "minor",
+        "what": "It writes z-index from the frame loop (a discrete stacking flag). The rules allow only transform, opacity and clip-path to be animated.",
+        "fix": "Put the in-flight travellers in a separate overlay layer, or toggle a class (.is-flying) that is already ordered in CSS. Better still, order the DOM so later travellers paint above earlier ones and drop the flag."
+       },
+       {
+        "severity": "minor",
+        "what": "The sheet never folds: it is lifted, tilted (rotateX/rotateY of about 4deg) and tucked, with no crease or fold-angle track. The spec asks for the paper to get out of the way with weight using CSS 3D transforms, and the fold/crease tracks are part of the engineering brief.",
+        "fix": "Add a sheet fold track (e.g. a bottom-third rotateX to 170deg in the tuck window, with a sin(angle) shade and a crease opacity track) in TIMELINE.paper."
+       },
+       {
+        "severity": "minor",
+        "what": "No style write cache: about 60 style writes on every frame while p moves, even for travellers whose window has not started or has ended.",
+        "fix": "Skip a traveller when t is clamped and was clamped to the same end last frame (store the last t in a Float64Array), or cache the last transform and opacity strings per element."
+       },
+       {
+        "severity": "minor",
+        "what": "The range has step=1 over 0..1000 and no key handler, so one arrow key press moves 0.1%. During a tween the scroll handler is ignored, so a scrollbar drag fights the tween.",
+        "fix": "Add an Arrow ±10 / Page ±100 keydown handler. Cancel the tween on any scroll whose scrollY differs from the last programmatic scrollTo by more than 1.5px."
+       },
+       {
+        "severity": "minor",
+        "what": "At each qty's cross-fade midpoint both glyphs are half visible side by side ('11' was visible at p 0.5). At 390 p 0.4 the q1 chip passes over the Meja field.",
+        "fix": "Narrow the cross-fade overlap (smoothstep over t 0.45 to 0.55) and give qty parts an arc offset so they pass above the rows rather than across the field."
+       }
+      ]
+     }
+    ],
+    "winner": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/turn-travel.html",
+    "why": "All three passed the hard checks I re-ran myself. The console was clean in all 21 headless renders: 5 desktop poses each, 2 dark, and 2 reduced-motion. Rendering the same p by a direct jump, a fast frame-by-frame scrub, or an approach from above gave byte-identical results at 5 points. Idle rAF was 0. The slider, the scroll position and the buttons stay in sync, and resizing keeps travellers aligned. Travel wins because it follows the engineering brief most completely and most defensively:\n- One TIMELINE holds traveller, sheet-fold, shadow and panel-step tracks.\n- The panel span is chosen per layout.\n- Each element has a write cache, so idle frames write nothing.\n- The follow lag is time-based.\n- Scroll ownership is tracked through lastSetY, so any user scroll cancels the button tween without a feedback loop.\n- Resize is rAF-debounced and remeasures.\n- It has a real 3D fold with a crease and a fold-tracking shadow.\n- Reduced motion is complete and correctly aria-swapped.\n\nCarbon is the purest pure function of p and has the best keyboard handling. But at p=0 the visible text is an aria-hidden copy, so the information never actually travels (a core spec breach). It also has no smoothing and very short windows, so travellers teleport on wheel steps. Free is cleanly engineered (typed arrays, .is-measuring, in-flow travellers that make the end state exact). It loses points for the live-region read-out, frame-rate-dependent follow, z-index writes and the missing fold. Travel's main defect is choreographic, not structural: on phones the panel builds after the words land. That can be fixed with one span change.",
+    "graft_from_others": [
+     "From free: the .is-measuring class (`transform: none !important` on chit, panel, travellers and slots) instead of setting chit.style.transform='none' inline. It covers every transformed ancestor in one place.",
+     "From free: let the travellers' type layer live in-flow in the panel slots, so DOM and screen-reader order is the panel's reading order and the end state is exact by construction. Keep travel's overlay only for the in-flight hand layer.",
+     "From free: flatten traveller windows into typed arrays and use a precomputed PCT string table for the read-out, which cuts per-frame allocation further.",
+     "From free: its centred p=1 composition; add a scene recentre track to travel's slide window.",
+     "From carbon: the multi-key flat track format [p0,v0,ease,p1,v1,...]. It lets one track rise and fall (shadow, lift-then-settle) instead of travel's single 0-to-1 window per track.",
+     "From carbon: range keydown handling (Arrow ±1%, Page ±10%) and aria-pressed on the Paper/Software buttons.",
+     "From carbon: under reduced motion, stack both stills in one grid cell so the 150ms cross-fade happens in place.",
+     "From carbon: offsetParent-chain source measurement (ignores transforms) as a fallback for elements inside 3D-transformed faces."
+    ]
+   }
+  ]
+ },
+ "paperGl": {
+  "file": "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/paper-gl.html",
+  "technique": "The page uses raw WebGL2 and draws one 41x49 grid of 2,009 vertices. The vertex shader wraps the sheet around a cylinder and keeps arc length: d = dot(p, dir) - fold, angle = min(d/R, PI), and z = R(1 - cos). Anything past half a turn lies back over the sheet at height 2R. Normals are analytic, and gl_FrontFacing selects the back face. The back is plain paper with a faint mirrored show-through of the writing, plus a little transmitted light. The pose has three values (curl arc length, radius, direction angle), each driven by an exact closed-form critically damped spring, so it cannot bounce. While you drag, the curl is solved so the grabbed point stays under the pointer: delta = s - R sin(s/R), and past half a turn the flap lies flat. Shadows come from a 512px map of the sheet projected along the light onto the counter. It stores coverage and height using MAX blending and is mipmapped each frame. The counter shadow samples it at a mip level and tap radius that grow with the height of the paper casting it, so the shadow softens and spreads as the sheet lifts. The sheet samples the same map so a folded-over flap shades the paper beneath it. Lighting is matte Lambert from the upper left, with a faint Fresnel sheen at grazing angles and a hairline darkening at the cut edge. The chit texture is drawn in Canvas 2D after document.fonts.load and fonts.ready, using Kalam (OFL) plus the template tokens: ballpoint in --carbon, a printed form in --paper-rule, the red serial in --stamp, and a torn perforated top edge set through alpha. It is about 1536px wide at DPR 2, roughly 2x the on-screen size or more. Paper and shadow colours are read from the CSS tokens, so both themes work. The render loop runs only while a spring is moving and the canvas is on screen and the tab visible.",
+  "screenshots": [
+   "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/paper-gl-rest-1440.png",
+   "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/paper-gl-curl-1440.png",
+   "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/paper-gl-lift-1440.png",
+   "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/paper-gl-rest-390.png",
+   "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/paper-gl-curl-390.png",
+   "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/paper-gl-lift-390.png",
+   "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/paper-gl-curl-320.png",
+   "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/paper-gl-curl-1440-dark.png",
+   "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/paper-gl-rest-390-dark.png",
+   "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/paper-gl-reduced-1440.png",
+   "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/paper-gl-reduced-390.png",
+   "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/paper-gl-fallback-1440-dark.png",
+   "/Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/studies/shots/paper-gl-fallback-390.png"
+  ],
+  "console_clean": true,
+  "would_improve": [
+   "Bring the sheet back after the WebGL context is restored. Today the DOM fallback stays for the rest of the session.",
+   "Add a WebGL1 path. It would need EXT_blend_minmax and EXT_shader_texture_lod, or a two-pass blur instead of the mip-based soft shadow.",
+   "Let the curl radius grow with the pull while dragging, so a gentle tug makes a soft, wide lift and a hard pull a tight roll. The radius is fixed at 0.12 during a drag now.",
+   "Add a soft gap shadow where the roll meets the counter, and slight ambient occlusion inside the roll. The underside of a strong curl reads as a smooth grey gradient.",
+   "Arrow keys on the button to scrub the lift in steps, giving keyboard users more than the current on/off toggle.",
+   "Add a very faint low-frequency bow across the whole sheet, so a resting chit picks up gradient shading beyond the corner curl.",
+   "Re-read the theme tokens when the colour scheme changes while the page is open. The paper and shadow colours are sampled once, at load."
+  ],
+  "limitations": [
+   "Headless Chrome never lays a page out narrower than 500px. The required command at --window-size=390,844 therefore lays the page out at 500px and crops the screenshot to 390, so the sheet looks cut off on the right; the page itself does not overflow. My 390 and 320 shots were rendered through an iframe of the real width (wrapper at /private/tmp/claude-501/-Users-FarizsMBP-Documents-portfolio-portfolio/a10051d5-62b8-4bbd-b9fa-b6d986150f72/scratchpad/pgl/frame.html). I also checked in DevTools emulation at 320x700 with touch: scrollWidth was 320, the DPR cap was 1.5 on the coarse pointer, and the button was 44px tall.",
+   "There is no WebGL1 path. Without WebGL2 the page shows the designed flat CSS sheet. That fallback can be forced with ?gl=0 and also appears on webglcontextlost; I tested the context-loss case with WEBGL_lose_context.",
+   "Under reduced motion, dragging is turned off and the button switches between two stills (flat and curled) with no animation, matching the brief's two-stills rule.",
+   "touch-action is pan-y, so a mostly vertical drag on a phone scrolls the page and cancels the curl. Only sideways or diagonal drags lift the sheet on touch screens.",
+   "The \"Lift corner\" button is a toggle: the sheet stays curled until \"Lay flat\" is pressed. A release from a drag always settles flat.",
+   "Only one curl exists at a time. Grabbing a different edge swings the resting corner curl over to the new direction through the spring. This is barely visible at rest but is not physically exact.",
+   "I drove the interaction with synthetic pointer events in DevTools. The grabbed edge followed the pointer and the back showed. After release the loop stopped, with zero frames while idle, and no console messages appeared. I did not test it with a real finger on a device.",
+   "The shadow is an approximation: a height-weighted mip blur of a light-projected map, not a physically correct penumbra.",
+   "The handwriting font (Kalam) and the template fonts come from Google Fonts. Offline, the canvas falls back to a system cursive font."
+  ]
+ }
+}

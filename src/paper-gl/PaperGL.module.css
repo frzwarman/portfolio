@@ -1,0 +1,222 @@
+/*
+  The paper study's stage. The CSS chit is drawn in sheet units (1u = 1/1000 of the sheet width) from
+  the same layout data as the WebGL texture, at the same size and under the same camera, so the
+  canvas can replace it without anything moving.
+*/
+.paper {
+  display: grid;
+  gap: var(--s-4);
+  width: 100%;
+}
+
+.stage {
+  /* --sheet must match SHEET_FRACTION in curl.ts; the perspective is fitDistance() in sheet widths */
+  --sheet: 60cqi;
+  --u: calc(var(--sheet) / 1000);
+  position: relative;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  touch-action: pan-y;
+}
+
+.chit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--sheet);
+  aspect-ratio: 1000 / 1280;
+  transform: translate(-50%, -50%) perspective(calc(var(--sheet) * 5.576)) rotateX(30deg) rotate(-2.58deg);
+  transition: opacity var(--dur-software-l) var(--ease-software-ui);
+}
+
+.sheet {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-paper);
+  background: var(--paper-pink);
+  box-shadow: var(--shadow-rest), inset 0 var(--hair) 0 var(--paper-edge);
+  transition:
+    transform var(--dur-paper-lift) var(--ease-paper),
+    box-shadow var(--dur-paper-lift) var(--ease-paper);
+}
+.sheet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: var(--grain);
+  mix-blend-mode: multiply;
+}
+.copy {
+  background: var(--paper-yellow);
+  transform: translate(calc(32 * var(--u)), calc(32 * var(--u))) rotate(1.5deg);
+}
+/* no WebGL yet, or none at all: the button picks the CSS sheet up instead */
+[data-lifted] .top {
+  transform: translateY(calc(-40 * var(--u))) rotate(-1.5deg);
+  box-shadow: var(--shadow-lift), inset 0 var(--hair) 0 var(--paper-edge);
+}
+
+.rule,
+.box,
+.tick,
+.text {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+}
+.rule,
+.box,
+.tick {
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+}
+.rule {
+  background: var(--print-hair);
+}
+.ruleInk {
+  background: var(--print);
+}
+.box {
+  border: calc(4 * var(--u)) solid var(--print);
+}
+.tick {
+  color: var(--carbon);
+  overflow: visible;
+}
+.text {
+  font-size: calc(var(--fs) * var(--u));
+  font-weight: var(--fw);
+  line-height: 1;
+  letter-spacing: calc(var(--ls) * 1em);
+  white-space: nowrap;
+  transform-origin: 0 0;
+  transform: translate(var(--ax), -0.8em) rotate(var(--r));
+}
+.print {
+  font-family: var(--f-print);
+  color: var(--print);
+}
+.number {
+  color: var(--numbering);
+}
+.hand {
+  font-family: var(--f-hand);
+  color: var(--carbon);
+}
+.total {
+  text-decoration: underline double;
+  text-decoration-thickness: calc(3 * var(--u));
+  text-underline-offset: 0.1em;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: grab;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity var(--dur-software-l) var(--ease-software-ui);
+}
+.canvas[data-dragging] {
+  cursor: grabbing;
+}
+[data-mode="gl"] .canvas {
+  opacity: 1;
+}
+[data-mode="gl"] .chit {
+  opacity: 0;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-5);
+}
+.hint {
+  max-width: var(--measure-cap);
+  font-size: var(--t-body-sm);
+  line-height: var(--lh-ui);
+  color: var(--ink-soft);
+}
+.still {
+  display: none;
+}
+/* compact: for the hero, where the sheet is rotated on the counter. The hint stays readable to
+   screen readers, and the button sits under the sheet, counter-rotated to stay upright. */
+[data-compact].paper {
+  width: calc(var(--chit-w) * 1.2);
+  max-width: 100%;
+}
+[data-compact] .hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[data-compact] .foot {
+  justify-content: flex-start;
+  transform: rotate(5deg);
+  transform-origin: left top;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--s-9) * 1.5);
+  min-height: var(--hit);
+  padding: 0 var(--s-5);
+  border: 0;
+  border-radius: var(--r-soft);
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 var(--t-body-sm)/1 var(--f-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--shadow-rest);
+  touch-action: manipulation;
+  transition:
+    background-color var(--dur-software) var(--ease-software-ui),
+    transform var(--dur-software) var(--ease-software-ui);
+}
+.btn:hover {
+  background: var(--carbon);
+  color: var(--on-carbon);
+}
+.btn:active {
+  background: var(--carbon-deep);
+  color: var(--on-carbon);
+  box-shadow: var(--shadow-press);
+  transform: translateY(var(--hair));
+}
+
+.sr {
+  position: absolute;
+  width: var(--hair);
+  height: var(--hair);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas {
+    cursor: default;
+  }
+  .moving {
+    display: none;
+  }
+  .still {
+    display: inline;
+  }
+}

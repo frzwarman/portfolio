@@ -1,0 +1,129 @@
+.nf {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--s-5);
+  width: min(100% - var(--gutter) * 2, var(--page));
+  margin-inline: auto;
+  padding-block: var(--s-8) var(--s-10);
+}
+
+.copy {
+  grid-column: 1 / 7;
+  display: grid;
+  justify-items: start;
+  gap: var(--s-5);
+}
+.title {
+  font: 600 var(--t-display)/var(--lh-display) var(--f-sans);
+  letter-spacing: var(--tr-display);
+}
+.text {
+  max-width: var(--measure-short);
+  color: var(--ink-soft);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4);
+}
+
+/* Button: ink at rest, carbon under the hand, carbon-deep and pressed when active. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--hit);
+  padding: 0 var(--s-5);
+  border-radius: var(--r-soft);
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 var(--t-body-sm)/1 var(--f-sans);
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: var(--shadow-rest);
+  touch-action: manipulation;
+  transition:
+    background-color var(--dur-software) var(--ease-software-ui),
+    transform var(--dur-software) var(--ease-software-ui),
+    box-shadow var(--dur-software) var(--ease-software-ui);
+}
+.btn svg {
+  width: var(--s-4);
+  height: var(--s-4);
+}
+.btn:hover {
+  background: var(--carbon);
+  color: var(--on-carbon);
+}
+.btn:active {
+  background: var(--carbon-deep);
+  color: var(--on-carbon);
+  box-shadow: var(--shadow-press);
+  transform: translateY(var(--hair));
+}
+
+/* Text link, hit-sized because it stands alone beside the button. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+  border-radius: var(--r-paper);
+  font-size: var(--t-body-sm);
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-decoration-thickness: var(--hair);
+  text-underline-offset: var(--underline-offset);
+  transition:
+    color var(--dur-software) var(--ease-software-ui),
+    text-decoration-color var(--dur-software) var(--ease-software-ui),
+    background-color var(--dur-software) var(--ease-software-ui);
+}
+.link:hover {
+  color: var(--carbon);
+  text-decoration-color: var(--carbon);
+  text-decoration-thickness: var(--stroke-2);
+}
+.link:active {
+  color: var(--carbon-deep);
+  text-decoration-color: var(--carbon-deep);
+  text-decoration-thickness: var(--stroke-2);
+  background: var(--carbon-wash);
+}
+
+/* The blank chit, turned a little; '404' struck through by hand, a question in the margin. */
+.paper {
+  grid-column: 8 / 12;
+  justify-self: center;
+  padding-block: var(--s-6);
+}
+.paper > * {
+  transform: rotate(3deg);
+}
+.struck {
+  text-decoration: line-through;
+  text-decoration-color: var(--carbon);
+  text-decoration-thickness: var(--stroke-2);
+}
+.note {
+  --ht: -8deg;
+  position: absolute;
+  right: calc(var(--s-7) * -1);
+  bottom: var(--s-9);
+  z-index: 6;
+}
+
+@media (width < 40rem) {
+  .nf {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .copy,
+  .paper {
+    grid-column: 1;
+  }
+  .note {
+    right: calc(var(--s-2) * -1);
+  }
+}

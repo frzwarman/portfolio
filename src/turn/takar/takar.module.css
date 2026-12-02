@@ -1,0 +1,526 @@
+/*
+  Takar's turn: the chit (paper recipe from src/papers) and Takar's order panel (the product's own look,
+  read off the live demo's recordings in public/media/takar). Visual source: docs/superpowers/studies/ad-final.html.
+  State classes on the turn's root come from the engine: .is-live, .is-reduced, .is-software, .is-measuring.
+*/
+
+/* ================================================================ the hand */
+.hand {
+  display: inline-block;
+  font: 400 var(--o-hand) / 1 var(--f-hand);
+  color: var(--carbon);
+  text-shadow: 0 0 var(--ink-bleed) var(--carbon);
+  white-space: nowrap;
+}
+.face .hand {
+  transform: rotate(var(--ht, -1deg));
+}
+.handL {
+  font-size: var(--o-hand-l);
+}
+.handTotal {
+  font-size: var(--o-hand-l);
+  font-weight: 700;
+  text-decoration: underline double;
+  text-decoration-thickness: var(--hair);
+  text-underline-offset: var(--s-1);
+}
+/* the yellow copy: the same fields, pressed through the carbon */
+.face .pressed {
+  color: color-mix(in oklch, var(--carbon) 55%, transparent);
+  text-shadow: none;
+}
+.row > :first-child {
+  justify-self: center;
+}
+
+/* the tick in the "Makan di sini" box */
+.tick {
+  display: block;
+  width: var(--s-5);
+  height: var(--s-5);
+  color: var(--carbon);
+}
+.tickInk {
+  position: absolute;
+  left: calc(var(--stroke-2) * -1);
+  bottom: 0;
+  width: var(--s-5);
+  height: var(--s-5);
+  color: var(--carbon);
+}
+.tickInk > .tick {
+  position: static;
+  width: 100%;
+  height: 100%;
+  color: inherit;
+}
+.face .tickInk.pressed {
+  color: color-mix(in oklch, var(--carbon) 55%, transparent);
+}
+
+/* the chit lying in the hero */
+.restStack .lifted {
+  box-shadow: var(--shadow-lift), inset 0 var(--hair) 0 var(--paper-edge);
+}
+
+/* ================================================================ the chit in the turn */
+.sheet {
+  z-index: 1;
+  perspective: var(--persp);
+}
+.sheet .face {
+  box-shadow: inset 0 var(--hair) 0 var(--paper-edge);
+}
+.sheet .carbonCopy {
+  box-shadow: var(--shadow-rest);
+}
+.shadow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--r-paper);
+  box-shadow: var(--shadow-lift);
+  opacity: 0;
+  transform-origin: 50% 0;
+  pointer-events: none;
+}
+.sheet .contact {
+  box-shadow: var(--shadow-rest);
+  opacity: 1;
+}
+.crease {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 6%;
+  opacity: 0;
+  pointer-events: none;
+}
+.creaseTop {
+  top: 33.333%;
+  background: linear-gradient(var(--fold-dark), transparent);
+}
+.creaseBottom {
+  bottom: 33.333%;
+  background: linear-gradient(transparent, var(--fold-dark));
+}
+.flap {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 33.333%;
+  display: none;
+  transform-style: preserve-3d;
+}
+.flapTop {
+  top: 0;
+  z-index: 4;
+  transform-origin: 50% 100%;
+}
+.flapBottom {
+  top: 66.667%;
+  z-index: 3;
+  transform-origin: 50% 0;
+}
+.front,
+.back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flapTop .front {
+  border-radius: var(--r-paper) var(--r-paper) 0 0;
+}
+.flapBottom .front {
+  border-radius: 0 0 var(--r-paper) var(--r-paper);
+}
+/* the back of the pink copy: the same stock a shade darker, the front's print showing through, upside down */
+.flap .back {
+  --stock: color-mix(in oklch, var(--paper-pink) 92%, var(--shade));
+  position: absolute;
+  transform: rotateX(180deg);
+  box-shadow: none;
+}
+.through {
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  transform: scaleY(-1);
+}
+.flap .faceCopy {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 300%;
+  min-height: 0;
+}
+.flapBottom .faceCopy {
+  top: -200%;
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: color-mix(in oklch, var(--shade) 35%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* live: the in-flow face is the middle third; the thirds above and below it are flaps that fold */
+:global(.is-live:not(.is-reduced)) .sheet .mid {
+  clip-path: inset(33.333% 0 33.334% 0);
+}
+:global(.is-live:not(.is-reduced)) .flap {
+  display: block;
+}
+/* the travellers carry the handwriting now; what stays on the pink is the pen's impression */
+:global(.is-live:not(.is-reduced)) .ghost {
+  color: color-mix(in oklch, var(--carbon) 16%, transparent);
+  text-shadow: 0 var(--hair) 0 var(--sheen);
+  opacity: 0;
+}
+
+/* ================================================================ Takar's order panel */
+.panel {
+  /* Takar's lime, sampled from the live demo's active nav item */
+  --tk-lime: oklch(90.2% 0.164 121);
+  --tk-w: 21.5rem;
+  position: relative;
+  z-index: 2;
+  width: min(var(--tk-w), 100%);
+  padding: var(--s-2);
+  font: 400 var(--o-ui) / var(--lh-ui) var(--f-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--tk-ink);
+  text-align: left;
+}
+.ground {
+  position: absolute;
+  inset: 0;
+  border: var(--hair) solid var(--tk-line);
+  border-radius: calc(var(--r-soft) * 1.6);
+  background: var(--tk-ground);
+  box-shadow: var(--shadow-rest);
+}
+.card {
+  position: absolute;
+  inset: var(--s-2);
+  border: var(--hair) solid var(--tk-line);
+  border-radius: var(--r-soft);
+  background: var(--tk-card);
+}
+.inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4);
+}
+.heading {
+  font: 600 var(--o-ui-l) / var(--lh-head) var(--f-sans);
+  letter-spacing: var(--tr-h3);
+  color: var(--tk-ink);
+}
+
+/* "Makan di sini" / "Bungkus" / "Compliment" */
+.seg {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: var(--stroke-3);
+  font: 500 var(--o-ui-s) / 1 var(--f-sans);
+}
+.segTrack {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-soft);
+  background: var(--tk-ground);
+}
+.segPill {
+  position: absolute;
+  top: var(--stroke-3);
+  bottom: var(--stroke-3);
+  left: var(--stroke-3);
+  width: calc((100% - var(--stroke-3) * 2) / 3);
+  border-radius: calc(var(--r-soft) - var(--stroke-3));
+  background: var(--tk-card);
+  box-shadow: var(--shadow-press);
+}
+.segCell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: calc(var(--s-6) + var(--s-1));
+  color: var(--tk-soft);
+}
+.segOn {
+  color: var(--tk-ink);
+}
+
+/* Pager / Nama (opsional) */
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--s-2);
+}
+.fieldCol {
+  display: grid;
+  gap: var(--s-1);
+  align-content: start;
+}
+.label {
+  font-size: var(--o-ui-s);
+  color: var(--tk-soft);
+}
+.input {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--s-6) + var(--s-2));
+  padding-inline: var(--s-3);
+  font-size: var(--o-ui);
+}
+.inputBox {
+  position: absolute;
+  inset: 0;
+  border: var(--hair) solid var(--tk-line);
+  border-radius: var(--r-soft);
+}
+.placeholder {
+  position: relative;
+  color: var(--tk-soft);
+}
+
+/* the order lines */
+.rows {
+  display: grid;
+}
+.lineRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--s-1) var(--s-2);
+  padding-block: var(--s-2);
+}
+.rowRule {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--hair);
+  background: var(--tk-line);
+}
+.name {
+  font-weight: 500;
+}
+.price {
+  font-weight: 600;
+  justify-self: end;
+}
+.stepper {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  justify-self: end;
+}
+.stepBtn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--s-5);
+  height: var(--s-5);
+  padding: 0;
+  border: var(--hair) solid var(--tk-ink);
+  border-radius: 50%;
+  background: var(--tk-card);
+  color: var(--tk-ink);
+  touch-action: manipulation;
+}
+/* a 44px target around the drawn 24px button */
+.stepBtn::before {
+  content: "";
+  position: absolute;
+  inset: calc((var(--hit) - var(--s-5)) / -2);
+}
+.stepBtn svg {
+  width: var(--s-4);
+  height: var(--s-4);
+}
+.plus {
+  border-color: var(--tk-primary);
+  background: var(--tk-primary);
+  color: var(--tk-on);
+}
+.stepBtn:not(:disabled) {
+  cursor: pointer;
+}
+.stepBtn:not(:disabled):hover {
+  box-shadow: 0 0 0 var(--stroke-3) var(--tk-line);
+}
+.stepBtn:focus-visible {
+  outline: var(--stroke-2) solid var(--carbon);
+  outline-offset: var(--focus-gap);
+}
+.qty {
+  min-width: var(--s-4);
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Subtotal, Total */
+.sums {
+  position: relative;
+  display: grid;
+  gap: var(--s-1);
+  padding-top: var(--s-3);
+}
+.sumRule {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--hair);
+  background: var(--tk-line);
+}
+.sub,
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+.sub {
+  color: var(--tk-soft);
+}
+.total {
+  font: 600 var(--o-ui-l) / var(--lh-head) var(--f-sans);
+}
+.totalValue {
+  font: 700 var(--o-ui-xl) / var(--lh-head) var(--f-sans);
+  letter-spacing: var(--tr-h2);
+}
+/* the running amount: earlier amounts are stills stacked under the last one */
+.amount {
+  display: inline-grid;
+  justify-items: end;
+}
+.amount > * {
+  grid-area: 1 / 1;
+}
+.amountStep {
+  opacity: 0;
+}
+
+/* Ke stasiun, Bayar Rp… : drawn as the till draws them, inert here */
+.actions {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: var(--s-1);
+}
+.station,
+.pay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: var(--hit);
+  border-radius: var(--r-soft);
+  font: 600 var(--o-ui) / 1 var(--f-sans);
+  color: var(--tk-ink);
+}
+.station {
+  border: var(--hair) solid var(--tk-line);
+  background: var(--tk-card);
+}
+.station svg {
+  width: var(--s-4);
+  height: var(--s-4);
+}
+.pay {
+  border: 0;
+  background: var(--tk-lime);
+}
+.pay .amount {
+  justify-items: start;
+}
+
+/* ================================================================ travellers */
+.traveller {
+  position: relative;
+  display: inline-block;
+  vertical-align: top;
+  white-space: nowrap;
+  transform-origin: 0 0;
+}
+.type {
+  display: inline-block;
+}
+.handLayer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+/* drawn near its type's size: the engine scales it up to the chit's writing at the start, so it shrinks in
+   flight and becomes type in place instead of a long word swapping for a short one */
+.traveller > .handLayer {
+  font-size: 1.2em;
+}
+/* crossing bare counter, the word is neither pen ink nor product ink: it takes the page's ink */
+.traveller > [data-mid] {
+  color: var(--ink);
+  pointer-events: none;
+}
+
+/* measuring: every transform the engine owns reads as zero */
+:global(.is-measuring) .sheet,
+:global(.is-measuring) .flap,
+:global(.is-measuring) .panel,
+:global(.is-measuring) .traveller,
+:global(.is-measuring) .ghost {
+  transform: none !important;
+}
+
+/* ================================================================ reduced motion: two stills in place */
+:global(.is-reduced) .sheet,
+:global(.is-reduced) .panel {
+  transition: opacity 150ms linear;
+}
+:global(.is-reduced) .panel,
+:global(.is-reduced.is-software) .sheet {
+  opacity: 0;
+}
+:global(.is-reduced.is-software) .panel {
+  opacity: 1;
+}
+
+/* ================================================================ narrow stages */
+/* Under 760px of stage (the engine's one-column layout) the chit is held small above the panel, so the panel
+   gives up what the order does not need: the guest-name field and the station button. */
+@container (width < 760px) {
+  .panel {
+    --tk-w: 20rem;
+  }
+  .inner {
+    gap: var(--s-2);
+    padding-block: var(--s-3);
+  }
+  .fields {
+    grid-template-columns: minmax(0, 8rem);
+  }
+  .fields > :last-child,
+  .station {
+    display: none;
+  }
+  .lineRow {
+    padding-block: var(--s-1);
+  }
+}

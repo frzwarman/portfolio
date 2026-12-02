@@ -1,0 +1,320 @@
+/*
+  Papers: physical objects lit on the counter. Ported from the art direction's style page
+  (docs/superpowers/studies/ad-final.html, "PAPER RECIPE"). Paper is a real size, so every
+  size here is an object token (--o-*, --book-w ...) and never responds to the viewport.
+*/
+
+/* ---------- the sheet: stock, cut edge, one light, grain ---------- */
+.sheet {
+  position: relative;
+  isolation: isolate;
+  background: var(--stock, var(--paper));
+  border-radius: var(--r-paper);
+  color: var(--print);
+  box-shadow: var(--shadow-rest), inset 0 var(--hair) 0 var(--paper-edge);
+  transform: rotate(var(--tilt, 0deg));
+}
+/* light falloff from the softbox, north-west to south-east */
+.sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(160deg, var(--sheen) 0%, transparent 40%, transparent 72%, var(--fold-dark) 100%);
+  mix-blend-mode: soft-light;
+}
+/* grain under 5 percent */
+.sheet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: var(--grain);
+  mix-blend-mode: multiply;
+}
+
+/* ---------- what a print shop set, and what a hand wrote ---------- */
+.print {
+  font: 600 var(--o-print)/var(--lh-head) var(--f-print);
+  text-transform: uppercase;
+  letter-spacing: var(--tr-print);
+  color: var(--print);
+}
+.printTitle {
+  font: 700 var(--o-print-l)/1 var(--f-print);
+  text-transform: uppercase;
+  letter-spacing: var(--tr-print-l);
+  color: var(--print);
+}
+.hand {
+  display: inline-block;
+  font: 400 var(--o-hand)/1 var(--f-hand);
+  color: var(--carbon);
+  transform: rotate(var(--ht, -1deg));
+  text-shadow: 0 0 var(--ink-bleed) var(--carbon);
+}
+.handS {
+  font-size: var(--o-hand-s);
+}
+.handL {
+  font-size: var(--o-hand-l);
+}
+/* numbering red: serials printed on paper, nothing else */
+.no {
+  font: 600 var(--o-num)/1 var(--f-print);
+  color: var(--numbering);
+  letter-spacing: var(--tr-num);
+  font-variant-numeric: tabular-nums;
+}
+.no::before {
+  content: "No. ";
+  color: var(--print);
+  font-size: var(--o-print);
+  letter-spacing: var(--tr-print);
+}
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.field {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-2);
+  min-height: var(--s-6);
+  padding-bottom: var(--hair);
+  border-bottom: var(--hair) solid var(--print-hair);
+}
+.field > * {
+  padding-bottom: var(--stroke-3);
+}
+.tick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.tick i {
+  position: relative;
+  flex: none;
+  width: var(--tick);
+  height: var(--tick);
+  border: var(--stroke) solid var(--print);
+}
+.tick svg {
+  position: absolute;
+  left: calc(var(--stroke-2) * -1);
+  bottom: 0;
+  width: var(--s-5);
+  height: var(--s-5);
+  color: var(--carbon);
+}
+/* a fold line: half lit, half shaded, never across lettering */
+.creaseH {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: var(--stroke-2);
+  pointer-events: none;
+  background: linear-gradient(var(--fold-light) 0 50%, var(--fold-dark) 50% 100%);
+}
+
+/* ---------- Arus: the family cash book ---------- */
+.book {
+  --stock: var(--paper-ledger);
+  width: var(--book-w);
+  padding: var(--s-5) 0;
+}
+.bookHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 var(--s-5) var(--s-3);
+}
+.month {
+  margin-left: var(--s-2);
+}
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.ledger th {
+  padding: var(--s-2);
+  border-top: var(--stroke) solid var(--print);
+  border-bottom: var(--hair) solid var(--print);
+  font: 600 var(--o-print-s)/1 var(--f-print);
+  text-transform: uppercase;
+  letter-spacing: var(--tr-print);
+  text-align: left;
+  color: var(--print);
+}
+.ledger td {
+  height: calc(var(--s-6) + var(--s-1));
+  padding: 0 var(--s-2) var(--stroke-3);
+  border-bottom: var(--hair) solid var(--ledger-blue);
+  vertical-align: bottom;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ledger th + th,
+.ledger td + td {
+  border-left: var(--hair) solid var(--ledger-red);
+}
+.ledger th:first-child,
+.ledger td:first-child {
+  padding-left: var(--s-5);
+}
+.ledger .amt {
+  text-align: right;
+}
+.colDate {
+  width: 17%;
+}
+.colDesc {
+  width: 29%;
+}
+.colAmt {
+  width: 18%;
+}
+
+/* ---------- SiteOS: the shop banner, folded once below the lettering ---------- */
+.banner {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s-4);
+  width: var(--banner-w);
+  min-height: var(--banner-h);
+  padding: var(--s-5);
+}
+.bannerTitle {
+  font-size: var(--o-print-xl);
+}
+.tagline {
+  margin-top: var(--s-2);
+  font: 600 var(--o-print-l)/var(--lh-head) var(--f-print);
+  color: var(--print);
+}
+.banner .creaseH {
+  top: 68%;
+}
+
+/* ---------- Pixy: the photo lab's envelope, prints sticking out ---------- */
+.envelope {
+  position: relative;
+  width: var(--env-w);
+}
+.env {
+  --stock: var(--manila);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-height: var(--env-h);
+  padding: var(--s-6) var(--s-4) var(--s-4);
+}
+.flap {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--s-5);
+  border-bottom: var(--hair) solid var(--print-hair);
+  border-radius: var(--r-paper) var(--r-paper) 0 0;
+  background: var(--fold-dark);
+}
+.ticks {
+  display: grid;
+  gap: var(--s-2);
+}
+.prints {
+  position: absolute;
+  left: var(--s-4);
+  right: var(--s-4);
+  top: calc(var(--s-8) * -0.75);
+  display: flex;
+  gap: var(--s-1);
+  height: var(--s-8);
+}
+.prints span {
+  flex: 1;
+  border: var(--stroke-3) solid var(--paper);
+  box-shadow: var(--shadow-rest);
+  background: url("/assets/images/pixy-prints.jpg") var(--bx, 14%) 46% / 300% auto;
+  transform: rotate(var(--pt, 0deg)) translateY(var(--py, 0));
+}
+.prints span:nth-child(1) {
+  --bx: 10%;
+  --pt: -4deg;
+}
+.prints span:nth-child(2) {
+  --bx: 40%;
+  --py: calc(var(--s-2) * -1);
+}
+.prints span:nth-child(3) {
+  --bx: 62%;
+  --pt: 3deg;
+}
+
+/* ---------- Takar: the order chit, a pink top copy over its yellow carbon copy ---------- */
+.chitStack {
+  position: relative;
+  isolation: isolate;
+  width: min(var(--chit-w), 100% - var(--s-5));
+}
+.chit {
+  --stock: var(--paper-pink);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-height: var(--chit-h);
+  padding: var(--s-5) var(--s-5) var(--s-4);
+}
+.chitCopy {
+  --stock: var(--paper-yellow);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: translate(var(--carbon-offset), var(--carbon-offset)) rotate(1.5deg);
+}
+.chitMeta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--field-short);
+  gap: var(--s-3);
+  font-size: var(--o-print);
+}
+.tickrow {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+}
+.lines {
+  border-top: var(--stroke) solid var(--print);
+}
+.colhead,
+.row {
+  display: grid;
+  grid-template-columns: var(--s-7) 1fr;
+}
+.colhead {
+  padding-block: var(--s-1);
+  border-bottom: var(--hair) solid var(--print);
+  font-size: var(--o-print-s);
+}
+.row {
+  align-items: end;
+  min-height: calc(var(--s-6) + var(--s-1));
+  padding-bottom: var(--stroke-3);
+  border-bottom: var(--hair) solid var(--print-hair);
+  white-space: nowrap;
+}
+.chitTotal {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: auto;
+  padding-top: var(--s-3);
+}

@@ -1,0 +1,509 @@
+{
+  "slug": "takar",
+  "home": {
+    "line": "Takar is a local-first point-of-sale app for one cafe or restaurant, used by its cashier, kitchen crew and managers.",
+    "facts": [
+      "Till, station tickets and stock ledger in one",
+      "Writes to the device first, syncs later",
+      "29 operation kinds, one validating Postgres function"
+    ],
+    "paper": "Its paper is the kitchen order ticket, a fair pairing because Takar renders its own kitchen tickets, marks a reprint SALINAN (copy) and flags new lines [BARU] (new), built so that nothing is cooked twice."
+  },
+  "study": {
+    "slug": "takar",
+    "positioning": "A local-first till, kitchen ticket system and stock ledger for a single cafe or restaurant.",
+    "role": [
+      "Sole committer, client to database",
+      "AI-assisted development"
+    ],
+    "status": "Working implementation with a demo that runs entirely on the device; project docs name a Cloudflare Workers deployment, which the repository lists as not verified.",
+    "overview": "Takar is a Progressive Web App for one cafe or restaurant. It combines the cashier till, kitchen and bar station tickets, and a recipe-level stock ledger. A cashier sells on one tablet, kitchen crew and baristas work from station tablets, and owners and managers run a back office on a laptop. The interface is in Bahasa Indonesia. Takar is built to write work to the device first and queue it for the server second. The hard part is keeping Postgres the authority on money and stock when the tablet was offline.",
+    "problem": "A cashier has to keep serving when the internet drops, and the server still has to be the authority on money and stock afterwards. The project documents describe Takar as a replacement for a till whose stock is never right and whose deleted sales hide fraud. The documents specify that every sale, batch, delivery, count and waste entry becomes a movement in one append-only stock ledger, and that voids, discounts and refunds need a manager PIN and land in an audit log.",
+    "constraints": [
+      {
+        "title": "Offline only inside an open shift",
+        "description": "New work offline needs a shift that is already open, authorized for 12 hours. Opening a shift is refused while the browser reports offline, and void, cash payment and closing the shift still work after the 12 hours."
+      },
+      {
+        "title": "One till sells",
+        "description": "Only the primary till may sell. Paired station tablets and laptops still send their own work, such as ready tickets, waste, batches, counts and catalog changes."
+      },
+      {
+        "title": "Tablet clocks can be wrong",
+        "description": "A device clock can be wrong or stepped. The server accepts an operation stamped no more than 2 minutes ahead and no more than 7 days old."
+      },
+      {
+        "title": "Browser storage can disappear",
+        "description": "Clearing site data destroys unsynced work, and persistent storage can be requested but not guaranteed. The app offers a recovery export of unsent work."
+      }
+    ],
+    "architecture": [
+      {
+        "title": "From a tap on the till to the server ledger",
+        "description": "One path carries every sale, stock and cash operation, from a local write on the tablet to a validated write in Postgres and back.",
+        "steps": [
+          {
+            "label": "Screens read the device",
+            "detail": "A Vite and React 19 single-page app with TanStack Router. Screens generally read live from IndexedDB through useLiveQuery, and the till, login screen and app shell load first while 17 other screens are lazy imports."
+          },
+          {
+            "label": "A command checks and stamps",
+            "detail": "Every write goes through Commands.run, which checks role and device and allows selling only on the primary till. It creates an operation with a UUID, a per-device sequence number and a server-corrected timestamp. Its checks are written to mirror the server's, so that an operation the server would refuse is refused before it is queued."
+          },
+          {
+            "label": "Record and outbox commit together",
+            "detail": "The domain record and its outbox operation are written in one Dexie read-write transaction, so neither exists without the other. Each restaurant, person and device gets its own database, separate for demo and live use."
+          },
+          {
+            "label": "Ordered push",
+            "detail": "Under a Web Lock keyed by restaurant and device, pending operations are sorted by sequence number and sent one RPC at a time, for up to 20 rounds per sync. Older queued operations without a sequence number fall back to timestamp order.",
+            "branches": [
+              {
+                "label": "Transport failure",
+                "detail": "The operation stays pending and is retried with exponential back-off and random jitter.",
+                "continues": true
+              },
+              {
+                "label": "Final refusal",
+                "detail": "The operation is marked rejected and nothing queued after it is sent.",
+                "continues": false
+              }
+            ]
+          },
+          {
+            "label": "Postgres validates",
+            "detail": "The apply_operation function is the write path for all 29 operation kinds. It checks actor, role, enrolled device and primary-till ownership, locks the restaurant row, deduplicates by operation id, refuses an order total that does not match its own calculation, and stores the operation with its result."
+          },
+          {
+            "label": "Pull and merge",
+            "detail": "The device pulls from its cursor minus a 10-second overlap and upserts by id, keeping local orders, shifts and counts that still have a pending operation. The same answer carries server time and the device's pairing state, and polling runs every 5 s on stations, 10 s on the till and 30 s on laptops while the page is visible."
+          },
+          {
+            "label": "Offline shell",
+            "detail": "Workbox precaches the app shell and falls back to index.html offline, with updates offered by prompt. The build is static files configured for Cloudflare Workers assets with security headers."
+          }
+        ]
+      }
+    ],
+    "hardProblem": {
+      "title": "A retry must not become a second order",
+      "problem": "An operation can commit in Postgres while its acknowledgement never reaches the tablet, because the connection drops, the tab is refreshed or a token expires mid-call. The tablet cannot tell that case from one where nothing arrived, so it has to send again. If the server treated the resend as new, a payment, stock deduction or cash movement would be booked twice.",
+      "solution": "The operation id is created once on the device, committed with the local record, and reused on every resend. The server stores each accepted operation with a canonical copy of its content and its result. A resend with identical content gets the original result back and writes nothing, and the same id with different content is refused. One narrow case remains: a resend re-stamped for a fast device clock can differ from the stored copy and be refused.",
+      "steps": [
+        "Commands.run creates the operation id with crypto.randomUUID before any write, with a fallback for non-HTTPS origins.",
+        "In one Dexie transaction it assigns the sequence number and timestamp, runs the domain change and adds the operation to the outbox.",
+        "Derived rows reuse the operation id: a preparation's stock movements are named after the operation and the stock item, and a new order's receipt id is MJ- plus the operation id.",
+        "synchronize() holds a Web Lock per restaurant and device and sends operations in sequence order, one RPC at a time.",
+        "apply_operation locks the restaurant row and compares the canonical content with the stored copy, returning the stored result or refusing with 'Operation ID reused with different payload'.",
+        "The device marks the row synced with the server's acknowledgement time, and a dedicated test on each side covers a commit whose acknowledgement was lost."
+      ]
+    },
+    "decisions": [
+      {
+        "decision": "Write locally first and queue a transactional outbox.",
+        "why": "Built so a dropped connection delays sync instead of stopping cash sales in an open shift.",
+        "tradeoff": "Browser storage can be lost, and sync, clock skew and per-identity databases become the app's own responsibility."
+      },
+      {
+        "decision": "One validated RPC for every sale, stock and cash operation, with clients holding SELECT only under row level security.",
+        "why": "The server stays the authority on money and stock even when a command was made offline, so a hidden button is never the only guard.",
+        "tradeoff": "Every business rule exists twice, in TypeScript and in PL/pgSQL. The function has been re-created in 10 migrations and patched in place once more."
+      },
+      {
+        "decision": "Halt the queue on the first rejected operation.",
+        "why": "Later operations may depend on the refused one, such as a payment on an order the server never accepted. The code comment reads 'Never skip a rejected dependency or reorder later operations'.",
+        "tradeoff": "One refused operation stops everything behind it until it is discarded, and the server's time-freshness rules had to be relaxed to stop the outbox halting."
+      },
+      {
+        "decision": "Order the queue by a per-device sequence number and stamp it with server-corrected time.",
+        "why": "The sequence number is assigned inside the same transaction as the write, so a clock change cannot reorder the queue.",
+        "tradeoff": "Extra state to keep and special cases: operations stamped too far ahead of the server clock are re-stamped before sending, older queued operations without a sequence number fall back to timestamp order, and a banner asks the cashier to fix the clock when the offset passes 60 s."
+      },
+      {
+        "decision": "Ask before updating the app on the working screens.",
+        "why": "An automatic reload could land while a cashier is halfway through taking payment.",
+        "tradeoff": "A till can keep running an old build until someone taps 'Perbarui sekarang' (update now)."
+      }
+    ],
+    "failureStates": [
+      {
+        "trigger": "The network drops while selling.",
+        "response": "The action is already saved on the device and its operation stays pending, retried with exponential back-off and random jitter. The shell shows 'Offline', 'Tersimpan di perangkat' (saved on this device) or 'Belum sinkron' (not synced yet), and actions that need the server answer 'Tindakan ini perlu koneksi server' (this action needs a server connection)."
+      },
+      {
+        "trigger": "The server commits an operation but the acknowledgement is lost.",
+        "response": "The operation is still pending on the device and is sent again with the same id. The server returns the stored result without writing again, and the device marks it synced."
+      },
+      {
+        "trigger": "The server refuses an operation for good.",
+        "response": "The operation is marked rejected and nothing after it is sent. Discarding it also drops the later operations that depend on it and rewinds the pull cursor so the server's copy of the affected orders and shifts returns."
+      },
+      {
+        "trigger": "The till is unpaired or replaced by another device.",
+        "response": "The next pull reports it and selling stops at once with an explanation, while the unsent queue is kept on the device."
+      },
+      {
+        "trigger": "A receipt or ticket is sent to print.",
+        "response": "The print is recorded as 'requested' and the app says 'Cetak diminta, belum berarti kertas tercetak' (print requested, which does not mean paper came out). The operator confirms with 'Saya sudah melihat hasil cetak' (I have seen the printout)."
+      }
+    ],
+    "performance": [
+      {
+        "strategy": "Order entry is built to never wait on the network",
+        "detail": "Screens subscribe to IndexedDB and commands write locally, while sync runs in the background on a timer, on the online event and when the tab becomes visible. No latency figure is recorded in the repository."
+      },
+      {
+        "strategy": "Route-level code splitting with a bundle gate",
+        "detail": "The till, the login screen and the app shell are in the initial bundle, and 17 other screens are lazy imports. A measure script targets 250 KiB and fails the build above 300 KiB of gzipped initial JavaScript."
+      },
+      {
+        "strategy": "Precached shell and long-lived asset caching",
+        "detail": "Workbox precaches scripts, styles, HTML, SVG and fonts, and fingerprinted assets are served immutable for a year. The variable font is self-hosted, so no font request leaves the origin."
+      },
+      {
+        "strategy": "Bounded memory on a long-running till",
+        "detail": "The app keeps only the newest 500 orders in memory and updates stock balances as movements are written. The recovery export is serialized in chunks, because one large string of a till's history throws a RangeError."
+      }
+    ],
+    "results": [
+      "Takar is built so that a cash order can be taken and paid inside an open shift with no connection, kept on the device, and sent to Postgres in the order the device made it once the network returns.",
+      "It renders kitchen and bar tickets that mark reprints and new lines, and it records stock from recipes as movements in one append-only ledger."
+    ],
+    "limitations": "The repository does not record the outcome of a pilot, any restaurant using Takar in production, or user numbers. Its documented test results are out of date, and nothing in it shows that the current tests pass. Real Android tablets, the hosted database under load and the deployment as served are listed as unverified. Printing is unconfirmed on hardware, including an ESC/POS path through the RawBT app. Clearing site data destroys unsynced work. Recipe stock is an estimate until a physical count, and a refund never restores stock.",
+    "sources": [
+      {
+        "label": "Commands and the local outbox transaction",
+        "path": "src/lib/commands.ts"
+      },
+      {
+        "label": "Ordered push, back-off and pull",
+        "path": "src/lib/sync.ts"
+      },
+      {
+        "label": "apply_operation, idempotency check and validations (patched later by the partial refund migration)",
+        "path": "supabase/migrations/202611250001_qa_fixes.sql"
+      },
+      {
+        "label": "Receipt and kitchen ticket",
+        "path": "src/features/orders/Receipt.tsx"
+      },
+      {
+        "label": "Architecture and known limits",
+        "path": "README.md"
+      }
+    ]
+  },
+  "trace": [
+    {
+      "sentence": "Takar is a local-first point-of-sale app for one cafe or restaurant, used by its cashier, kitchen crew and managers.",
+      "evidence": "extract.one_line and extract.who_it_is_for (README.md:3-6, README.md:30-36)"
+    },
+    {
+      "sentence": "Till, station tickets and stock ledger in one",
+      "evidence": "extract.one_line (README.md:3-6)"
+    },
+    {
+      "sentence": "Writes to the device first, syncs later",
+      "evidence": "c1 (README.md:146-148; src/lib/commands.ts:55-61)"
+    },
+    {
+      "sentence": "29 operation kinds, one validating Postgres function",
+      "evidence": "extract.numbers 'Operation kinds' (src/domain/types.ts:140-143); existing_case_study_problems wording on apply_operation; c10"
+    },
+    {
+      "sentence": "Its paper is the kitchen order ticket, a fair pairing because Takar renders its own kitchen tickets, marks a reprint SALINAN (copy) and flags new lines [BARU] (new), built so that nothing is cooked twice.",
+      "evidence": "extract.paper_link.fit ('kitchen/bar ticket', 'a chit that must not be cooked twice (SALINAN, [BARU])'); extract.failure_states print item (src/features/orders/Receipt.tsx:27); refute.other_problems paper_link confirmed. Written as intent; no claim that a paper chit was replaced."
+    },
+    {
+      "sentence": "A local-first till, kitchen ticket system and stock ledger for a single cafe or restaurant.",
+      "evidence": "extract.one_line (README.md:3-6)"
+    },
+    {
+      "sentence": "Role: Sole committer, client to database; AI-assisted development.",
+      "evidence": "extract.owner_role_evidence (git shortlog -sn HEAD: one author, 57 commits; 18 with Co-Authored-By trailers); extract.limitations item on AI trailers"
+    },
+    {
+      "sentence": "Working implementation with a demo that runs entirely on the device; project docs name a Cloudflare Workers deployment, which the repository lists as not verified.",
+      "evidence": "extract.status (src/features/auth/Login.tsx:64,72; docs/PROJECT.md:143; README.md:232); existing_case_study_problems status item"
+    },
+    {
+      "sentence": "Takar is a Progressive Web App for one cafe or restaurant.",
+      "evidence": "extract.one_line (README.md:3-6)"
+    },
+    {
+      "sentence": "It combines the cashier till, kitchen and bar station tickets, and a recipe-level stock ledger.",
+      "evidence": "extract.one_line (README.md:3-6)"
+    },
+    {
+      "sentence": "A cashier sells on one tablet, kitchen crew and baristas work from station tablets, and owners and managers run a back office on a laptop.",
+      "evidence": "extract.who_it_is_for (README.md:30-36)"
+    },
+    {
+      "sentence": "The interface is in Bahasa Indonesia.",
+      "evidence": "extract.who_it_is_for (README.md:5; index.html lang=\"id\")"
+    },
+    {
+      "sentence": "Takar is built to write work to the device first and queue it for the server second.",
+      "evidence": "c1 confirmed as the README's design statement (README.md:146-148; src/lib/commands.ts:55-61); framed as design because opening a shift and other server-only actions refuse offline (src/lib/commands.ts:63,111)"
+    },
+    {
+      "sentence": "The hard part is keeping Postgres the authority on money and stock when the tablet was offline.",
+      "evidence": "extract.problem (README.md:146-150)"
+    },
+    {
+      "sentence": "A cashier has to keep serving when the internet drops, and the server still has to be the authority on money and stock afterwards.",
+      "evidence": "extract.problem (README.md:146-150)"
+    },
+    {
+      "sentence": "The project documents describe Takar as a replacement for a till whose stock is never right and whose deleted sales hide fraud.",
+      "evidence": "extract.problem (docs/PROJECT.md:9-12)"
+    },
+    {
+      "sentence": "The documents specify that every sale, batch, delivery, count and waste entry becomes a movement in one append-only stock ledger, and that voids, discounts and refunds need a manager PIN and land in an audit log.",
+      "evidence": "extract.problem (docs/PROJECT.md:9-12); kept attributed to the documents because the void and audit flows were not exercised"
+    },
+    {
+      "sentence": "Voids, discounts and refunds need a manager PIN and land in an audit log.",
+      "evidence": "extract.problem (docs/PROJECT.md:9-12)"
+    },
+    {
+      "sentence": "New work offline needs a shift that is already open, authorized for 12 hours. Opening a shift is refused while the browser reports offline, and void, cash payment and closing the shift still work after the 12 hours.",
+      "evidence": "c12 in the checker's corrected wording (src/lib/commands.ts:63,108-111)"
+    },
+    {
+      "sentence": "Only the primary till may sell. Paired station tablets and laptops still send their own work, such as ready tickets, waste, batches, counts and catalog changes.",
+      "evidence": "extract.existing_case_study_problems 'Other devices are read-only' item (src/lib/commands.ts:13,51-52; README.md:52-55); extract.limitations (README.md:236)"
+    },
+    {
+      "sentence": "A device clock can be wrong or stepped. The server accepts an operation stamped no more than 2 minutes ahead and no more than 7 days old.",
+      "evidence": "extract.decisions clock decision; extract.numbers server acceptance window (supabase/migrations/202611250001_qa_fixes.sql:36), confirmed in refute.other_problems numbers"
+    },
+    {
+      "sentence": "Clearing site data destroys unsynced work, and persistent storage can be requested but not guaranteed. The app offers a recovery export of unsent work.",
+      "evidence": "extract.decisions local-first tradeoff (README.md:243-244; src/lib/sync.ts:81-89); extract.performance bounded memory (src/lib/db.ts:15-18,41-47); existing_case_study_problems paper-fallback item (src/lib/db.ts:13-28)"
+    },
+    {
+      "sentence": "One path carries every sale, stock and cash operation, from a local write on the tablet to a validated write in Postgres and back.",
+      "evidence": "extract.architecture 2-6; existing_case_study_problems safer wording 'one validated RPC for every sale, stock and cash operation'"
+    },
+    {
+      "sentence": "A Vite and React 19 single-page app with TanStack Router. Screens generally read live from IndexedDB through useLiveQuery, and the till, login screen and app shell load first while 17 other screens are lazy imports.",
+      "evidence": "extract.architecture 1 (src/main.tsx); refute.other_problems architecture item 1 (not every screen reads via useLiveQuery; Login and Shell eager); c14 corrected wording; 'generally' per refute.other_problems ('true in general but not for every screen')"
+    },
+    {
+      "sentence": "Every write goes through Commands.run, which checks role and device and allows selling only on the primary till. It creates an operation with a UUID, a per-device sequence number and a server-corrected timestamp. Its checks are written to mirror the server's, so that an operation the server would refuse is refused before it is queued.",
+      "evidence": "extract.architecture 2 (src/lib/commands.ts:13,17-18,47-62); written as intent per extract.decisions[1].tradeoff ('the client must mirror server checks or a refusal halts the queue')"
+    },
+    {
+      "sentence": "The domain record and its outbox operation are written in one Dexie read-write transaction, so neither exists without the other. Each restaurant, person and device gets its own database, separate for demo and live use.",
+      "evidence": "c2 (src/lib/commands.ts:55-61); refute.other_problems architecture item 3 (db.ts:7 meja-<demo|live>-<restaurantId>-<userId>-<deviceId>)"
+    },
+    {
+      "sentence": "Under a Web Lock keyed by restaurant and device, pending operations are sorted by sequence number and sent one RPC at a time, for up to 20 rounds per sync. Older queued operations without a sequence number fall back to timestamp order.",
+      "evidence": "c9 (src/lib/sync.ts:137-140); c6 corrected wording incl. legacy timestamp branch (src/lib/sync.ts:23-25); extract.numbers 20 rounds (src/lib/sync.ts:142)"
+    },
+    {
+      "sentence": "The operation stays pending and is retried with exponential back-off and random jitter.",
+      "evidence": "c8 corrected wording (src/lib/sync.ts:152-153)"
+    },
+    {
+      "sentence": "The operation is marked rejected and nothing queued after it is sent.",
+      "evidence": "c7 (src/lib/sync.ts:146-147)"
+    },
+    {
+      "sentence": "The apply_operation function is the write path for all 29 operation kinds. It checks actor, role, enrolled device and primary-till ownership, locks the restaurant row, deduplicates by operation id, refuses an order total that does not match its own calculation, and stores the operation with its result.",
+      "evidence": "c10 corrected wording (qa_fixes.sql:16,21,28-35,240); c4; extract.architecture 5; existing_case_study_problems 'only write path' item (scoped to the 29 kinds)"
+    },
+    {
+      "sentence": "The device pulls from its cursor minus a 10-second overlap and upserts by id, keeping local orders, shifts and counts that still have a pending operation. The same answer carries server time and the device's pairing state, and polling runs every 5 s on stations, 10 s on the till and 30 s on laptops while the page is visible.",
+      "evidence": "extract.architecture 6 (src/lib/sync.ts:59,64-109; src/app/context.tsx:48); refute.other_problems architecture item 6 (protection limited to listed record types; polling only while visible)"
+    },
+    {
+      "sentence": "Workbox precaches the app shell and falls back to index.html offline, with updates offered by prompt. The build is static files configured for Cloudflare Workers assets with security headers.",
+      "evidence": "extract.architecture 7 (vite.config.ts:6-9; wrangler.jsonc; public/_headers); c13"
+    },
+    {
+      "sentence": "An operation can commit in Postgres while its acknowledgement never reaches the tablet, because the connection drops, the tab is refreshed or a token expires mid-call. The tablet cannot tell that case from one where nothing arrived, so it has to send again. If the server treated the resend as new, a payment, stock deduction or cash movement would be booked twice.",
+      "evidence": "extract.hard_problem.problem"
+    },
+    {
+      "sentence": "The operation id is created once on the device, committed with the local record, and reused on every resend.",
+      "evidence": "c3 (src/lib/commands.ts:53; src/lib/sync.ts:144-151); c2"
+    },
+    {
+      "sentence": "The server stores each accepted operation with a canonical copy of its content and its result. A resend with identical content gets the original result back and writes nothing, and the same id with different content is refused.",
+      "evidence": "c4 (supabase/migrations/202611250001_qa_fixes.sql:23-25)"
+    },
+    {
+      "sentence": "One narrow case remains: a resend re-stamped for a fast device clock can differ from the stored copy and be refused.",
+      "evidence": "refute.other_problems hard_problem clock-rewrite caveat (src/lib/sync.ts:149; qa_fixes.sql:36); c3 caveat"
+    },
+    {
+      "sentence": "Commands.run creates the operation id with crypto.randomUUID before any write, with a fallback for non-HTTPS origins.",
+      "evidence": "extract.hard_problem step 1 (src/lib/commands.ts:53; src/lib/db.ts:10)"
+    },
+    {
+      "sentence": "In one Dexie transaction it assigns the sequence number and timestamp, runs the domain change and adds the operation to the outbox.",
+      "evidence": "extract.hard_problem step 2 (src/lib/commands.ts:55-61); c2"
+    },
+    {
+      "sentence": "Derived rows reuse the operation id: a preparation's stock movements are named after the operation and the stock item, and a new order's receipt id is MJ- plus the operation id.",
+      "evidence": "extract.hard_problem step 3 (\"a preparation's stock movements are '<op id>-<stock id>'\"); refute.other_problems hard_problem step 3 (new order only; commands.ts:158,163; operations.sql:99)"
+    },
+    {
+      "sentence": "synchronize() holds a Web Lock per restaurant and device and sends operations in sequence order, one RPC at a time.",
+      "evidence": "c9; c6 corrected (src/lib/sync.ts:23-25,137-151)"
+    },
+    {
+      "sentence": "apply_operation locks the restaurant row and compares the canonical content with the stored copy, returning the stored result or refusing with 'Operation ID reused with different payload'.",
+      "evidence": "c4; extract.hard_problem step 5 (supabase/migrations/202611250001_qa_fixes.sql:22-25)"
+    },
+    {
+      "sentence": "The device marks the row synced with the server's acknowledgement time, and a dedicated test on each side covers a commit whose acknowledgement was lost.",
+      "evidence": "extract.hard_problem step 6 (src/lib/sync.ts:151); c5 with corrected wording 'a dedicated test on each side' (tests/unit/sync.test.ts:32-40; scripts/test-db.mjs:290-298)"
+    },
+    {
+      "sentence": "Write locally first and queue a transactional outbox.",
+      "evidence": "extract.decisions[0] (README.md:144-150; src/lib/commands.ts:55-61)"
+    },
+    {
+      "sentence": "Built so a dropped connection delays sync instead of stopping cash sales in an open shift.",
+      "evidence": "c16 in the checker's corrected wording"
+    },
+    {
+      "sentence": "Browser storage can be lost, and sync, clock skew and per-identity databases become the app's own responsibility.",
+      "evidence": "extract.decisions[0].tradeoff (README.md:243-244; src/lib/sync.ts:81-89)"
+    },
+    {
+      "sentence": "One validated RPC for every sale, stock and cash operation, with clients holding SELECT only under row level security.",
+      "evidence": "existing_case_study_problems safer wording; c10 (supabase/migrations/202609210001_core.sql:101-106)"
+    },
+    {
+      "sentence": "The server stays the authority on money and stock even when a command was made offline, so a hidden button is never the only guard.",
+      "evidence": "extract.decisions[1].why (README.md:85,148-150)"
+    },
+    {
+      "sentence": "Every business rule exists twice, in TypeScript and in PL/pgSQL. The function has been re-created in 10 migrations and patched in place once more.",
+      "evidence": "extract.decisions[1].tradeoff; numbers confirmed in refute.other_problems (supabase/migrations/202611270001_partial_refund.sql)"
+    },
+    {
+      "sentence": "Halt the queue on the first rejected operation.",
+      "evidence": "c7; extract.decisions[2]"
+    },
+    {
+      "sentence": "Later operations may depend on the refused one, such as a payment on an order the server never accepted. The code comment reads 'Never skip a rejected dependency or reorder later operations'.",
+      "evidence": "extract.decisions[2].why (src/lib/sync.ts:146-147)"
+    },
+    {
+      "sentence": "One refused operation stops everything behind it until it is discarded, and the server's time-freshness rules had to be relaxed to stop the outbox halting.",
+      "evidence": "extract.decisions[2].tradeoff (docs/superpowers/specs/2026-11-06-takar-design-decisions.md:91-96); c7 (halt lasts until discardRejected); PIN and recovery-export details left out per refute.other_problems"
+    },
+    {
+      "sentence": "Order the queue by a per-device sequence number and stamp it with server-corrected time.",
+      "evidence": "extract.decisions[3]; c6 corrected"
+    },
+    {
+      "sentence": "The sequence number is assigned inside the same transaction as the write, so a clock change cannot reorder the queue.",
+      "evidence": "c6 corrected wording (src/lib/commands.ts:56-60)"
+    },
+    {
+      "sentence": "Extra state to keep and special cases: operations stamped too far ahead of the server clock are re-stamped before sending, older queued operations without a sequence number fall back to timestamp order, and a banner asks the cashier to fix the clock when the offset passes 60 s.",
+      "evidence": "extract.decisions[3].tradeoff (src/lib/sync.ts:14-25,148-149); c6 corrected (legacy timestamp branch); refute.other_problems clock caveat (re-stamp only past a 110 s threshold, so 'too far ahead' with no figure)"
+    },
+    {
+      "sentence": "Ask before updating the app on the working screens.",
+      "evidence": "c13 (vite.config.ts:7; src/app/Shell.tsx)"
+    },
+    {
+      "sentence": "An automatic reload could land while a cashier is halfway through taking payment.",
+      "evidence": "extract.decisions[4].why (docs/DEPLOYMENT.md:174-181)"
+    },
+    {
+      "sentence": "A till can keep running an old build until someone taps 'Perbarui sekarang' (update now).",
+      "evidence": "extract.decisions[4].tradeoff"
+    },
+    {
+      "sentence": "The action is already saved on the device and its operation stays pending, retried with exponential back-off and random jitter. The shell shows 'Offline', 'Tersimpan di perangkat' (saved on this device) or 'Belum sinkron' (not synced yet), and actions that need the server answer 'Tindakan ini perlu koneksi server' (this action needs a server connection).",
+      "evidence": "extract.failure_states[0] (src/lib/sync.ts:152-157; src/app/Shell.tsx:62-78; src/lib/commands.ts:63,111); c8 corrected (no five-minute cap)"
+    },
+    {
+      "sentence": "The operation is still pending on the device and is sent again with the same id. The server returns the stored result without writing again, and the device marks it synced.",
+      "evidence": "extract.failure_states[1]; c3; c4; c5"
+    },
+    {
+      "sentence": "The operation is marked rejected and nothing after it is sent. Discarding it also drops the later operations that depend on it and rewinds the pull cursor so the server's copy of the affected orders and shifts returns.",
+      "evidence": "c7; refute.other_problems hard_problem 'until a manager releases it' (discardRejected behavior confirmed, src/lib/sync.ts:115-132)"
+    },
+    {
+      "sentence": "The next pull reports it and selling stops at once with an explanation, while the unsent queue is kept on the device.",
+      "evidence": "extract.failure_states[4] (src/lib/sync.ts:64-78,107; src/app/context.tsx:13-19)"
+    },
+    {
+      "sentence": "The print is recorded as 'requested' and the app says 'Cetak diminta, belum berarti kertas tercetak'. The operator confirms with 'Saya sudah melihat hasil cetak'.",
+      "evidence": "c15 (src/features/orders/Receipt.tsx:24,61-62)"
+    },
+    {
+      "sentence": "Screens subscribe to IndexedDB and commands write locally, while sync runs in the background on a timer, on the online event and when the tab becomes visible. No latency figure is recorded in the repository.",
+      "evidence": "extract.performance[0] (src/app/context.tsx:29,42-48; src/lib/commands.ts:55-61)"
+    },
+    {
+      "sentence": "The till, the login screen and the app shell are in the initial bundle, and 17 other screens are lazy imports. A measure script targets 250 KiB and fails the build above 300 KiB of gzipped initial JavaScript.",
+      "evidence": "c14 in the checker's corrected wording (src/main.tsx:6-9,25-41; scripts/measure.mjs:1-5)"
+    },
+    {
+      "sentence": "Workbox precaches scripts, styles, HTML, SVG and fonts, and fingerprinted assets are served immutable for a year. The variable font is self-hosted, so no font request leaves the origin.",
+      "evidence": "extract.performance[2] (vite.config.ts:8; public/_headers; package.json @fontsource-variable/plus-jakarta-sans)"
+    },
+    {
+      "sentence": "The app keeps only the newest 500 orders in memory and updates stock balances as movements are written. The recovery export is serialized in chunks, because one large string of a till's history throws a RangeError.",
+      "evidence": "extract.performance[3] (src/app/context.tsx:25-30; src/lib/tally.ts:21,44; src/lib/db.ts:15-18,41-47)"
+    },
+    {
+      "sentence": "Takar is built so that a cash order can be taken and paid inside an open shift with no connection, kept on the device, and sent to Postgres in the order the device made it once the network returns.",
+      "evidence": "c16 corrected (design intent, cash sales in an open shift); c1; c12 corrected; c6 corrected (per-device order)"
+    },
+    {
+      "sentence": "It renders kitchen and bar tickets that mark reprints and new lines, and it records stock from recipes as movements in one append-only ledger.",
+      "evidence": "extract.paper_link.authentic_details kitchen ticket (src/features/orders/Receipt.tsx:22-27); extract.problem (docs/PROJECT.md:9-12); authentic_details units (README.md:188-199)"
+    },
+    {
+      "sentence": "The repository does not record the outcome of a pilot, any restaurant using Takar in production, or user numbers. Its documented test results are out of date, and nothing in it shows that the current tests pass.",
+      "evidence": "extract.limitations (no pilot outcome, production record or user numbers; tests counted statically, not run); refute.other_problems numbers (documented results are stale, README.md:223; docs/PROJECT.md:129-136); extract.unknowns"
+    },
+    {
+      "sentence": "Real Android tablets, the hosted database under load and the deployment as served are listed as unverified.",
+      "evidence": "extract.limitations (docs/PROJECT.md:151-156; README.md:226-232)"
+    },
+    {
+      "sentence": "Printing is unconfirmed on hardware, including an ESC/POS path through the RawBT app.",
+      "evidence": "extract.limitations (src/lib/printer.ts:9-12,27-28); existing_case_study_problems limitations item"
+    },
+    {
+      "sentence": "Clearing site data destroys unsynced work.",
+      "evidence": "extract.limitations (README.md:243-244)"
+    },
+    {
+      "sentence": "Recipe stock is an estimate until a physical count, and a refund never restores stock.",
+      "evidence": "extract.limitations (README.md:197-199,242)"
+    },
+    {
+      "sentence": "Source label: apply_operation, idempotency check and validations (patched later by the partial refund migration)",
+      "evidence": "existing_case_study_problems ('live definition is qa_fixes.sql, later patched in place by 202611270001_partial_refund.sql'); refute.other_problems numbers (10 definitions)"
+    }
+  ],
+  "left_out": [
+    "The pilot restaurant's name: the evidence lists it as unknown whether the client name may be shown publicly.",
+    "Test counts (445 unit, 140 e2e, 143 database call sites) and the documented green runs: the counts are static, taken at the last commit, the documented results are stale, and nothing shows the tests pass today. Only the existence of a dedicated lost-acknowledgement test on each side is stated.",
+    "The exact retry formula and a 'five-minute cap': the checker found the cap never binds and retries can land slightly after five minutes.",
+    "The 'Lainnya -> Sinkron & backup' discard path, the manager-only gate and the 'recovery file saved first' step for rejected operations: the checker did not verify them.",
+    "The session-expiry failure state and the device-pairing message text: kept to five failure states; the pairing message is long and its gist is stated.",
+    "Card and QRIS payment handling: the app never verifies payments with a provider and card/QRIS can be recorded offline on a named EDC machine; left out of constraints for space and because README.md:240 still carries an older statement.",
+    "The stock card as a second paper: the evidence does not discuss a stock card, so only the kitchen chit is used.",
+    "The tagline and demo menu items: they come from the site brief, not the evidence file.",
+    "The Meja name: the visible product name is Takar; Meja survives only in internal names and the MJ- receipt id prefix, which is mentioned once without naming the old product.",
+    "Visual system and the 'TAKAR POS' Figma file: the repository does not say who designed it, so no design authorship is claimed and it is not listed as a role.",
+    "Bundle and precache sizes from docs/DEPLOYMENT.md: they describe the earlier build and are stale.",
+    "Telegram approvals, accounting books, purchasing and the phone stock app: in scope per README but not reviewed in the evidence.",
+    "Commit counts and dates: the role line states sole committer and AI assistance without numbers to keep the role labels short."
+  ]
+}

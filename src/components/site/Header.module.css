@@ -1,0 +1,78 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-5);
+  width: min(100% - var(--gutter) * 2, var(--page));
+  margin-inline: auto;
+  padding-block: var(--s-3);
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--hit);
+  font: 600 var(--t-body)/var(--lh-head) var(--f-sans);
+  letter-spacing: var(--tr-h3);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.list {
+  display: flex;
+  gap: var(--s-1);
+}
+
+/* Plain text in a hit-sized pill area; the pill only appears under the pointer. */
+.item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+  padding-inline: var(--s-3);
+  border-radius: var(--r-soft);
+  font: 500 var(--t-body-sm)/1 var(--f-sans);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-software) var(--ease-software-ui),
+    color var(--dur-software) var(--ease-software-ui);
+}
+.item:hover {
+  background: var(--counter-deep);
+}
+.item:active {
+  background: var(--counter-deep);
+  color: var(--carbon-deep);
+  transform: translateY(var(--hair));
+}
+.scrawl {
+  position: absolute;
+  left: var(--s-2);
+  bottom: var(--s-2);
+  width: calc(100% - var(--s-2) * 2);
+  height: var(--s-2);
+  color: var(--carbon);
+}
+
+/* phone (under 40rem): the name may take two lines so all four items stay on one row at 320px */
+@media (width < 40rem) {
+  .header {
+    gap: var(--s-2);
+    padding-block: var(--s-2);
+  }
+  .name {
+    font-size: var(--t-body-sm);
+  }
+  .list {
+    gap: 0;
+  }
+  .item {
+    padding-inline: var(--s-2);
+  }
+  .scrawl {
+    left: var(--s-1);
+    width: calc(100% - var(--s-1) * 2);
+  }
+}

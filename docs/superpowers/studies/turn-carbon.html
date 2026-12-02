@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Turn study: carbon</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..100,300..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@60..140,400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Plus+Jakarta+Sans:wght@400..800&display=swap">
+<style>
+/* Layout: a shop counter with papers on it. Prose sits on the counter; anything you can touch is a piece of paper or a machine. */
+:root {
+  --counter: oklch(93.5% 0.012 285);
+  --counter-deep: oklch(89.5% 0.018 285);
+  --ink: oklch(24% 0.05 278);
+  --ink-soft: oklch(43% 0.035 278);
+  --rule: oklch(79% 0.022 282);
+  --accent: oklch(39% 0.17 272);
+  --stamp-ink: oklch(52% 0.21 27);
+  --shadow: oklch(25% 0.06 280 / 0.22);
+  --machine: oklch(27% 0.035 278);
+  --machine-edge: oklch(40% 0.04 278);
+
+  /* objects keep their own colours in both themes */
+  --paper: oklch(98.6% 0.004 250);
+  --paper-ink: oklch(23% 0.03 275);
+  --paper-soft: oklch(41% 0.02 275);
+  --paper-rule: oklch(84% 0.012 270);
+  --carbon: oklch(39% 0.17 272);
+  --carbon-line: oklch(39% 0.17 272 / 0.28);
+  --stamp: oklch(53% 0.21 27);
+  --nota-pink: oklch(89% 0.055 5);
+  --nota-yellow: oklch(94% 0.085 100);
+  --machine-ink: oklch(86% 0.02 280);
+  --machine-slot: oklch(12% 0.02 278);
+  --led: oklch(80% 0.19 150);
+  --b-bg: oklch(40% 0.13 252);
+  --b-deep: oklch(33% 0.12 252);
+  --b-ink: oklch(97% 0.01 240);
+  --b-grid: oklch(97% 0.01 240 / 0.09);
+  --b-warn: oklch(86% 0.15 88);
+  --b-ok: oklch(88% 0.15 160);
+  --c-bg: oklch(66% 0.2 36);
+  --c-ink: oklch(17% 0.03 30);
+  --c-paper: oklch(97% 0.012 85);
+
+  --f-display: "Big Shoulders Display", "Arial Narrow", "Helvetica Neue Condensed", Impact, sans-serif;
+  --f-body: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --f-mono: "Martian Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --counter: oklch(20% 0.055 277);
+    --counter-deep: oklch(24.5% 0.065 277);
+    --ink: oklch(93% 0.015 280);
+    --ink-soft: oklch(76% 0.03 280);
+    --rule: oklch(37% 0.06 277);
+    --accent: oklch(79% 0.11 272);
+    --stamp-ink: oklch(73% 0.17 27);
+    --shadow: oklch(8% 0.04 280 / 0.55);
+    --machine: oklch(31% 0.05 278);
+    --machine-edge: oklch(46% 0.06 278);
+    --paper: oklch(95.5% 0.006 250);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --counter: oklch(20% 0.055 277);
+  --counter-deep: oklch(24.5% 0.065 277);
+  --ink: oklch(93% 0.015 280);
+  --ink-soft: oklch(76% 0.03 280);
+  --rule: oklch(37% 0.06 277);
+  --accent: oklch(79% 0.11 272);
+  --stamp-ink: oklch(73% 0.17 27);
+  --shadow: oklch(8% 0.04 280 / 0.55);
+  --machine: oklch(31% 0.05 278);
+  --machine-edge: oklch(46% 0.06 278);
+  --paper: oklch(95.5% 0.006 250);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--counter); color: var(--ink); font: 400 1.0625rem/1.55 var(--f-body); -webkit-font-smoothing: antialiased; }
+p, h1, h2, h3, ol, ul, dl, dd, figure { margin: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.label { font: 500 0.6875rem/1.35 var(--f-mono); font-stretch: 87%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
+.cap { margin-top: 0.7rem; font-size: 0.8125rem; line-height: 1.45; color: var(--ink-soft); }
+.btn { min-height: 44px; padding: 0 0.95rem; border: 1.5px solid var(--ink); border-radius: 3px; background: transparent; color: var(--ink); font: 600 0.72rem/1 var(--f-mono); font-stretch: 87%; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; touch-action: manipulation; transition: background-color 120ms, color 120ms, border-color 120ms, transform 120ms; }
+.btn:active { transform: translateY(1px); }
+.btn--solid { background: var(--ink); color: var(--counter); }
+@media (hover: hover) { .btn:hover { background: var(--ink); color: var(--counter); } .btn--solid:hover { background: var(--accent); border-color: var(--accent); } }
+/* harness only: the study sits in a column like this on the real page */
+.harness { max-width: 36rem; margin: 0 auto; padding: 24px 16px 48px; }
+</style>
+<style>
+/* ---- THE TURN, carbon study. Everything is scoped to #study-turn. ---- */
+.harness { max-width: none; padding: 0; }
+
+#study-turn {
+  /* the chit: a duplicate order pad */
+  --chit-w: clamp(300px, 27vw, 410px);
+  --chit-h: calc(var(--chit-w) * 1.3);
+  --panel-w: clamp(390px, 32vw, 470px);
+  --hand: "Nanum Pen Script", "Segoe Print", "Bradley Hand", cursive;
+  --h-xl: calc(var(--chit-w) * 0.165);
+  --h-lg: calc(var(--chit-w) * 0.125);
+  --h-md: calc(var(--chit-w) * 0.1);
+  --pen: oklch(30% 0.1 266);
+  --carb: oklch(43% 0.16 276);
+  --copy: oklch(95.5% 0.045 97);
+  --copy-rule: oklch(86% 0.04 95);
+  --sheet-rule: oklch(90% 0.012 250);
+  --sheet-back: oklch(93% 0.006 250);
+  --board: oklch(58% 0.025 265);
+  /* the product: Takar's own look (src/styles.css tokens) */
+  --sans: "Plus Jakarta Sans", "Instrument Sans", system-ui, sans-serif;
+  --tk-ink: #1b1d21;
+  --tk-canvas: #eef0f2;
+  --tk-surface: #fff;
+  --tk-subtle: #f6f7f8;
+  --tk-muted: #ebedef;
+  --tk-text2: #63676f;
+  --tk-line: #ebedef;
+  --tk-line-strong: #c9ccd1;
+}
+@media (max-width: 899px) {
+  #study-turn {
+    --chit-w: min(290px, calc(100vw - 84px));
+    --panel-w: min(400px, calc(100vw - 32px));
+  }
+}
+
+/* page filler */
+#study-turn .st-fill { min-height: 60vh; display: grid; align-content: end; padding: 0 max(16px, 6vw) 5vh; }
+#study-turn .st-fill--end { align-content: start; padding-top: 5vh; }
+#study-turn.is-posed .st-fill:first-child { display: none; }
+#study-turn .st-fill h2 { font: 800 clamp(4.5rem, 15vw, 12rem)/0.82 var(--f-display); text-transform: uppercase; letter-spacing: -0.01em; color: var(--ink); }
+
+/* the tall track and its sticky stage */
+#study-turn .st-track { position: relative; height: 320vh; }
+#study-turn .st-stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; }
+#study-turn .st-scene {
+  display: grid; grid-template-columns: var(--chit-w) var(--panel-w); column-gap: clamp(56px, 8vw, 150px);
+  justify-content: center; align-content: center; align-items: center; padding: 16px;
+}
+#study-turn .st-padwrap, #study-turn .st-topwrap { grid-area: 1 / 1; position: relative; width: var(--chit-w); height: var(--chit-h); justify-self: center; }
+#study-turn .st-padwrap { z-index: 1; }
+#study-turn .st-panel { grid-area: 1 / 2; position: relative; z-index: 2; width: var(--panel-w); display: grid; }
+#study-turn .st-topwrap { z-index: 3; perspective: 1700px; pointer-events: none; }
+@media (max-width: 899px) {
+  #study-turn .st-scene { grid-template-columns: var(--panel-w); justify-items: center; }
+  #study-turn .st-panel { grid-area: 1 / 1; }
+}
+
+/* the pad: cardboard back and the carbon copy beneath */
+#study-turn .st-pad, #study-turn .st-top { position: absolute; inset: 0; }
+#study-turn .st-board { position: absolute; inset: 0; transform: translate(3px, 4px); border-radius: 2px; background: var(--board); box-shadow: 0 1px 1px oklch(20% 0.04 270 / 0.25), 0 14px 30px -12px oklch(20% 0.05 270 / 0.45); }
+#study-turn .st-copy { position: absolute; inset: 0; background: var(--copy); background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--h-md) * 1.25 - 1px), var(--copy-rule) calc(var(--h-md) * 1.25 - 1px) calc(var(--h-md) * 1.25)); background-position: 0 calc(var(--chit-w) * 0.1); }
+#study-turn .st-copy .st-writing { color: var(--carb); }
+#study-turn .st-copy .st-w { visibility: hidden; }
+#study-turn .st-copy svg { opacity: 0.85; }
+
+/* the top sheet */
+#study-turn .st-top { transform-style: preserve-3d; }
+#study-turn .st-sheet { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: 0 50%; transform: translateZ(1px); }
+#study-turn .st-front, #study-turn .st-flap { position: absolute; inset: 0; }
+#study-turn .st-front {
+  background: var(--paper); overflow: hidden;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--h-md) * 1.25 - 1px), var(--sheet-rule) calc(var(--h-md) * 1.25 - 1px) calc(var(--h-md) * 1.25));
+  background-position: 0 calc(var(--chit-w) * 0.1);
+}
+#study-turn .st-flap { background: var(--paper); transform-origin: 0 0; clip-path: polygon(100% 0, 100% 0, 100% 0); }
+#study-turn .st-flap-back { position: absolute; inset: 0; background: var(--sheet-back); opacity: 0; }
+#study-turn .st-crease, #study-turn .st-flapshade { position: absolute; left: 0; top: 0; width: 300%; height: calc(var(--chit-w) * 0.09); transform-origin: 0 0; opacity: 0; }
+#study-turn .st-crease { background: linear-gradient(to bottom, oklch(25% 0.05 270 / 0.28), oklch(25% 0.05 270 / 0)); }
+#study-turn .st-flapshade { background: linear-gradient(to top, oklch(25% 0.05 270 / 0.22), oklch(25% 0.05 270 / 0)); }
+#study-turn .st-shadow { position: absolute; inset: 4%; background: var(--shadow); filter: blur(16px); opacity: 0; transform-origin: 0 50%; }
+
+/* handwriting, shared by the sheet and the travellers' hand layers */
+#study-turn .st-writing { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; padding: calc(var(--chit-w) * 0.075) calc(var(--chit-w) * 0.085); color: var(--pen); }
+#study-turn .st-w, #study-turn .st-l--hand { font-family: var(--hand); font-weight: 400; line-height: 1.15; white-space: nowrap; }
+#study-turn .st-w { display: inline-block; position: relative; transform-origin: 0 50%; }
+#study-turn .st-w--xl { font-size: var(--h-xl); }
+#study-turn .st-w--lg { font-size: var(--h-lg); }
+#study-turn .st-w--md { font-size: var(--h-md); }
+#study-turn .st-svc { margin: calc(var(--h-md) * -0.1) 0 calc(var(--h-md) * 0.35) calc(var(--h-md) * 0.9); }
+#study-turn .st-line { display: flex; align-items: baseline; gap: calc(var(--h-md) * 0.45); }
+#study-turn .st-line:nth-of-type(2) { margin-left: calc(var(--h-md) * 0.12); }
+#study-turn .st-rule { width: 78%; height: calc(var(--h-md) * 0.4); margin: calc(var(--h-md) * 0.15) 0 0 calc(var(--h-md) * -0.1); overflow: visible; }
+#study-turn .st-rule path, #study-turn .st-ring path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+#study-turn .st-tot { position: relative; align-self: flex-end; margin: calc(var(--h-md) * 0.35) calc(var(--h-md) * 0.4) 0 0; }
+#study-turn .st-ring { position: absolute; left: -16%; top: -18%; width: 130%; height: 140%; overflow: visible; }
+
+/* the product panel, drawn in its own look */
+#study-turn .st-ground, #study-turn .st-cardbg, #study-turn .st-content { grid-area: 1 / 1; }
+#study-turn .st-ground { background: var(--tk-canvas); border-radius: 24px; clip-path: inset(0 0 100% 0 round 24px); }
+#study-turn .st-cardbg { margin: 18px; background: var(--tk-surface); border-radius: 16px; box-shadow: 0 0 0 1px var(--tk-line); clip-path: inset(0 0 100% 0 round 16px); }
+#study-turn .st-content { margin: 18px; padding: 24px 22px 26px; font-family: var(--sans); color: var(--tk-ink); display: grid; gap: 14px; align-content: start; }
+#study-turn .st-h { font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.015em; margin-bottom: 4px; }
+#study-turn [data-k] { opacity: 0; }
+#study-turn .st-ground[data-k], #study-turn .st-cardbg[data-k] { opacity: 1; }
+
+#study-turn .st-seg { display: grid; grid-template-columns: 1fr 1fr; min-height: 46px; }
+#study-turn .st-seg-bg, #study-turn .st-seg-a, #study-turn .st-seg-b, #study-turn .st-pill { grid-row: 1; }
+#study-turn .st-seg-bg { grid-column: 1 / -1; background: var(--tk-muted); border-radius: 12px; }
+#study-turn .st-pill { grid-column: 1; margin: 4px; background: var(--tk-ink); border-radius: 9px; }
+#study-turn .st-seg-a, #study-turn .st-seg-b { display: grid; place-items: center; }
+#study-turn .st-seg-a { grid-column: 1; }
+#study-turn .st-seg-b { grid-column: 2; font: 600 0.875rem/1.3 var(--sans); color: var(--tk-text2); }
+#study-turn .t-seg { font: 600 0.875rem/1.3 var(--sans); }
+
+#study-turn .st-field { display: grid; min-height: 48px; }
+#study-turn .st-field-bg, #study-turn .st-field > .st-slot { grid-area: 1 / 1; }
+#study-turn .st-field-bg { border: 1px solid var(--tk-line-strong); border-radius: 12px; }
+#study-turn .st-field > .st-slot { align-self: center; justify-self: start; margin-left: 15px; }
+#study-turn .t-field { font: 500 0.9375rem/1.3 var(--sans); }
+
+#study-turn .st-rows { list-style: none; padding: 6px 0 0; margin: 0; display: grid; gap: 16px; }
+#study-turn .st-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+#study-turn .st-row > .st-slot { grid-column: 1; grid-row: 1; justify-self: start; }
+#study-turn .st-price { grid-column: 1; grid-row: 2; font: 500 0.8125rem/1.35 var(--sans); color: var(--tk-text2); font-variant-numeric: tabular-nums; }
+#study-turn .st-step { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-columns: 32px 30px 32px; align-items: center; justify-items: center; }
+#study-turn .st-btn { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 600 1rem/1 var(--sans); font-style: normal; background: var(--tk-subtle); color: var(--tk-ink); box-shadow: inset 0 0 0 1px var(--tk-line); }
+#study-turn .st-btn--plus { background: var(--tk-ink); color: #fff; box-shadow: none; }
+#study-turn .t-name { font: 600 0.9375rem/1.3 var(--sans); letter-spacing: -0.005em; }
+#study-turn .t-qty { font: 700 0.9375rem/1.3 var(--sans); font-variant-numeric: tabular-nums; }
+
+#study-turn .st-sum { display: grid; grid-template-columns: 1fr auto; row-gap: 6px; padding-top: 4px; }
+#study-turn .st-sum-rule { grid-column: 1 / -1; height: 1px; background: var(--tk-line); margin-bottom: 8px; }
+#study-turn .st-sum-k, #study-turn .st-sum-v { font: 500 0.875rem/1.4 var(--sans); color: var(--tk-text2); }
+#study-turn .st-sum-v { justify-self: end; font-variant-numeric: tabular-nums; }
+#study-turn .st-total-k { font: 700 1.0625rem/1.4 var(--sans); align-self: center; }
+#study-turn .st-sum > .st-slot { justify-self: end; }
+#study-turn .t-total { font: 700 1.125rem/1.35 var(--sans); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 379px) {
+  #study-turn { --panel-w: calc(100vw - 20px); }
+  #study-turn .st-cardbg, #study-turn .st-content { margin: 8px; }
+  #study-turn .st-content { padding: 20px 14px 22px; }
+  #study-turn .st-row { column-gap: 8px; }
+  #study-turn .st-step { grid-template-columns: 30px 26px 30px; }
+  #study-turn .st-btn { width: 30px; height: 30px; }
+  #study-turn .t-name { font-size: 0.875rem; }
+}
+
+/* slots hold the panel's layout; the travellers are the visible text */
+#study-turn .st-slot { visibility: hidden; display: inline-block; white-space: nowrap; }
+#study-turn .st-tv { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; pointer-events: none; }
+#study-turn .st-l { position: absolute; left: 0; top: 0; display: block; white-space: nowrap; transform-origin: 0 0; }
+#study-turn .st-l--hand { color: var(--carb); }
+#study-turn .st-l--type { color: var(--tk-ink); opacity: 0; }
+#study-turn .st-l--inv { color: #fff; opacity: 0; }
+
+/* the control strip */
+#study-turn .st-ctrl {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto 4.5rem; align-items: center; gap: 8px 16px;
+  width: min(100%, 980px); margin: 0 auto; padding: 10px 16px max(14px, env(safe-area-inset-bottom));
+}
+#study-turn .btn[aria-pressed="true"] { background: var(--ink); color: var(--counter); }
+#study-turn .st-read { text-align: right; font-variant-numeric: tabular-nums; }
+#study-turn .st-range { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: transparent; cursor: pointer; touch-action: none; }
+#study-turn .st-range::-webkit-slider-runnable-track { height: 2px; background: var(--rule); border-radius: 1px; }
+#study-turn .st-range::-webkit-slider-thumb { -webkit-appearance: none; width: 44px; height: 44px; margin-top: -21px; border: 0; border-radius: 50%; background: radial-gradient(circle, var(--ink) 0 8px, transparent 8.5px); }
+#study-turn .st-range::-moz-range-track { height: 2px; background: var(--rule); }
+#study-turn .st-range::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: var(--ink); }
+#study-turn .st-range:focus-visible, #study-turn .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 599px) {
+  #study-turn .st-ctrl { grid-template-columns: auto auto 1fr; }
+  #study-turn .st-range { grid-column: 1 / -1; grid-row: 1; }
+}
+
+/* reduced motion: no travel, two stills and a short cross-fade */
+#study-turn.is-reduced .st-padwrap, #study-turn.is-reduced .st-topwrap, #study-turn.is-reduced .st-panel { transition: opacity 150ms linear; }
+#study-turn.is-reduced .st-scene { grid-template-columns: var(--panel-w); justify-items: center; }
+#study-turn.is-reduced .st-panel { grid-area: 1 / 1; opacity: 0; }
+#study-turn.is-reduced.is-sw .st-panel { opacity: 1; }
+#study-turn.is-reduced.is-sw .st-padwrap, #study-turn.is-reduced.is-sw .st-topwrap { opacity: 0; }
+</style>
+<script>
+/* harness only: ?theme=dark or ?theme=light forces the page theme for screenshots */
+(function () { var t = new URLSearchParams(location.search).get('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); })();
+</script>
+</head>
+<body>
+<div class="harness">
+<!-- FRAGMENT START -->
+<div id="study-turn">
+  <section class="st-fill"><h2>Scroll</h2></section>
+
+  <section class="st-track" aria-label="Takar: the order chit turns into the order panel">
+    <div class="st-stage">
+      <div class="st-scene">
+
+        <!-- the pad: board and the carbon copy (marks only; the copy's writing is the travellers) -->
+        <div class="st-padwrap" aria-hidden="true">
+          <div class="st-pad">
+            <div class="st-board"></div>
+            <div class="st-copy"></div>
+          </div>
+        </div>
+
+        <!-- the product panel; travellers live here so the text sits in the panel's reading order -->
+        <div class="st-panel">
+          <div class="st-ground" data-k="ground"></div>
+          <div class="st-cardbg" data-k="card"></div>
+          <div class="st-content">
+            <h3 class="st-h" data-k="head">Pesanan baru</h3>
+
+            <div class="st-seg">
+              <i class="st-seg-bg" data-k="seg"></i>
+              <i class="st-pill" data-k="pill"></i>
+              <span class="st-seg-a"><span class="st-slot t-seg" data-s="service" aria-hidden="true">Makan di sini</span></span>
+              <span class="st-tv" data-p="service"><span class="st-l st-l--hand st-w--md" aria-hidden="true">Makan di sini</span><span class="st-l st-l--type t-seg">Makan di sini</span><span class="st-l st-l--inv t-seg" aria-hidden="true">Makan di sini</span></span>
+              <span class="st-seg-b" data-k="seg">Bungkus</span>
+            </div>
+
+            <div class="st-field">
+              <i class="st-field-bg" data-k="field"></i>
+              <span class="st-slot t-field" data-s="table" aria-hidden="true">Meja 4</span>
+              <span class="st-tv" data-p="table"><span class="st-l st-l--hand st-w--xl" aria-hidden="true">Meja 4</span><span class="st-l st-l--type t-field">Meja 4</span></span>
+            </div>
+
+            <ul class="st-rows">
+              <li class="st-row">
+                <span class="st-tv" data-p="l1q"><span class="st-l st-l--hand st-w--md" aria-hidden="true">2</span><span class="st-l st-l--type t-qty">2</span></span>
+                <span class="st-tv" data-p="l1n"><span class="st-l st-l--hand st-w--md" aria-hidden="true">Ayam bakar madu</span><span class="st-l st-l--type t-name">Ayam bakar madu</span></span>
+                <span class="st-slot t-name" data-s="l1n" aria-hidden="true">Ayam bakar madu</span>
+                <span class="st-price" data-k="row1">Rp64.000</span>
+                <span class="st-step" aria-hidden="true"><i class="st-btn" data-k="row1">&minus;</i><span class="st-slot t-qty" data-s="l1q">2</span><i class="st-btn st-btn--plus" data-k="row1">+</i></span>
+              </li>
+              <li class="st-row">
+                <span class="st-tv" data-p="l2q"><span class="st-l st-l--hand st-w--md" aria-hidden="true">1</span><span class="st-l st-l--type t-qty">1</span></span>
+                <span class="st-tv" data-p="l2n"><span class="st-l st-l--hand st-w--md" aria-hidden="true">Nasi goreng kampung</span><span class="st-l st-l--type t-name">Nasi goreng kampung</span></span>
+                <span class="st-slot t-name" data-s="l2n" aria-hidden="true">Nasi goreng kampung</span>
+                <span class="st-price" data-k="row2">Rp25.000</span>
+                <span class="st-step" aria-hidden="true"><i class="st-btn" data-k="row2">&minus;</i><span class="st-slot t-qty" data-s="l2q">1</span><i class="st-btn st-btn--plus" data-k="row2">+</i></span>
+              </li>
+              <li class="st-row">
+                <span class="st-tv" data-p="l3q"><span class="st-l st-l--hand st-w--md" aria-hidden="true">2</span><span class="st-l st-l--type t-qty">2</span></span>
+                <span class="st-tv" data-p="l3n"><span class="st-l st-l--hand st-w--md" aria-hidden="true">Es teh manis</span><span class="st-l st-l--type t-name">Es teh manis</span></span>
+                <span class="st-slot t-name" data-s="l3n" aria-hidden="true">Es teh manis</span>
+                <span class="st-price" data-k="row3">Rp12.000</span>
+                <span class="st-step" aria-hidden="true"><i class="st-btn" data-k="row3">&minus;</i><span class="st-slot t-qty" data-s="l3q">2</span><i class="st-btn st-btn--plus" data-k="row3">+</i></span>
+              </li>
+            </ul>
+
+            <div class="st-sum">
+              <i class="st-sum-rule" data-k="sum"></i>
+              <span class="st-sum-k" data-k="sum">Subtotal</span><span class="st-sum-v" data-k="sum">Rp101.000</span>
+              <span class="st-total-k" data-k="totalk">Total</span>
+              <span class="st-slot t-total" data-s="total" aria-hidden="true">Rp101.000</span>
+              <span class="st-tv" data-p="total"><span class="st-l st-l--hand st-w--lg" aria-hidden="true">Rp101.000</span><span class="st-l st-l--type t-total">Rp101.000</span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- the top sheet of the pad: written in pen, peels from its top-right corner -->
+        <div class="st-topwrap" aria-hidden="true">
+          <div class="st-top">
+            <div class="st-shadow"></div>
+            <div class="st-sheet">
+              <div class="st-front">
+                <div class="st-writing">
+                  <span class="st-w st-w--xl" data-w="table">Meja 4</span>
+                  <span class="st-w st-w--md st-svc" data-w="service">Makan di sini</span>
+                  <span class="st-line"><span class="st-w st-w--md" data-w="l1q">2</span><span class="st-w st-w--md" data-w="l1n">Ayam bakar madu</span></span>
+                  <span class="st-line"><span class="st-w st-w--md" data-w="l2q">1</span><span class="st-w st-w--md" data-w="l2n">Nasi goreng kampung</span></span>
+                  <span class="st-line"><span class="st-w st-w--md" data-w="l3q">2</span><span class="st-w st-w--md" data-w="l3n">Es teh manis</span></span>
+                  <svg class="st-rule" viewBox="0 0 200 10" preserveAspectRatio="none"><path d="M2 6.5C38 4.6 76 6.8 118 4.2S178 4.8 198 3"/></svg>
+                  <span class="st-tot"><span class="st-w st-w--lg" data-w="total">Rp101.000</span><svg class="st-ring" viewBox="0 0 200 70" preserveAspectRatio="none"><path d="M30 12C70 1 150 2 182 16C204 27 196 52 160 61C118 70 52 69 20 56C-2 46 2 24 26 14C44 7 66 5 86 6"/></svg></span>
+                </div>
+                <i class="st-crease"></i>
+              </div>
+              <div class="st-flap"><i class="st-flap-back"></i><i class="st-flapshade"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="st-ctrl">
+        <button class="btn" type="button" data-go="0" aria-pressed="true">Paper</button>
+        <input class="st-range" type="range" min="0" max="1000" step="1" value="0" aria-label="Turn progress, paper to software" aria-valuetext="0%">
+        <button class="btn" type="button" data-go="1" aria-pressed="false">Software</button>
+        <output class="st-read label" aria-hidden="true">0%</output>
+      </div>
+    </div>
+  </section>
+
+  <section class="st-fill st-fill--end"><h2>End</h2></section>
+</div>
+<!-- FRAGMENT END -->
+</div>
+<script>
+(function () {
+  var root = document.getElementById('study-turn');
+  if (!root) return;
+
+  /* ---------- easing and sampler ---------- */
+  function bezier(x1, y1, x2, y2) {
+    var ax = 1 - 3 * x2 + 3 * x1, bx = 3 * x2 - 6 * x1, cx = 3 * x1;
+    var ay = 1 - 3 * y2 + 3 * y1, by = 3 * y2 - 6 * y1, cy = 3 * y1;
+    return function (x) {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      var lo = 0, hi = 1, t = x;
+      for (var i = 0; i < 22; i++) {
+        if (((ax * t + bx) * t + cx) * t < x) lo = t; else hi = t;
+        t = (lo + hi) / 2;
+      }
+      return ((ay * t + by) * t + cy) * t;
+    };
+  }
+  function steps(n) { return function (t) { return t >= 1 ? 1 : Math.floor(t * n) / n; }; }
+  function linear(t) { return t; }
+
+  /* a track is [p0, v0, ease0, p1, v1, ease1, ..., pn, vn]; ease_i shapes the segment i -> i+1 */
+  function sample(tr, p) {
+    if (p <= tr[0]) return tr[1];
+    for (var i = 0; i + 3 < tr.length; i += 3) {
+      if (p < tr[i + 3]) return tr[i + 1] + (tr[i + 4] - tr[i + 1]) * tr[i + 2]((p - tr[i]) / (tr[i + 3] - tr[i]));
+    }
+    return tr[tr.length - 1];
+  }
+
+  var PAPER = bezier(0.16, 1, 0.3, 1);      // paper: weight, ease-out, settle, no overshoot
+  var PAPER_SOFT = bezier(0.3, 0.6, 0.3, 1); // same family, gentler start: scroll is the clock here
+  var BUTTON = bezier(0.65, 0, 0.35, 1);    // the Paper / Software buttons drive p
+  var S1 = steps(1), S4 = steps(4);
+  function on(p) { return [p - 0.002, 0, S1, p, 1]; }
+
+  /* ---------- the choreography: every motion is read from here ---------- */
+  var CHOREO = {
+    padAngle: -3,        // deg, the pad lies slightly turned on the counter
+    landScale: 0.56,     // typed text height at landing, as a fraction of the handwriting's line box
+    sheet: {
+      fold:   [0.02, 0, PAPER_SOFT, 0.20, 0.42],  // corner fold depth, fraction of sheet width
+      flap:   [0.02, 0, PAPER_SOFT, 0.15, 165],   // corner flap angle, deg
+      peel:   [0.12, 0, PAPER_SOFT, 0.36, 1],     // sheet turns on its left edge
+      carry:  [0.22, 0, PAPER_SOFT, 0.44, 1],     // and is carried off, up and left
+      shadow: [0.04, 0, PAPER, 0.20, 0.55, linear, 0.42, 0],
+      pose: { rotY: -58, spin: -9, x: -1.15, y: -1.1, z: 120 }
+    },
+    pad:   { out: [0.78, 1, S4, 0.82, 0] },       // the copy leaves once it is empty
+    camera: [0.40, 0, PAPER_SOFT, 0.64, 1],       // wide screens: the view follows from the chit to the panel
+    panel: [                                       // [data-k, kind, track]
+      ['ground', 'reveal', [0.44, 0, S4, 0.48, 1], 24],
+      ['card',   'reveal', [0.47, 0, S4, 0.51, 1], 16],
+      ['head',   'fade', on(0.505)],
+      ['seg',    'fade', on(0.52)],
+      ['field',  'fade', on(0.55)],
+      ['pill',   'fade', on(0.59)],
+      ['row1',   'fade', on(0.67)],
+      ['row2',   'fade', on(0.71)],
+      ['row3',   'fade', on(0.75)],
+      ['totalk', 'fade', on(0.705)],
+      ['sum',    'fade', on(0.785)]
+    ],
+    /* land: carbon handwriting becomes type in place. move: the type settles into the panel grid (software: linear). */
+    travellers: [
+      { id: 'table',   land: [0.330, 0.352], move: [0.57, 0.63], ease: linear, parts: [{ id: 'table', tilt: -2 }] },
+      { id: 'service', land: [0.345, 0.367], move: [0.53, 0.59], ease: linear, parts: [{ id: 'service', tilt: -1, inv: 0.59 }] },
+      { id: 'l1',      land: [0.360, 0.382], move: [0.61, 0.67], ease: linear, parts: [{ id: 'l1q', arc: 1.1 }, { id: 'l1n', tilt: 0.6 }] },
+      { id: 'l2',      land: [0.375, 0.397], move: [0.65, 0.71], ease: linear, parts: [{ id: 'l2q', arc: 1.1 }, { id: 'l2n', tilt: -0.8 }] },
+      { id: 'l3',      land: [0.390, 0.412], move: [0.69, 0.75], ease: linear, parts: [{ id: 'l3q', arc: 1.1 }, { id: 'l3n', tilt: 1 }] },
+      { id: 'total',   land: [0.405, 0.427], move: [0.705, 0.765], ease: linear, parts: [{ id: 'total', tilt: -2.5 }] }
+    ]
+  };
+
+  /* ---------- elements ---------- */
+  var $ = function (s) { return root.querySelector(s); };
+  var track = $('.st-track'), stage = $('.st-stage'), scene = $('.st-scene'), panel = $('.st-panel');
+  var topWrap = $('.st-topwrap'), topEl = $('.st-top'), pad = $('.st-pad');
+  var sheet = $('.st-sheet'), front = $('.st-front'), flapEl = $('.st-flap'), flapBack = $('.st-flap-back');
+  var crease = $('.st-crease'), flapShade = $('.st-flapshade'), shadow = $('.st-shadow');
+  var range = $('.st-range'), readout = $('.st-read');
+  var btnPaper = $('[data-go="0"]'), btnSoft = $('[data-go="1"]');
+
+  var tilt = 'rotate(' + CHOREO.padAngle + 'deg)';
+  pad.style.transform = tilt;
+  topEl.style.transform = tilt;
+
+  var steps_ = CHOREO.panel.map(function (s) {
+    return { els: root.querySelectorAll('.st-panel [data-k="' + s[0] + '"]'), kind: s[1], track: s[2], r: s[3] || 0, last: -1 };
+  });
+
+  var parts = [];
+  CHOREO.travellers.forEach(function (tv) {
+    var land = [tv.land[0], 0, linear, tv.land[1], 1];
+    var move = [tv.move[0], 0, tv.ease, tv.move[1], 1];
+    tv.parts.forEach(function (pt) {
+      var el = $('[data-p="' + pt.id + '"]'), src = $('[data-w="' + pt.id + '"]');
+      if (pt.tilt) src.style.transform = 'rotate(' + pt.tilt + 'deg)';
+      parts.push({
+        el: el, src: src, slot: $('[data-s="' + pt.id + '"]'),
+        hand: el.querySelector('.st-l--hand'), type: el.querySelector('.st-l--type'), inv: el.querySelector('.st-l--inv'),
+        invAt: pt.inv || 0, arc: pt.arc || 0, tilt: pt.tilt || 0, land: land, move: move,
+        hx: 0, hy: 0, hh: 1, hr: 0, sx: 0, sy: 0, sh: 1
+      });
+    });
+  });
+
+  /* the carbon copy carries the same marks (rule, ring) in carbon; its text stays invisible, the travellers are the text */
+  var copyWriting = $('.st-front .st-writing').cloneNode(true);
+  copyWriting.querySelectorAll('[data-w]').forEach(function (e) { e.removeAttribute('data-w'); });
+  $('.st-copy').appendChild(copyWriting);
+
+  /* ---------- measuring (load, resize, fonts) ---------- */
+  var W = 1, H = 1, trackTop = 0, span = 1, cam0 = 0, cam1 = 0;
+  function measure() {
+    var o = panel.getBoundingClientRect(), t = topWrap.getBoundingClientRect();
+    W = topWrap.offsetWidth; H = topWrap.offsetHeight;
+    var ox = t.left - o.left, oy = t.top - o.top, cx = W / 2, cy = H / 2;
+    var a = CHOREO.padAngle * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    for (var i = 0; i < parts.length; i++) {
+      var pt = parts[i], e = pt.src, lx = 0, ly = 0;
+      while (e && e !== topEl && e !== topWrap) { lx += e.offsetLeft; ly += e.offsetTop; e = e.offsetParent; }
+      pt.hh = pt.src.offsetHeight;
+      var px = lx - cx, py = ly + pt.hh / 2 - cy;
+      pt.hx = ox + cx + px * ca - py * sa;
+      pt.hy = oy + cy + px * sa + py * ca;
+      pt.hr = CHOREO.padAngle + pt.tilt;
+      var s = pt.slot.getBoundingClientRect();
+      pt.sx = s.left - o.left; pt.sy = s.top - o.top + s.height / 2; pt.sh = s.height;
+    }
+    var r = track.getBoundingClientRect();
+    trackTop = r.top + window.scrollY;
+    span = Math.max(1, track.offsetHeight - stage.offsetHeight);
+    var sc = scene.getBoundingClientRect(), mid = sc.left + sc.width / 2;
+    cam0 = mid - (t.left + t.width / 2);
+    cam1 = mid - (o.left + o.width / 2);
+    lastP = -1;
+  }
+
+  /* ---------- rendering: a pure function of p ---------- */
+  function renderPaper(p) {
+    var S = CHOREO.sheet, P = S.pose;
+    var fold = sample(S.fold, p), flap = sample(S.flap, p), peel = sample(S.peel, p), carry = sample(S.carry, p);
+    var c = fold * W, L = W - c;
+    if (c < 0.5) {
+      front.style.clipPath = 'none';
+      flapEl.style.clipPath = 'polygon(100% 0, 100% 0, 100% 0)';
+    } else {
+      front.style.clipPath = 'polygon(0 0,' + L + 'px 0,' + W + 'px ' + c + 'px,' + W + 'px ' + H + 'px,0 ' + H + 'px)';
+      flapEl.style.clipPath = 'polygon(' + L + 'px 0,' + W + 'px 0,' + W + 'px ' + c + 'px)';
+    }
+    flapEl.style.transform = 'translate(' + L + 'px,0) rotate3d(1,1,0,' + (-flap) + 'deg) translate(' + (-L) + 'px,0)';
+    flapBack.style.opacity = flap > 90 ? 1 : 0;
+    var fold01 = flap / 180, line = 'translate(' + L + 'px,0) rotate(45deg) translateX(-50%)';
+    crease.style.transform = line;
+    crease.style.opacity = fold01;
+    flapShade.style.transform = line + ' translateY(-100%)';
+    flapShade.style.opacity = fold01;
+
+    var lx = P.x * W * carry, ly = P.y * H * carry;
+    sheet.style.transform = 'translate3d(' + lx + 'px,' + ly + 'px,' + (1 + P.z * peel) + 'px) rotateZ(' + (P.spin * carry) + 'deg) rotateY(' + (P.rotY * peel) + 'deg)';
+    shadow.style.transform = 'translate(' + (lx * 0.85 + 26 * peel + 20 * carry) + 'px,' + (ly * 0.85 + 34 * peel + 30 * carry) + 'px) rotate(' + (P.spin * carry) + 'deg) scaleX(' + Math.cos(P.rotY * peel * Math.PI / 180) + ')';
+    shadow.style.opacity = sample(S.shadow, p);
+    pad.style.opacity = sample(CHOREO.pad.out, p);
+    var k = sample(CHOREO.camera, p);
+    scene.style.transform = 'translateX(' + (cam0 + (cam1 - cam0) * k) + 'px)';
+  }
+
+  function renderSoftware(p) {
+    var i, j, v;
+    for (i = 0; i < steps_.length; i++) {
+      var st = steps_[i];
+      v = sample(st.track, p);
+      if (v === st.last) continue;
+      st.last = v;
+      for (j = 0; j < st.els.length; j++) {
+        if (st.kind === 'fade') st.els[j].style.opacity = v;
+        else st.els[j].style.clipPath = v >= 1 ? 'none' : 'inset(0 0 ' + ((1 - v) * 100) + '% 0 round ' + st.r + 'px)';
+      }
+    }
+    var K = CHOREO.landScale;
+    for (i = 0; i < parts.length; i++) {
+      var pt = parts[i];
+      var g = sample(pt.land, p), m = sample(pt.move, p), gt = clamp01((g - 0.4) / 0.6);
+      var ax = pt.hx + (pt.sx - pt.hx) * m;
+      var ay = pt.hy + (pt.sy - pt.hy) * m - pt.arc * pt.hh * Math.sin(Math.PI * m) * 0.5;
+      var shown = pt.hh * K + (pt.sh - pt.hh * K) * m;   // displayed height of the typed layer
+      var sType = shown / pt.sh, sHand = shown / K / pt.hh;
+      pt.el.style.transform = 'translate(' + ax + 'px,' + ay + 'px) rotate(' + (pt.hr * (1 - m)) + 'deg)';
+      pt.hand.style.transform = 'translate(0,' + (-pt.hh * sHand / 2) + 'px) scale(' + sHand + ')';
+      pt.hand.style.opacity = clamp01(1 - g / 0.6);   // the two glyph layers overlap only around the midpoint
+      var typeT = 'translate(0,' + (-pt.sh * sType / 2) + 'px) scale(' + sType + ')';
+      pt.type.style.transform = typeT;
+      if (pt.inv) {
+        var w = p >= pt.invAt ? 1 : 0;
+        pt.inv.style.transform = typeT;
+        pt.inv.style.opacity = gt * w;
+        pt.type.style.opacity = gt * (1 - w);
+      } else {
+        pt.type.style.opacity = gt;
+      }
+    }
+  }
+
+  /* ---------- state, loop, input ---------- */
+  var reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var reduced = reduceMQ.matches;
+  var p = 0, lastP = -1, lastPct = -1, lastSide = -1, raf = 0, forced = -1;
+  var tween = { on: false, from: 0, to: 0, t0: 0 };
+
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function pFromScroll() { return clamp01((window.scrollY - trackTop) / span); }
+  function scrollToP(q) { window.scrollTo(0, trackTop + q * span); }
+
+  function paint(q) {
+    if (q === lastP) return;
+    lastP = q;
+    if (reduced) {
+      root.classList.toggle('is-sw', q >= 0.5);
+    } else {
+      renderPaper(q);
+      renderSoftware(q);
+    }
+    if (Math.abs(range.value - q * 1000) > 1.5) range.value = Math.round(q * 1000);
+    var pct = Math.round(q * 100);
+    if (pct !== lastPct) {
+      lastPct = pct;
+      readout.textContent = pct + '%';
+      range.setAttribute('aria-valuetext', pct + '%');
+    }
+    var side = q >= 0.5 ? 1 : 0;
+    if (side !== lastSide) {
+      lastSide = side;
+      btnPaper.setAttribute('aria-pressed', side ? 'false' : 'true');
+      btnSoft.setAttribute('aria-pressed', side ? 'true' : 'false');
+    }
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (tween.on) {
+      var t = (now - tween.t0) / 1400;
+      if (t >= 1) { t = 1; tween.on = false; }
+      p = tween.from + (tween.to - tween.from) * BUTTON(t);
+      scrollToP(p);
+    } else {
+      p = forced >= 0 ? forced : pFromScroll();
+    }
+    paint(p);
+    if (tween.on) kick();
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+
+  function applyMode() {
+    reduced = reduceMQ.matches;
+    root.classList.toggle('is-reduced', reduced);
+    if (reduced) {           // two stills side by side: the pad at rest, the panel complete
+      renderPaper(0);
+      renderSoftware(1);
+      scene.style.transform = 'none';
+    }
+    lastP = -1;
+    kick();
+  }
+
+  function remeasure() { root.classList.toggle('is-reduced', reduceMQ.matches); measure(); applyMode(); }
+
+  function go(target) {
+    if (reduced) { tween.on = false; scrollToP(target); kick(); return; }
+    tween.from = p; tween.to = target; tween.t0 = performance.now(); tween.on = true;
+    kick();
+  }
+  function cancelTween() { tween.on = false; }
+
+  window.addEventListener('scroll', kick, { passive: true });
+  window.addEventListener('wheel', cancelTween, { passive: true });
+  window.addEventListener('touchstart', cancelTween, { passive: true });
+  if (reduceMQ.addEventListener) reduceMQ.addEventListener('change', remeasure);
+
+  range.addEventListener('input', function () { cancelTween(); scrollToP(range.value / 1000); kick(); });
+  range.addEventListener('keydown', function (e) {
+    var d = { ArrowRight: 10, ArrowUp: 10, ArrowLeft: -10, ArrowDown: -10, PageUp: 100, PageDown: -100 }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    cancelTween();
+    var v = Math.max(0, Math.min(1000, Math.round(p * 1000) + d));
+    range.value = v;
+    scrollToP(v / 1000);
+    kick();
+  });
+  btnPaper.addEventListener('click', function () { go(0); });
+  btnSoft.addEventListener('click', function () { go(1); });
+
+  /* test poses: ?p=0.25 pins p and brings the stage to the top without scrolling the window
+     (headless screenshots do not paint a scrolled window). The first interaction hands p back to the scroll. */
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  var q = parseFloat(new URLSearchParams(location.search).get('p'));
+  forced = isNaN(q) ? -1 : clamp01(q);
+  root.classList.toggle('is-posed', forced >= 0);
+  function unpin() { if (forced < 0) return; var f = forced; forced = -1; root.classList.remove('is-posed'); measure(); scrollToP(f); kick(); }
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) {
+    window.addEventListener(ev, unpin, { passive: true, capture: true });
+  });
+  remeasure();
+  window.addEventListener('resize', remeasure);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
+  window.addEventListener('load', remeasure);
+})();
+</script>
+</body>
+</html>

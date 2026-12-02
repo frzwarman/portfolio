@@ -1,0 +1,713 @@
+{
+ "key": "arus",
+ "extract": {
+  "project": "Arus",
+  "one_line": "Arus (\"see where your money flows\") is a phone-first household finance web app: a React single-page app that talks straight to Postgres through Supabase, records income, expenses and transfers in whole rupiah across cash, bank and e-wallet accounts, and derives every balance, budget figure and report in the database.",
+  "problem": "A household or small group wants one shared, trustworthy record of where its money went, across cash, bank and e-wallet accounts, without a bank integration and without paying for a server. The README frames the job narrowly: Arus \"records what you tell it and adds it up correctly\" (README.md:9-10). The engineering consequence is that correctness and access control cannot live in the browser, because there is no application server: the browser holds only a publishable key, so the database itself has to decide who may read or change a row and what a valid row is (README.md:43-75).",
+  "who_it_is_for": "\"A household or a small group of invited people\" (README.md:3-4); the free-tier section sizes it for \"a 2-10 person household\" (README.md:347). Amounts are whole Indonesian rupiah and dates resolve in Asia/Jakarta (README.md:6-7), and the receipt parser is tuned for Indonesian banking-app receipts (supabase/migrations/20250101001200_quick_add_income.sql:65-77), so the practical audience is Indonesian households. Roles are owner, editor and viewer (README.md:213-219).",
+  "owner_role_evidence": "git shortlog -sn --all shows one author with 23 commits (the same name as the local git user), and the same single name as committer on all 23. First commit 2026-09-21 11:10 +0700 (\"first commit\", 78 files, 17,443 insertions); last commit 2026-10-14 21:55 +0700 (\"feat: add button shortcut\"). Commits per day: 10 on 2026-09-21, 1 on 09-30, 3 on 10-07, 5 on 10-13, 4 on 10-14. One branch (main) with a GitHub origin. No Co-authored-by trailers in any commit message. Two things the history also shows and a case study should not hide: 148 of the 272 tracked files are .omc/ agent-session state files (first added in commit cba1575), and five code comments use a \"ponytail:\" marker convention (for example src/lib/xlsx.ts:11), so AI coding-agent tooling was present in the repository; git history cannot show how the work was divided, only that every commit carries one human author.",
+  "status": "What the code implements: Google sign-in with PKCE, personal and shared workspaces, three roles, hashed single-use invitations, accounts, transactions (create, edit, delete, filter, search, sort, 25-row pages), categories, monthly budgets with copy-forward, reports with CSV and .xlsx export, light/dark/system themes, an installable web manifest, and an iPhone Shortcut \"quick add\" endpoint that parses bank-receipt OCR text in SQL. Deployment: wrangler.jsonc targets Cloudflare Workers Static Assets under the name arus-finance, and the portfolio lists a workers.dev URL, but the repository itself does not prove a live deployment: CHECKLIST.md:41-45 states that hosted Google OAuth and a real Cloudflare deploy were not verified in that pass (only wrangler deploy --dry-run and wrangler dev). I did not open the demo URL. Tests visible (not run): 21 test files with 232 it()/test() call sites: 14 unit/component/route files with 117 call sites (tests/unit), 5 database files with 113 call sites that run the real migrations in PGlite (tests/db), and 2 Playwright specs (e2e) - dialog-stacking has one call site inside two loops, giving 4 cases, and happy-path has 1 case that skips itself unless a local Supabase stack is supplied (e2e/happy-path.spec.ts:22-25). CHECKLIST.md:30-33 records an earlier run as 74 unit and 68 database tests passing plus 4 dialog-stacking cases; those counts are older than the current test files, and no later run result is recorded in the repository. Sign-up is open to any verified Google email since migration 20250101000800; only shared workspaces are invitation-only.",
+  "architecture": [
+   {
+    "label": "1. Static SPA on Cloudflare Workers Static Assets",
+    "detail": "Vite builds a React 19 + TypeScript single-page app into ./dist; wrangler serves it with no Worker script, and not_found_handling: single-page-application rewrites deep links to index.html. Tailwind v4 is compiled by the Vite plugin.",
+    "source": "wrangler.jsonc:1-21; vite.config.ts:6-12; package.json:6-9"
+   },
+   {
+    "label": "2. Session and access gate",
+    "detail": "supabase-js is created with the publishable anon key only (PKCE flow, storage key arus.auth). After Google sign-in the app calls bootstrap_me() once; Gate() renders sign-in, not-configured, verify-email, error or the app shell from the result. The comment states the real enforcement is RLS and the gate only decides what to render.",
+    "source": "src/lib/supabase.ts:10-27; src/features/auth/session.tsx:67-73,120-129; src/app/router.tsx:36-64"
+   },
+   {
+    "label": "3. Routing and client cache",
+    "detail": "TanStack Router defines 8 gated routes plus /invite/$token, preloading on intent. TanStack Query keys start with the user id or ['ws', workspaceId], so no query can be served from another user's or workspace's cache; switching workspace cancels in-flight requests and sign-out clears the cache.",
+    "source": "src/app/router.tsx:82-100; src/app/query.ts:4-35,63-82"
+   },
+   {
+    "label": "4. Data access through PostgREST",
+    "detail": "Feature modules read and write tables directly with supabase.from(...) and call RPCs for anything aggregated or privileged (bootstrap_me, report_totals, spending_by_category, monthly_series, budget_progress, copy_budgets, create_invitation, accept_invitation, revoke_invitation, create_shared_workspace). Updates carry the updated_at the form loaded with, as an optimistic-concurrency token.",
+    "source": "src/features/transactions/api.ts:48-53,91-115,184-207; src/lib/db.ts:3-19; src/features/budgets/api.ts:27,112; src/features/workspaces/api.ts:77,94,152"
+   },
+   {
+    "label": "5. Authorization in Postgres",
+    "detail": "All privileges are revoked, then granted back table by table; RLS is enabled on every table, with policies keyed on workspace membership (members read, owners and editors write, viewers read-only), column-level grants, and SECURITY DEFINER role helpers with an empty search_path.",
+    "source": "supabase/migrations/20250101000100_security.sql:27-47,70-88,97-98,112-113,147-149,163-205"
+   },
+   {
+    "label": "6. Ledger model and integrity",
+    "detail": "Amounts are bigint in the bounded app.money_amount domain. A transfer is a single row holding both account ids. Composite foreign keys that include workspace_id stop a transaction pointing at another workspace's account or category. Balances are a security_invoker view over opening balance and transactions, returned as text. Triggers keep ownership columns immutable, block dates before an account opened, protect the last owner and write an append-only audit log.",
+    "source": "supabase/migrations/20250101000000_schema.sql:11-13,134-178,211-222,239-258; supabase/migrations/20250101000200_rpc.sql:23-41,56-103,105-157"
+   },
+   {
+    "label": "7. Tests against the real migrations",
+    "detail": "The database test project boots PGlite (Postgres compiled to WASM), applies a small shim for Supabase's auth schema, runs every migration file in order, then makes assertions as role authenticated with the same request.jwt.claims setting PostgREST uses.",
+    "source": "tests/db/harness.ts:11-30,45-71; tests/db/supabase-shim.sql:1-49; tests/db/fixtures.ts:19-78; vitest.config.ts:22-34"
+   }
+  ],
+  "hard_problem": {
+   "title": "A finance app with no server: making the database the only party that is trusted",
+   "problem": "The app ships as static files and the browser holds a key that anyone can read out of the bundle. Every rule that matters - who may see a household's money, who may change it, what a valid transaction is, what a balance equals - therefore has to hold even against a hand-written request that never touches the UI. The security migration says so directly: \"a hand-written fetch() carrying a stolen anon key gets exactly the same answers as the UI does\" (supabase/migrations/20250101000100_security.sql:3-5). The second half of the problem is proving it, because rules written as SQL policies are easy to get subtly wrong and a UI test cannot see them.",
+   "solution": "Authorization and ledger integrity are written entirely as Postgres objects (row policies, column grants, constraints, triggers and a small set of privileged functions), and they are tested by running the real migration files inside an in-process Postgres and issuing statements as the same database role and JWT claims that the hosted API uses. The approach found a real hole, which the repository records and fixes in its own migration.",
+   "steps": [
+    "Deny by default: every privilege on public tables and the app schema is revoked from anon and authenticated, then granted back explicitly, and row level security is switched on for all ten base tables (supabase/migrations/20250101000100_security.sql:70-88).",
+    "Answer \"what is my role here?\" once: app.role_in() reads workspace_members for auth.uid(); is_member, can_write and is_owner build on it. They are SECURITY DEFINER with search_path set to empty so policies on workspace_members can call them without recursing (security.sql:7-47).",
+    "Write one policy shape for all financial tables: members select, owners and editors insert/update/delete, and inserts must carry created_by = auth.uid() (security.sql:154-205).",
+    "Narrow columns as well as rows: clients may update only display_name, avatar_url and theme on profiles and only name on workspaces; invitations.token_hash is withheld by a column grant; approved_emails has RLS on and zero policies; audit_events is select-only (security.sql:91-98,112-113,147-149,207-214).",
+    "Make invalid rows unrepresentable: composite foreign keys include workspace_id, a generated category_kind column forces a category's kind to match the transaction type, and a CHECK constraint defines the shape of a transfer versus an income or expense (supabase/migrations/20250101000000_schema.sql:152-178). Triggers refuse rewriting id, workspace_id, created_by or created_at and refuse removing the last owner (supabase/migrations/20250101000200_rpc.sql:23-41,105-130).",
+    "Keep privileged work in a few SECURITY DEFINER functions: bootstrap_me creates the profile and personal workspace; create_invitation stores only a SHA-256 of the token; accept_invitation locks the row FOR UPDATE and checks revoked, used, expired and verified-email match in one transaction (rpc.sql:245-276,305-355; supabase/migrations/20250101000400_members_reference_profiles.sql:20-76).",
+    "Run aggregates as SECURITY INVOKER so RLS applies verbatim, and add assert_member so a removed member gets an explicit refusal instead of a misleading zero (rpc.sql:438-547; supabase/migrations/20250101000300_aggregate_guards.sql:1-17).",
+    "Test the real thing: createDb() boots PGlite and applies every migration file; asUser() sets role authenticated and request.jwt.claims; the fixture builds an owner, editor, viewer, removed member and uninvited user (tests/db/harness.ts:16-71; tests/db/fixtures.ts:19-78). Test names include \"cuts off database access, not just navigation\" and \"refuses a transaction that references another workspace account\" (tests/db/authorization.test.ts:256,321).",
+    "The recorded hole: role_in() returns null for a non-member, so the plpgsql guards written as \"if not app.is_owner(...)\" never fired for an outsider and \"anyone signed in could invite themselves as owner of a workspace whose id they knew\"; policies were unaffected. The fix wraps the helpers in coalesce(..., false) and a test covers it (supabase/migrations/20250101000450_null_safe_role_checks.sql:1-16; tests/db/invitations.test.ts:50)."
+   ],
+   "sources": [
+    "supabase/migrations/20250101000100_security.sql:1-217",
+    "supabase/migrations/20250101000000_schema.sql:134-178,239-258",
+    "supabase/migrations/20250101000200_rpc.sql:23-157,245-417,438-547",
+    "supabase/migrations/20250101000300_aggregate_guards.sql:1-17",
+    "supabase/migrations/20250101000450_null_safe_role_checks.sql:1-16",
+    "tests/db/harness.ts:11-91",
+    "tests/db/fixtures.ts:19-78",
+    "tests/db/authorization.test.ts:20-398",
+    "tests/db/invitations.test.ts:32-282",
+    "src/lib/supabase.ts:10-27"
+   ]
+  },
+  "decisions": [
+   {
+    "decision": "No application server: the browser talks to Postgres through Supabase's REST layer with the publishable key only.",
+    "why": "The README states it as the founding choice (\"There is no application server ... Row Level Security is the backend\") and the deploy section notes nothing needs a paid plan.",
+    "tradeoff": "Every rule must be expressed in SQL, and every feature costs a migration, its policies and its authorization tests, \"not just a screen\" (README.md:573-575). The app also depends on a free-tier project that pauses after a week without activity (README.md:336,355-357).",
+    "source": "README.md:43-58,316; src/lib/supabase.ts:10-14"
+   },
+   {
+    "decision": "Balances are derived by a view and never stored.",
+    "why": "\"There is no balance column to drift\": account_balances sums opening balance + income - expense - transfers out + transfers in on every read.",
+    "tradeoff": "The balance is recomputed from all of an account's transactions each time it is read (two correlated subqueries per account); there is no cached figure and no per-row running balance anywhere in the product.",
+    "source": "supabase/migrations/20250101000000_schema.sql:226-262; README.md:68-70; src/features/accounts/api.ts:31-37"
+   },
+   {
+    "decision": "A transfer is one row with account_id and transfer_account_id, not two ledger legs.",
+    "why": "It is \"atomic by construction and can never be half-recorded or counted as income\"; that is also why transfers are deliberately not an RPC.",
+    "tradeoff": "Queries that ask \"which rows touch this account\" must check both columns (src/features/transactions/api.ts:33-36), and a single row cannot carry a fee or a split.",
+    "source": "supabase/migrations/20250101000200_rpc.sql:6-8; supabase/migrations/20250101000000_schema.sql:160-167; README.md:71-72"
+   },
+   {
+    "decision": "Money is whole rupiah in a bounded bigint domain, returned as text and parsed by toMoney(), which throws instead of rounding.",
+    "why": "So that no amount or aggregate passes through floating point and every sum stays inside JavaScript's safe-integer range.",
+    "tradeoff": "No cents and no second currency: the input parser rejects any non-zero fraction, and multi-currency is listed as deliberately absent.",
+    "source": "src/lib/money.ts:1-50,56-95; supabase/migrations/20250101000000_schema.sql:2-13; README.md:65-67,573"
+   },
+   {
+    "decision": "No realtime subscriptions or polling: reads are cached for 30 seconds and the visible screen re-reads when the app returns to the foreground.",
+    "why": "To stay well inside the free-tier request and egress budget while still showing a quick add made from the phone.",
+    "tradeoff": "A change made by another member is not pushed; it appears on the next focus or after the stale window.",
+    "source": "src/app/query.ts:37-55; README.md:358-361"
+   }
+  ],
+  "failure_states": [
+   {
+    "trigger": "Two people edit the same record; the second save carries an out-of-date updated_at.",
+    "response": "The UPDATE matches zero rows and the client raises a ConflictError: \"This transaction was changed or removed by someone else. Reload and try again.\" Nothing is overwritten.",
+    "source": "src/lib/db.ts:3-19; src/features/transactions/api.ts:196-203; tests/db/ledger.test.ts:326-358"
+   },
+   {
+    "trigger": "A double tap or a retried request submits the same transaction twice.",
+    "response": "Each submit carries a client_request_id that is unique per workspace; the insert is an upsert with ignoreDuplicates, so the retry lands on the same row. The quick-add endpoint derives the id from the screenshot text and replies \"Already saved\".",
+    "source": "supabase/migrations/20250101000000_schema.sql:145-147,177; src/features/transactions/api.ts:157-168; supabase/migrations/20250101001200_quick_add_income.sql:157-167,372-373; tests/db/ledger.test.ts:170"
+   },
+   {
+    "trigger": "A member is removed from a workspace while still signed in.",
+    "response": "Row policies stop returning rows; aggregate functions raise \"You do not have access to this workspace\" rather than returning a zero that looks like an empty workspace; denied errors are not retried; the client falls back to the first workspace the person still belongs to.",
+    "source": "supabase/migrations/20250101000300_aggregate_guards.sql:1-17; src/app/query.ts:50; src/features/auth/session.tsx:166-171; tests/db/authorization.test.ts:256-265"
+   },
+   {
+    "trigger": "Sign-in without a verified email, or a build with no Supabase variables.",
+    "response": "bootstrap_me() reports approved:false and creates no workspace; the gate shows \"Verify your email address\". With the variables absent the app shows \"Supabase is not configured\" instead of failing.",
+    "source": "src/app/router.tsx:41-55; src/features/auth/screens.tsx:138,166; src/lib/supabase.ts:7-8; tests/db/authorization.test.ts:94"
+   },
+   {
+    "trigger": "An invitation link that is unknown, revoked, already used, expired, or opened by a different email address.",
+    "response": "accept_invitation() raises a specific message for each case (for example \"This invitation was issued to a different email address\") and adds no membership; concurrent redemptions are serialised with FOR UPDATE so a token is redeemed once.",
+    "source": "supabase/migrations/20250101000400_members_reference_profiles.sql:36-58; tests/db/invitations.test.ts:42-96,181"
+   }
+  ],
+  "performance": [
+   {
+    "strategy": "Aggregate in the database, page the list",
+    "detail": "Totals, spending by category, the monthly series and budget progress are computed by Postgres functions over the whole filtered set, while the list itself is fetched 25 rows at a time with an exact count. Exports page through in chunks of 1000 so nothing is truncated.",
+    "source": "src/features/transactions/api.ts:28,70-134; supabase/migrations/20250101000300_aggregate_guards.sql:19-137"
+   },
+   {
+    "strategy": "Short-lived cache instead of live subscriptions",
+    "detail": "staleTime 30 s, gcTime 5 min, refetchOnWindowFocus 'always', no realtime channel. While a new month loads, the previous result stays on screen only if it came from the same workspace, and in-flight requests are cancelled on workspace switch.",
+    "source": "src/app/query.ts:37-75"
+   },
+   {
+    "strategy": "Indexes shaped to the ledger queries",
+    "detail": "transactions_ledger_idx on (workspace_id, occurred_on desc, created_at desc) matches the default list order; transactions_month_idx on (workspace_id, type, occurred_on) serves monthly aggregates; partial indexes cover transfer and category lookups and unarchived accounts.",
+    "source": "supabase/migrations/20250101000000_schema.sql:111,130,179-187,209"
+   },
+   {
+    "strategy": "Small first-paint details",
+    "detail": "The dark class and theme-color are applied by an inline script before first paint, font hosts are preconnected, routes preload on intent, and route changes use a 0.16 s opacity fade that is skipped under reduced motion. The repository records no measured load or runtime numbers.",
+    "source": "index.html:23-41; src/app/router.tsx:96-100; src/app/AppShell.tsx (motion.main block, lines 108-116)"
+   }
+  ],
+  "limitations": [
+   "The portfolio's phrase \"invite-only\" no longer matches the code: migration 20250101000800_open_signup.sql makes any verified email approved, the README says \"Sign-up is open\" (README.md:169-181) and the sign-in screen says \"Sign in to get your own private workspace. Shared workspaces are joined by invitation.\" Only shared workspaces are invitation-only.",
+   "\"Row-level security as the entire backend\" overstates what the code does. The README's own diagram lists four mechanisms: RLS policies, column GRANTs, CHECK constraints with composite foreign keys, and SECURITY DEFINER RPCs (README.md:53-57), plus triggers. The quick-add endpoint is a SECURITY DEFINER function callable by anon that authenticates with its own hashed token and sets the JWT claims itself (supabase/migrations/20250101001200_quick_add_income.sql:139-155). Accurate wording: no application server; Postgres is the backend.",
+   "The repository does not prove a working production deployment. CHECKLIST.md:41-45 says hosted Google OAuth and a real Cloudflare deploy were not verified in that pass. The workers.dev URL comes from the portfolio, not from anything checked here.",
+   "No test results newer than the CHECKLIST table exist in the repository, and I did not run the tests. The 74 and 68 pass counts in CHECKLIST.md:30-31 predate the current test files (117 and 113 call sites). The Playwright happy path skips unless a local Supabase stack is supplied.",
+   "CHECKLIST.md:46-48 states that layouts at 360px and desktop widths were compiled but not visually inspected (only dialog geometry is asserted at 390px and 1280px). The README's \"works from a 360px phone upwards\" (README.md:18-19) is therefore a design intent, not a verified result.",
+   "The production bundle is a single chunk recorded as 1.8 MB, about 516 kB gzipped, with Recharts and Motion named as most of it and no code splitting (CHECKLIST.md:54-55).",
+   "No measured performance, usage or user numbers exist anywhere in the repository. Any figure of that kind in a case study would be invented.",
+   "Deliberately absent features: savings goals, recurring transactions, receipt uploads, debt settlement, bank integrations, multi-currency and offline support (README.md:571-575). There are no cents: fractions of a rupiah are rejected.",
+   "The free Supabase plan has no automatic backups and pauses a project after one week of inactivity (README.md:334-336,355-357); a CSV export is explicitly not a backup (README.md:395-399).",
+   "Receipt parsing is tuned for BCA-style receipts (\"label lists tuned for BCA-style receipts; add labels as other banks show up\", supabase/migrations/20250101001200_quick_add_income.sql:69), and two accounts at the same bank cannot be told apart by layout (README.md:507-508). An any-account token can add to every active account in its workspace, a trade-off the migration records as accepted (supabase/migrations/20250101001000_quick_add_any_account.sql:17-20).",
+   "The interface copy is English (index.html:2 lang=\"en\"); only number and date formatting are Indonesian. A case study should not describe the product UI as being in Bahasa Indonesia.",
+   "CHECKLIST.md is partly stale: it still lists \"Allowlist bootstrap\" and \"Glass surfaces\" (CHECKLIST.md:9,19) while the code has open sign-up and solid panels (src/index.css:243-251). The README says every asset is SVG, but public/icons contains four PNG app icons.",
+   "Authorship split cannot be established from git: all 23 commits have one author, but the repository tracks 148 .omc agent-session files and uses a \"ponytail:\" comment convention, which indicates AI coding-agent tooling was used."
+  ],
+  "paper_link": {
+   "fit": "The pairing holds up well, with two honest caveats. Arus is a cash book in structure: an account starts from an opening balance on an opening date, every later line is money in, money out or money moved, and the balance is nothing more than the sum of those lines - the code states the formula in a comment and refuses to store a balance at all. The transactions list is written to \"read like a statement\", the Home card shows \"Total balance\", \"In this month\" and \"Out this month\", and edits are kept in an append-only history, which is the ledger's rule that nothing is erased. Caveat one: the product has no per-row running balance column; balances exist per account only, so a ruled page with a balance column is a faithful rendering of the same arithmetic but not a screen the app has. Caveat two: the UI wording is English; Indonesian appears in the number and date formatting, the bank-receipt labels the parser reads, and the demo payees.",
+   "authentic_details": [
+    {
+     "detail": "The balance rule, verbatim from the schema comment: balance = opening_balance + income into the account - expenses out of the account - transfers sent from the account + transfers received by the account.",
+     "source": "supabase/migrations/20250101000000_schema.sql:226-237"
+    },
+    {
+     "detail": "A ready-made, test-asserted ledger page: Bank opens at 1.000.000 on 2025-01-01; 2025-03-01 Salary in 2.000.000; 2025-03-05 Food out 250.000; 2025-03-10 transfer 100.000 to Cash. Closing: Bank 2.650.000, Cash 100.000, month income 2.000.000, expense 250.000, net 1.750.000. The Playwright spec expects the same figures on screen, plus total balance Rp 2.750.000.",
+     "source": "tests/db/ledger.test.ts:28-60; e2e/happy-path.spec.ts:124-133"
+    },
+    {
+     "detail": "Export column order, which is the closest thing to the product's own ledger header: Date, Type, Amount, Direction, Account, To account, Category, Payee, Note, Created at (UTC). Direction is in / out / move; Amount is always a positive whole number.",
+     "source": "src/features/transactions/export.ts:21-46; README.md:413-420"
+    },
+    {
+     "detail": "Transaction form fields in order: Type (Expense / Income / Transfer), Amount (hint \"Whole rupiah.\"), Category, Account (or From account and To account for a transfer), Payee (labelled Source for income), Date, Note.",
+     "source": "src/features/transactions/TransactionForm.tsx:172-301"
+    },
+    {
+     "detail": "Detail sheet rows: Type, Date, Payee, Category (or From), Account (or To), Note; empty values print as \"None\" and a missing category as \"Uncategorised\".",
+     "source": "src/features/transactions/TransactionsPage.tsx:520-533"
+    },
+    {
+     "detail": "Currency and number formats: Intl id-ID, zero decimals, dot grouping (\"Rp1.250.000\" in the code comment; the E2E spec matches \"Rp 2.750.000\" with a space). Signed figures use + and a true minus sign. Compact axis units are rb (thousand), jt (million) and M (billion), e.g. \"1,2 jt\". Input regroups as you type: 1500000 becomes 1.500.000.",
+     "source": "src/lib/money.ts:97-154; e2e/happy-path.spec.ts:126"
+    },
+    {
+     "detail": "Date formats: \"5 Mar 2025\" for a day, \"5 Mar\" short, \"Maret 2025\" for a month, all id-ID; today is resolved in Asia/Jakarta. The list groups days under \"Today\", \"Yesterday\", then the date.",
+     "source": "src/lib/dates.ts:11-25,70-105; src/features/transactions/TransactionsPage.tsx:374-395"
+    },
+    {
+     "detail": "Account kinds and their labels: Cash, Bank account, E-wallet. New-account fields: Name (placeholder \"e.g. BCA\"), Type, Opening balance, Opening date. A transaction dated before the opening date is refused by the database.",
+     "source": "src/features/accounts/visual.ts:10-17; src/features/accounts/AccountsPage.tsx:310-336; supabase/migrations/20250101000200_rpc.sql:56-72"
+    },
+    {
+     "detail": "The eleven default categories: income - Salary, Freelance, Other Income; expense - Food, Transport, Shopping, Bills, Health, Education, Entertainment, Other.",
+     "source": "supabase/migrations/20250101000200_rpc.sql:202-218"
+    },
+    {
+     "detail": "Demo ledger lines from the fictional seed: accounts BCA (12.500.000), Cash (450.000), GoPay (200.000); payees PT Contoh Nusantara (\"Monthly salary\", 14.000.000), Warung Tegal (185.000), Kopi Kenangan (\"Coffee run\", 62.000), Pasar Minggu (\"Groceries\", 320.000); a transfer BCA to Cash 1.000.000 noted \"Weekly cash\"; a Food budget of 2.500.000.",
+     "source": "supabase/seed.sql:56-79"
+    },
+    {
+     "detail": "Home wallet card wording: \"Total balance\", \"In this month\", \"Out this month\", with quick actions Expense, Income, Transfer. Accounts page subtitle: \"Balances update from your opening balance and every transaction.\"",
+     "source": "src/features/dashboard/DashboardPage.tsx:250-279; src/features/accounts/AccountsPage.tsx:54-55"
+    },
+    {
+     "detail": "Nothing is erased: every insert, update and delete on accounts, transactions and budgets is written to an append-only audit table by a trigger, shown in a \"History\" sheet (\"Every change to this record, oldest at the bottom.\"). The delete confirmation reads \"Balances will be recalculated. The deletion is recorded in the history trail.\"",
+     "source": "supabase/migrations/20250101000200_rpc.sql:132-157,174-196; src/features/transactions/TransactionsPage.tsx:301,590"
+    },
+    {
+     "detail": "Indonesian receipt vocabulary the parser reads, usable as marginal print: recipient labels Penerima, Nama Tujuan, Kepada, Ke, Pembayaran ke; sender labels Pengirim, Dari; month abbreviations Mei, Agu/Agt/Ags, Okt, Des; quick-add reply format \"Spent Rp 152.500 · KOPI KENANGAN · Food · BCA\".",
+     "source": "supabase/migrations/20250101001200_quick_add_income.sql:53-58,72-76,372-378; README.md:484"
+    },
+    {
+     "detail": "The name: \"arus means current\"; tagline \"See where your money flows\"; the mark is three wave lines.",
+     "source": "src/index.css:272-275; index.html:9; src/components/wave-mark.tsx:19-33"
+    }
+   ]
+  },
+  "design_tokens": {
+   "colors": [
+    {
+     "name": "surface (paper with a faint jade cast)",
+     "value": "oklch(0.972 0.007 165); dark oklch(0.165 0.014 168)",
+     "source": "src/index.css:18,109"
+    },
+    {
+     "name": "surface-raised (cards)",
+     "value": "oklch(0.997 0.002 165); dark oklch(0.215 0.017 168)",
+     "source": "src/index.css:19,110"
+    },
+    {
+     "name": "line (rules and borders)",
+     "value": "oklch(0.905 0.016 165); dark oklch(0.3 0.02 168)",
+     "source": "src/index.css:21,112"
+    },
+    {
+     "name": "ink (deep forest green text)",
+     "value": "oklch(0.26 0.035 168); dark oklch(0.965 0.005 165)",
+     "source": "src/index.css:23,114"
+    },
+    {
+     "name": "ink-soft",
+     "value": "oklch(0.47 0.03 168); dark oklch(0.76 0.02 165)",
+     "source": "src/index.css:24,115"
+    },
+    {
+     "name": "accent (jade)",
+     "value": "oklch(0.67 0.165 160); dark oklch(0.76 0.15 160)",
+     "source": "src/index.css:29,118"
+    },
+    {
+     "name": "accent-strong (jade carrying white text)",
+     "value": "oklch(0.5 0.125 162)",
+     "source": "src/index.css:27-30"
+    },
+    {
+     "name": "band-from / band-to (Home header gradient)",
+     "value": "oklch(0.47 0.115 163) to oklch(0.55 0.14 161), glow oklch(0.78 0.16 158)",
+     "source": "src/index.css:35-38,276-280"
+    },
+    {
+     "name": "income (green)",
+     "value": "oklch(0.53 0.15 142); dark oklch(0.8 0.16 142)",
+     "source": "src/index.css:40,128"
+    },
+    {
+     "name": "expense (red)",
+     "value": "oklch(0.56 0.19 25); dark oklch(0.74 0.15 25)",
+     "source": "src/index.css:42,130"
+    },
+    {
+     "name": "transfer (blue)",
+     "value": "oklch(0.53 0.14 252); dark oklch(0.76 0.11 252)",
+     "source": "src/index.css:44,132"
+    },
+    {
+     "name": "warn (amber)",
+     "value": "oklch(0.56 0.12 70)",
+     "source": "src/index.css:46"
+    },
+    {
+     "name": "pop tones (tile icon colours): mint, sky, sun, coral, grape, bubblegum, tangerine, ocean, slate",
+     "value": "oklch(0.55 0.15 H) with H = 160, 230, 85, 28, 300, 350, 55, 262; slate oklch(0.5 0.03 200); soft backgrounds oklch(0.94 0.05 H)",
+     "source": "src/index.css:56-74"
+    },
+    {
+     "name": "theme-color (browser chrome, the only hex values)",
+     "value": "#f2f7f4 light, #08100d dark",
+     "source": "index.html:12,38; src/app/theme.tsx:40; public/manifest.webmanifest:10-11"
+    },
+    {
+     "name": "brand tile gradient behind the wave mark",
+     "value": "linear-gradient(135deg, oklch(0.74 0.16 158), oklch(0.46 0.11 165))",
+     "source": "src/index.css:267-270"
+    }
+   ],
+   "fonts": [
+    "Plus Jakarta Sans, weights 400-800 from Google Fonts, used for both body and display (800 display, 700 headings, 600 labels) with tabular figures for rupiah (src/index.css:93-97,224-227; index.html:22-26)",
+    "Monospace stack: ui-monospace, 'SF Mono', Menlo, Consolas (src/index.css:98)"
+   ],
+   "ui_language": "English interface copy (html lang=\"en\"; labels such as Home, Transactions, Accounts, Budgets, Reports, Settings in src/app/AppShell.tsx:55-62) with Indonesian locale formatting for money and dates (id-ID, Asia/Jakarta; src/lib/money.ts:97-104, src/lib/dates.ts:70-90).",
+   "visual_character": "\"A jade brand on bright paper\" (src/index.css:8): a phone-first, super-app style interface with a jade gradient header band and animated wave mark, candy-coloured \"pop\" tiles, 24px cards, pill buttons and heavy Plus Jakarta Sans numerals, where income, expense and transfer always pair colour with a sign or icon."
+  },
+  "flows_to_record": [
+   {
+    "title": "Sign-in screen with the moving wave mark",
+    "steps": [
+     "Open the root URL signed out",
+     "Hold on the headline \"See where your money flows\" while the three-line wave mark drifts",
+     "Hover the \"Continue with Google\" button; do not sign in"
+    ],
+    "route": "/",
+    "needs_login": false,
+    "why_it_shows_well": "The only screen reachable without an account. It shows the brand, the jade-on-paper palette and the one idle animation in the app (src/features/auth/screens.tsx:62-93; src/components/wave-mark.tsx:26-33)."
+   },
+   {
+    "title": "Add an expense and watch the balance move",
+    "steps": [
+     "On Home, tap the Expense quick action on the wallet card",
+     "Type 152500 and watch it regroup to 152.500",
+     "Tap a category chip and an account chip",
+     "Tap Add transaction",
+     "The sheet closes; Total balance and Out this month update, and the row appears under Recent activity"
+    ],
+    "route": "/",
+    "needs_login": true,
+    "why_it_shows_well": "One short take covers the bottom sheet on the iOS drawer curve, as-you-type rupiah grouping, one-tap pickers and a derived balance changing with no stored total (src/features/dashboard/DashboardPage.tsx:250-279; src/lib/money.ts:116-129; src/index.css:325-330). A first entry after a quiet spell may also trigger the \"Day one\" streak card (src/features/transactions/streak.ts:39-52)."
+   },
+   {
+    "title": "The statement view: search, open a row, read its history, export",
+    "steps": [
+     "Open Transactions; rows are grouped under Today, Yesterday and dates",
+     "Type a payee in \"Search payee or note…\"",
+     "Tap a row to open the detail sheet",
+     "Tap History to show the change trail",
+     "Close, tap Export, choose Excel (.xlsx); the toast reads \"Exported N transactions\""
+    ],
+    "route": "/transactions",
+    "needs_login": true,
+    "why_it_shows_well": "This is the screen closest to the cash book: dated lines with signed amounts, and an audit trail written by a database trigger. The export covers the whole filtered set, not the page on screen (src/features/transactions/TransactionsPage.tsx:94-131,374-395,575-607)."
+   },
+   {
+    "title": "Set a monthly budget and see progress",
+    "steps": [
+     "Open Budgets",
+     "Tap Set a budget, choose a category, type a Monthly limit such as 1.500.000",
+     "Tap Set budget",
+     "The summary ring and the category progress bar draw; the status is stated in words next to the bar"
+    ],
+    "route": "/budgets",
+    "needs_login": true,
+    "why_it_shows_well": "Shows the ring and progress bars, and that spent figures come from the database's budget_progress function. Page subtitle: \"Transfers between your own accounts never count as spending.\" (src/features/budgets/BudgetsPage.tsx:89-90,211-221,450-471)."
+   }
+  ],
+  "numbers": [
+   {
+    "claim": "Commits in the repository",
+    "value": "23, by one author, from 2026-09-21 to 2026-10-14",
+    "source": "git shortlog -sn --all; git log --format=%ad"
+   },
+   {
+    "claim": "Database migration files",
+    "value": "14 files, 3,222 lines of SQL",
+    "source": "supabase/migrations/ (wc -l)"
+   },
+   {
+    "claim": "Tables and views",
+    "value": "12 tables (10 in the base schema plus quick_add_tokens and quick_add_layouts) and 1 view (account_balances)",
+    "source": "supabase/migrations/20250101000000_schema.sql; 20250101000500_quick_add.sql:9; 20250101001000_quick_add_any_account.sql:39"
+   },
+   {
+    "claim": "Row level security policies",
+    "value": "30 create policy statements (26 + 2 + 2)",
+    "source": "supabase/migrations/20250101000100_security.sql; 20250101000500_quick_add.sql:33-36; 20250101001000_quick_add_any_account.sql:58-61"
+   },
+   {
+    "claim": "Test files",
+    "value": "21: 14 unit/component/route, 5 database, 2 Playwright",
+    "source": "tests/unit/, tests/db/*.test.ts, e2e/"
+   },
+   {
+    "claim": "Test cases visible in source (it()/test() call sites, not run)",
+    "value": "232: 117 unit, 113 database, 2 Playwright call sites (dialog-stacking loops to 4 cases)",
+    "source": "grep of tests/unit, tests/db, e2e; e2e/dialog-stacking.spec.ts:30-35"
+   },
+   {
+    "claim": "Database test call sites per file",
+    "value": "authorization 27, invitations 22, ledger 22, quick-add 39, seed 3",
+    "source": "tests/db/*.test.ts"
+   },
+   {
+    "claim": "Last recorded test run in the repository (older than the current test files)",
+    "value": "74 unit pass, 68 database pass, 4 dialog-stacking pass",
+    "source": "CHECKLIST.md:30-33"
+   },
+   {
+    "claim": "Routes",
+    "value": "9: eight behind the access gate plus /invite/$token",
+    "source": "src/app/router.tsx:72-94"
+   },
+   {
+    "claim": "Primary navigation destinations",
+    "value": "6: Home, Transactions, Accounts, Budgets, Reports, Settings",
+    "source": "src/app/AppShell.tsx:55-62"
+   },
+   {
+    "claim": "Default categories per new workspace",
+    "value": "11 (3 income, 8 expense)",
+    "source": "supabase/migrations/20250101000200_rpc.sql:205-216"
+   },
+   {
+    "claim": "Account types, transaction types, roles",
+    "value": "3 each: cash/bank/ewallet; income/expense/transfer; owner/editor/viewer",
+    "source": "supabase/migrations/20250101000000_schema.sql:15-19"
+   },
+   {
+    "claim": "Export formats and columns",
+    "value": "2 formats (CSV, .xlsx), 10 columns each",
+    "source": "src/features/transactions/export.ts:19-46"
+   },
+   {
+    "claim": "Largest amount the system accepts",
+    "value": "Rp 1.000.000.000.000.000 (10^15), in both the database domain and the client",
+    "source": "supabase/migrations/20250101000000_schema.sql:11-13; src/lib/money.ts:15"
+   },
+   {
+    "claim": "List page size and export chunk",
+    "value": "25 rows per page; exports read in chunks of 1000",
+    "source": "src/features/transactions/api.ts:28,122"
+   },
+   {
+    "claim": "Client cache timings",
+    "value": "staleTime 30 s, gcTime 5 min, at most 2 retries, none for permission errors",
+    "source": "src/app/query.ts:43-50"
+   },
+   {
+    "claim": "Invitation lifetime",
+    "value": "default 168 hours, clamped to 1-336 hours; 32 random bytes, stored as SHA-256",
+    "source": "supabase/migrations/20250101000200_rpc.sql:311-317,342-348"
+   },
+   {
+    "claim": "Receipt layout matching thresholds",
+    "value": "overlap >= 0.9 matches; >= 0.75 only with a naming condition; fingerprints hold 4-60 lines",
+    "source": "supabase/migrations/20250101001000_quick_add_any_account.sql:44,120-141"
+   },
+   {
+    "claim": "Logging streak",
+    "value": "120-day window; milestones at 3, 7, 14, 30, 60 and 100 days",
+    "source": "src/features/transactions/api.ts:240; src/features/transactions/streak.ts:23-30"
+   },
+   {
+    "claim": "Recorded production bundle size (no code splitting)",
+    "value": "one chunk, 1.8 MB, about 516 kB gzipped",
+    "source": "CHECKLIST.md:54-55"
+   },
+   {
+    "claim": "Runtime dependencies",
+    "value": "29 packages, 13 of them Radix UI primitives",
+    "source": "package.json:20-50"
+   },
+   {
+    "claim": "Tracked source files",
+    "value": "61 files under src/",
+    "source": "git ls-files src"
+   }
+  ],
+  "claims": [
+   {
+    "id": "c1",
+    "claim": "Arus has no application server: a static React app talks to Postgres through Supabase's REST layer using only a publishable key.",
+    "source": "README.md:43-51; src/lib/supabase.ts:10-27; wrangler.jsonc:2-4",
+    "kind": "fact"
+   },
+   {
+    "id": "c2",
+    "claim": "Row level security is enabled on every table, and all privileges are revoked before being granted back one by one.",
+    "source": "supabase/migrations/20250101000100_security.sql:70-88",
+    "kind": "fact"
+   },
+   {
+    "id": "c3",
+    "claim": "Access is decided by workspace membership in the database: members read, owners and editors write, viewers are read-only; removing a membership row removes access.",
+    "source": "supabase/migrations/20250101000100_security.sql:154-205; README.md:213-224; tests/db/authorization.test.ts:256",
+    "kind": "fact"
+   },
+   {
+    "id": "c4",
+    "claim": "Anyone with a verified Google email gets a private personal workspace; shared workspaces are joined only through an invitation.",
+    "source": "supabase/migrations/20250101000800_open_signup.sql:1-17; README.md:169-181; src/features/auth/screens.tsx:68-71",
+    "kind": "fact"
+   },
+   {
+    "id": "c5",
+    "claim": "Invitation links are single-use, expiring and bound to the invited email; only a SHA-256 hash of the token is stored.",
+    "source": "supabase/migrations/20250101000200_rpc.sql:305-355; supabase/migrations/20250101000400_members_reference_profiles.sql:20-58; tests/db/invitations.test.ts:57,181",
+    "kind": "fact"
+   },
+   {
+    "id": "c6",
+    "claim": "Money never touches floating point: amounts are whole rupiah in a bounded bigint domain, returned as text and parsed by a function that throws rather than rounds.",
+    "source": "supabase/migrations/20250101000000_schema.sql:2-13; src/lib/money.ts:1-50",
+    "kind": "fact"
+   },
+   {
+    "id": "c7",
+    "claim": "Balances are never stored; a view derives them from the opening balance and every transaction.",
+    "source": "supabase/migrations/20250101000000_schema.sql:226-258",
+    "kind": "fact"
+   },
+   {
+    "id": "c8",
+    "claim": "A transfer is a single row holding both accounts, so it cannot be half-recorded and is never counted as income or spending.",
+    "source": "supabase/migrations/20250101000000_schema.sql:160-167; supabase/migrations/20250101000200_rpc.sql:6-8,476; tests/db/ledger.test.ts:67-76",
+    "kind": "fact"
+   },
+   {
+    "id": "c9",
+    "claim": "A transaction cannot reference another workspace's account or category, because every cross-reference is a composite foreign key that includes the workspace id.",
+    "source": "supabase/migrations/20250101000000_schema.sql:90-95,168-176; tests/db/authorization.test.ts:321",
+    "kind": "fact"
+   },
+   {
+    "id": "c10",
+    "claim": "Every change to an account, transaction or budget is written to an append-only audit trail that clients can read but not write.",
+    "source": "supabase/migrations/20250101000200_rpc.sql:132-157,174-196; supabase/migrations/20250101000100_security.sql:207-214; tests/db/authorization.test.ts:362-376",
+    "kind": "fact"
+   },
+   {
+    "id": "c11",
+    "claim": "The authorization tests run the real migration files in an in-process Postgres (PGlite) under the same role and JWT claims the hosted API uses.",
+    "source": "tests/db/harness.ts:11-30,45-71; vitest.config.ts:22-34",
+    "kind": "fact"
+   },
+   {
+    "id": "c12",
+    "claim": "A null-role bug let any signed-in user invite themselves as owner of a workspace whose id they knew; it was fixed in its own migration and covered by a test.",
+    "source": "supabase/migrations/20250101000450_null_safe_role_checks.sql:1-16; tests/db/invitations.test.ts:50",
+    "kind": "fact"
+   },
+   {
+    "id": "c13",
+    "claim": "Concurrent edits do not overwrite each other, and a double submit creates one row.",
+    "source": "src/lib/db.ts:3-19; src/features/transactions/api.ts:157-168,196-203; tests/db/ledger.test.ts:170,326",
+    "kind": "fact"
+   },
+   {
+    "id": "c14",
+    "claim": "An iPhone Shortcut can book a transaction from the on-device OCR text of a bank receipt; the amount, date and payee are parsed in SQL, and the account is recognised from the receipt screen's fixed wording after being asked once.",
+    "source": "supabase/migrations/20250101001200_quick_add_income.sql:17-91; supabase/migrations/20250101001000_quick_add_any_account.sql:63-142; README.md:432-437; tests/db/quick-add.test.ts:391-409",
+    "kind": "fact"
+   },
+   {
+    "id": "c15",
+    "claim": "Exports are written in the browser as CSV or .xlsx with no spreadsheet library, with formula-injection protection in the CSV.",
+    "source": "src/lib/csv.ts:1-41; src/lib/xlsx.ts:3-11; package.json:20-50; tests/unit/csv.test.ts:21-37",
+    "kind": "fact"
+   },
+   {
+    "id": "c16",
+    "claim": "Because the database is the only place rules are enforced, a forged request gets the same answer as the interface does.",
+    "source": "supabase/migrations/20250101000100_security.sql:3-5 (stated intent); supported by tests/db/authorization.test.ts:280-376, which were read but not run",
+    "kind": "interpretation"
+   }
+  ],
+  "existing_case_study_problems": [],
+  "unknowns": [
+   "Whether the demo at the workers.dev URL is live, current with the last commit, and whether Google sign-in works there. No web access was used and CHECKLIST.md:41-45 says a real deploy was not verified in that pass.",
+   "Whether the current tests pass. They were counted from source, not run; the only recorded results (CHECKLIST.md:30-33) are older than the present test files.",
+   "How the work was divided between the author and AI coding tools. Git shows one author on all 23 commits; the tracked .omc/ files and \"ponytail:\" comments show agent tooling was used, nothing more.",
+   "Whether anyone other than the author uses the product. The repository contains no usage data, user counts or feedback.",
+   "Any performance measurement (load time, Lighthouse, query timings). None is written down in the repository; only the bundle size is recorded.",
+   "How the UI actually looks at phone and desktop widths. I read the code but did not run the app, and CHECKLIST.md:46-48 says most screens were never visually inspected in that pass.",
+   "The exact rendered currency string (\"Rp1.250.000\" per the comment in src/lib/money.ts:106 versus \"Rp 2.750.000\" in e2e/happy-path.spec.ts:126); it depends on the browser's Intl data.",
+   "Whether the production database has had all 14 migrations applied. Migration 20250101001100 exists because an earlier version of 001000 had already been pushed, which implies a hosted database exists, but its state is not visible from the repository.",
+   "Whether the public iCloud Shortcut linked in README.md:450 matches the steps documented in the README.",
+   "The existing_case_study_problems list is empty because only a one-line portfolio blurb was supplied, not a case study; the two inaccuracies in that blurb (\"invite-only\" and \"row-level security as the entire backend\") are recorded under limitations."
+  ]
+ },
+ "refute": {
+  "project": "Arus",
+  "verdicts": [
+   {
+    "id": "c1",
+    "status": "confirmed",
+    "correction": "No change needed. Optional precision: the publishable key is the only key in the bundle; each request also carries the signed-in user's JWT (README.md:48).",
+    "source_checked": "/Users/FarizsMBP/Documents/financially/README.md:43-58; /Users/FarizsMBP/Documents/financially/src/lib/supabase.ts:10-27; /Users/FarizsMBP/Documents/financially/wrangler.jsonc:1-21"
+   },
+   {
+    "id": "c2",
+    "status": "overstated",
+    "correction": "Row level security is enabled on all twelve tables. The blanket revoke covers the ten base tables and the balances view that existed when the security migration ran, after which access is granted back explicitly. The two later quick-add tables get RLS and explicit column grants but no revoke of their own, so their effective grants depend on the hosted project's default privileges, which the repository does not show. The cited range is also off: the ten 'enable row level security' statements are lines 80-89, and the four financial tables are granted in one statement, not one by one.",
+    "source_checked": "/Users/FarizsMBP/Documents/financially/supabase/migrations/20250101000100_security.sql:70-89,159-161; 20250101000500_quick_add.sql:25-36; 20250101001000_quick_add_any_account.sql:53-61 (no 'default privileges' statement anywhere in supabase/ or tests/)"
+   },
+   {
+    "id": "c3",
+    "status": "confirmed",
+    "correction": "No change needed.",
+    "source_checked": "/Users/FarizsMBP/Documents/financially/supabase/migrations/20250101000100_security.sql:154-205; README.md:213-224; tests/db/authorization.test.ts:176-226,255-278"
+   },
+   {
+    "id": "c4",
+    "status": "overstated",
+    "correction": "Anyone whose sign-in carries a verified-email claim gets a private personal workspace (Google is the only sign-in the app offers; the database checks the claim, not the provider). The app adds people to a shared workspace only through an invitation, but the database also lets a workspace owner insert a membership row directly: workspace_members has an INSERT grant and a members_insert_owner policy. Say 'the app joins people to shared workspaces by invitation', not 'only through an invitation'.",
+    "source_checked": "/Users/FarizsMBP/Documents/financially/supabase/migrations/20250101000800_open_signup.sql:12-17; 20250101000100_security.sql:18-25,125-131; src/features/auth/screens.tsx:68-71; src/features/workspaces/api.ts (no direct insert into workspace_members)"
+   },
+   {
+    "id": "c5",
+    "status": "confirmed",
+    "correction": "No change needed. Precisely: bound to the caller's verified email, default lifetime 168 hours.",
+    "source_checked": "/Users/FarizsMBP/Documents/financially/supabase/migrations/20250101000200_rpc.sql:305-355; 20250101000400_members_reference_profiles.sql:20-57; tests/db/invitations.test.ts:42-87,109-115"
+   },
+   {
+    "id": "c6",
+    "status": "overstated",
+    "correction": "Amounts are whole rupiah stored as bigint in a domain bounded to plus or minus 10^15. Sums and balances are returned as text and parsed by toMoney(), which throws rather than rounds. Individual row amounts are not returned as text: they arrive as ordinary JSON numbers (database.ts types amount as number; export.ts reads r.amount directly) and are held in JavaScript numbers kept inside the safe-integer range. 'Never touches floating point' is the README's phrase; the accurate version is 'no fractional money arithmetic', since percentages and compact chart labels use ordinary division for display.",
+    "source_checked": "/Users/FarizsMBP/Documents/financially/src/lib/money.ts:4-7,24-50,141-160; src/types/database.ts:155-208,318; src/features/transactions/export.ts:28; supabase/migrations/20250101000000_schema.sql:2-13"
+   },
+   {
+    "id": "c7",
+    "status": "confirmed",
+    "correction": "No change needed.",
+    "source_checked": "/Users/FarizsMBP/Documents/financially/supabase/migrations/20250101000000_schema.sql:226-262; src/features/accounts/api.ts:24-37"
+   },
+   {
+    "id": "c8",
+    "status": "confirmed",
+    "correction": "No change needed. The 'never counts a transfer' test starts at line 76, one line past the cited range.",
+    "source_checked": "/Users/FarizsMBP/Documents/financially/supabase/migrations/20250101000000_schema.sql:160-167; 20250101000200_rpc.sql:6-8,476; 20250101000300_aggregate_guards.sql:45-49,68; tests/db/ledger.test.ts:67-80"
+   },
+   {
+    "id": "c9",
+    "status": "confirmed",
+    "correction": "No change needed.",
+    "source_checked": "/Users/FarizsMBP/Documents/financially/supabase/migrations/20250101000000_schema.sql:90-95,109,126-128,168-176,204-206; tests/db/authorization.test.ts:321-353"
+   },
+   {
+    "id": "c10",
+    "status": "confirmed",
+    "correction": "No change needed, but keep the scope exact: accounts, transactions and budgets only. Category and membership changes are not audited, and the History sheet loads the 50 most recent events.",
+    "source_checked": "/Users/FarizsMBP/Documents/financially/supabase/migrations/20250101000200_rpc.sql:132-157,174-196; 20250101000100_security.sql:207-214; tests/db/authorization.test.ts:362-384; src/features/transactions/api.ts:221-236"
+   },
+   {
+    "id": "c11",
+    "status": "confirmed",
+    "correction": "No change needed. Tighter wording if space allows: the tests run as the same database role (authenticated, or anon for quick add) with the same request.jwt.claims setting PostgREST uses, with a small hand-written shim standing in for Supabase's auth schema. The claims themselves are a minimal hand-built object, and hosted default privileges are not reproduced.",
+    "source_checked": "/Users/FarizsMBP/Documents/financially/tests/db/harness.ts:11-30,45-71; tests/db/supabase-shim.sql:1-49; vitest.config.ts:22-34; tests/db/quick-add.test.ts:5-11"
+   },
+   {
+    "id": "c12",
+    "status": "confirmed",
+    "correction": "No change needed to the sentence; it matches the migration's own words. Add these facts if the hole is discussed: it applied to shared workspaces only (personal ones are refused at rpc.sql:325-327); the same null guard affected revoke_invitation and copy_budgets; and the fix plus its regression test were committed together on 2026-10-07 (26035ba), 16 days after the vulnerable functions were first committed (2298e92). Nothing shows whether it was ever exploitable on a hosted database.",
+    "source_checked": "/Users/FarizsMBP/Documents/financially/supabase/migrations/20250101000450_null_safe_role_checks.sql:1-16; tests/db/invitations.test.ts:50-55; git log --diff-filter=A for both files; git show --stat 26035ba"
+   },
+   {
+    "id": "c13",
+    "status": "overstated",
+    "correction": "The app's own edits use optimistic concurrency: every update carries the updated_at the form loaded with, so a second save matches zero rows and shows a conflict message instead of overwriting. This is a convention of the client, not a database rule: a request that omits the filter would overwrite, and deletes carry no such check. A double submit lands on one row because (workspace_id, client_request_id) is unique in the database and the form reuses its request id until a save succeeds. The database test asserts that a duplicate plain INSERT is rejected; the client's upsert path is not tested.",
+    "source_checked": "/Users/FarizsMBP/Documents/financially/src/lib/db.ts:3-19; src/features/transactions/api.ts:157-168,196-203,213; src/features/transactions/TransactionForm.tsx:89-94,156-157; supabase/migrations/20250101000000_schema.sql:145-147,177; tests/db/ledger.test.ts:170-184,325-359"
+   },
+   {
+    "id": "c14",
+    "status": "overstated",
+    "correction": "Per the README, an iPhone Shortcut posts the on-device OCR text of a bank receipt (the Shortcut itself is not in the repository, only its documented steps). The amount, date and payee are parsed in SQL. With an any-account token the account is recognised from the receipt screen's fixed wording after being asked once per screen layout (a success screen and a history screen are asked separately); a single-account token never asks. Labels are tuned for BCA-style receipts, and two accounts at the same bank cannot be told apart.",
+    "source_checked": "/Users/FarizsMBP/Documents/financially/supabase/migrations/20250101001200_quick_add_income.sql:17-91; 20250101001000_quick_add_any_account.sql:1-20,63-142; README.md:432-437,489-508; tests/db/quick-add.test.ts:391-420"
+   },
+   {
+    "id": "c15",
+    "status": "confirmed",
+    "correction": "No change needed.",
+    "source_checked": "/Users/FarizsMBP/Documents/financially/src/lib/csv.ts:1-41; src/lib/xlsx.ts:3-11; package.json:21-51 (no spreadsheet dependency); tests/unit/csv.test.ts:21-40; README.md:421-428"
+   },
+   {
+    "id": "c16",
+    "status": "overstated",
+    "correction": "The security migration states the intent that a hand-written request gets the same answers as the interface, and the 'forged writes' tests (read, not run) cover attribution, cross-workspace references, category kind, the allowlist and the audit log. It is not universal: the stale-edit check and the invitation-only path into a shared workspace exist only in the client or in one RPC, so a hand-written request can skip the updated_at filter or, as an owner, insert a membership row directly. Word it as 'authorization and ledger validity are enforced in the database and tested against forged requests', not 'the only place rules are enforced'.",
+    "source_checked": "/Users/FarizsMBP/Documents/financially/supabase/migrations/20250101000100_security.sql:3-5,125-131; tests/db/authorization.test.ts:280-384; src/lib/db.ts:3-19; supabase/migrations/20250101000200_rpc.sql:325-327"
+   }
+  ],
+  "other_problems": [
+   "hard_problem.solution says the test approach 'found a real hole'. Unsupported. Git shows the fix (20250101000450) and its regression test landed in one commit, 26035ba on 2026-10-07, 16 days after the RPCs and the database test suite were first committed (2298e92, 2026-09-21). CHECKLIST.md:31 records 68 database tests passing before that fix, so the suite passed with the hole open. A comment at 20250101000500_quick_add.sql:48 suggests it was noticed while writing quick add. Say 'the repository records the hole and fixes it in its own migration, with a test added alongside'.",
+   "The Playwright happy path looks stale against the current UI. e2e/happy-path.spec.ts:137 clicks a button named 'Export CSV', but src/features/reports/ReportsPage.tsx:132-145 now renders an 'Export' menu with a 'CSV' item, and the string 'Export CSV' appears nowhere in src/. As written the spec would likely fail at the export step even with a local stack (read, not run). Do not present it as a working end-to-end check; the figures it expects (lines 124-132) do match the database test at tests/db/ledger.test.ts:38-59.",
+   "decisions (money): 'returned as text' is true only for aggregates and balances; row amounts are JSON numbers (see c6). 'Every sum stays inside JavaScript's safe-integer range' is not guaranteed: only single amounts are bounded at 10^15, and a sum above 2^53-1 makes toMoney() throw (src/lib/money.ts:45-48). The schema comment at 20250101000000_schema.sql:2-4 claims more than the bound delivers.",
+   "architecture item 2: 'calls bootstrap_me() once' is too strong. It is a React Query with staleTime 60 s under a global refetchOnWindowFocus: 'always' (src/features/auth/session.tsx:120-129; src/app/query.ts:49), so it re-runs when the app regains focus. Gate() also renders two loading states (src/app/router.tsx:46,50).",
+   "architecture item 5 and hard_problem step 1: the RLS statements are security.sql:80-89, not 70-88, and grants are not strictly 'table by table' (the four financial tables share one statement at 159-161). The two quick-add tables added later have no revoke (see c2).",
+   "performance: 'routes preload on intent' is not a real strategy here. src/app/router.tsx:98 sets defaultPreload, but no route defines a loader (router.tsx:68-70) and the build is a single chunk (CHECKLIST.md:54), so there is nothing to preload.",
+   "performance: 'transactions_month_idx serves monthly aggregates' is an inference. monthly_series and budget_progress filter on date_trunc('month', occurred_on) (20250101000300_aggregate_guards.sql:98,128), which a plain index on occurred_on cannot range-scan, and the repository contains no query plan. Describe the indexes as defined, not as proven to serve those queries.",
+   "failure_states: the FOR UPDATE claim is true of the code (20250101000400:35-40), but tests/db/invitations.test.ts:181-188 fires two calls at one in-process PGlite connection, so it shows that one of two succeeds, not that row locking was exercised.",
+   "failure_states: 'With the variables absent the app shows Supabase is not configured instead of failing' holds only when they are absent. README.md:290-292 states that a variable that exists but is empty builds a bundle that throws and renders a blank page.",
+   "paper_link authentic detail on account labels: the new-account Type chips read 'Cash, Bank, E-wallet' (src/features/accounts/api.ts:8-12, used at AccountsPage.tsx:32). 'Bank account' is the label in visual.ts:14 used for the account cards. Use the right one for the right surface.",
+   "paper_link 'nothing is erased' needs care: deleting a transaction removes its row and only the before-image survives in audit_events; categories and memberships have no audit trigger (20250101000200_rpc.sql:174-196); the History sheet loads at most 50 events (src/features/transactions/api.ts:232) even though its copy says 'Every change to this record'.",
+   "decisions (transfer): 'a single row cannot carry a fee or a split' is the previous reader's inference and is not stated anywhere in the repository. The parser folds an admin fee into the amount by taking the largest figure (README.md:491-492).",
+   "flows_to_record: 'the only screen reachable without an account' is slightly wrong. /invite/$token sits outside the gate and shows the same sign-in screen when signed out (src/features/workspaces/InvitePage.tsx:41), and the not-found page also renders signed out (router.tsx:102-114).",
+   "Deployment unknowns, sharpened: the local dist/ folder was built 2026-10-14 00:16, before the last three commits (xlsx export 14:28, quick-add income 15:08, shortcut button 21:55). A local .wrangler/cache/wrangler-account.json exists (not opened), which shows wrangler was authenticated on this machine but not that a deploy happened or which build is live. A case study should not assume the live demo has xlsx export or income quick add until someone looks.",
+   "'Verified email' means the JWT carries an email_verified claim, read first from user_metadata (20250101000100_security.sql:18-25). Whether that claim can be trusted depends on hosted Supabase auth settings that are not in the repository. Avoid writing 'verified by Google'.",
+   "Stale text inside the repository that must not be quoted as current: 20250101000000_schema.sql:22-33 still describes approved_emails as the access gate, and CHECKLIST.md:9,19 still lists 'Allowlist bootstrap' and 'Glass surfaces' (the evidence already flags the CHECKLIST lines).",
+   "Minor citation drift, content correct: AppShell NAV is lines 54-61 and the motion.main block 112-120; package.json dependencies are lines 21-51; index.html preconnect is 22-23; the band tokens are index.css:36-38; pop-slate-soft is oklch(0.93 0.01 200), an exception to the stated soft-background formula (index.css:74).",
+   "Spot-checked and found correct: 23 commits by one author and committer, dates and per-day counts, first-commit size, no Co-authored-by trailers, 148 of 272 tracked files under .omc (first added in cba1575), five 'ponytail:' comments; 14 migrations and 3,222 lines; 12 tables and 1 view; 30 policies (26+2+2); 21 test files and 232 call sites (117 unit, 113 database with 27/22/22/39/3, 2 Playwright call sites, dialog-stacking looping to 4); 9 routes, 6 nav items, 11 default categories, 10 export columns, 10^15 bound, page size 25 and export chunk 1000, cache timings, invitation lifetime and token size, layout thresholds 0.9/0.75 and 4-60 lines, streak window and milestones, bundle size as recorded in CHECKLIST.md:54, 29 runtime dependencies of which 13 Radix, 61 files under src; all quoted UI strings, the seed rows, the colour tokens, fonts and the four PNG icons. Test counts are grep counts of call sites; nothing was run and no .env file was opened."
+  ]
+ }
+}

@@ -1,35 +1,9 @@
-/* Reading layer of the city: the same ink, type, and landmark signals,
-   with opaque surfaces and normal document flow. No WebGL on these routes. */
+/* Case-study reading layout: opaque surfaces and normal document flow. */
 .case-study {
-  --case-accent: var(--cyan);
+  --case-accent: var(--accent);
   min-height: 100dvh;
 }
-.case-study--amber {
-  --case-accent: var(--amber);
-}
-.case-study--magenta {
-  --case-accent: var(--magenta);
-}
-.case-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-  padding: 1.6rem clamp(1.25rem, 5vw, 5rem);
-  border-bottom: 1px solid var(--line);
-}
-.case-header nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem 1.5rem;
-  font-size: .8rem;
-}
-.case-header nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
-.case-header a:hover, .case-footer a:hover, .case-index a:hover {
+.case-footer a:hover, .case-index a:hover {
   color: var(--case-accent);
 }
 .case-hero {
@@ -39,17 +13,12 @@
   padding: clamp(3rem, 8vw, 7rem) clamp(1.25rem, 5vw, 5rem) 4rem;
 }
 .case-location {
-  color: var(--muted);
-  font: .75rem/1.6 var(--mono);
-}
-.case-concept {
-  margin: 2.5rem 0 1rem;
-  color: var(--case-accent);
-  font-size: .9rem;
+  color: var(--ink-soft);
+  font: .75rem/1.6 var(--font-mono);
 }
 .case-hero h1 {
   margin: 0;
-  font: clamp(5rem, 13vw, 10rem)/1 var(--font-dirtyline), sans-serif;
+  font: clamp(5rem, 13vw, 10rem)/1 sans-serif;
   letter-spacing: -.04em;
 }
 .case-positioning {
@@ -94,13 +63,13 @@
 .case-index a {
   min-height: 44px;
   padding: .7rem 0;
-  color: var(--muted);
+  color: var(--ink-soft);
   font-size: .8rem;
   line-height: 1.5;
 }
 .case-section {
   padding: 3rem 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
   scroll-margin-top: 1.5rem;
 }
 .case-section h2 {
@@ -118,7 +87,7 @@
 }
 .case-section p, .case-section dd {
   max-width: 68ch;
-  color: var(--muted);
+  color: var(--ink-soft);
   font-size: 1rem;
   line-height: 1.8;
 }
@@ -133,14 +102,14 @@
 .case-study :focus-visible {
   outline-color: var(--case-accent);
 }
-.case-index a, .case-header a, .case-footer a, .case-hero__links a {
+.case-index a, .case-footer a, .case-hero__links a {
   transition: color 160ms;
 }
 .case-hero__links a:hover, .case-sources a:hover {
   color: var(--case-accent);
 }
 .case-section .case-lede {
-  color: var(--paper);
+  color: var(--ink);
   font-size: clamp(1rem, 1.5vw, 1.15rem);
 }
 .case-facts {
@@ -167,11 +136,11 @@
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid var(--line);
+  border: 1px solid var(--rule);
 }
 .case-preview figcaption {
   margin-top: .75rem;
-  color: var(--muted);
+  color: var(--ink-soft);
   font-size: .75rem;
 }
 .case-constraints {
@@ -182,7 +151,7 @@
 }
 .case-constraints > div {
   padding: 1.2rem 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 .case-constraints dt {
   margin-bottom: .6rem;
@@ -213,9 +182,9 @@
   border-left: 1px solid var(--case-accent);
 }
 .architecture-node {
-  border: 1px solid var(--line);
+  border: 1px solid var(--rule);
   border-left: 2px solid var(--case-accent);
-  background: var(--ink-soft);
+  background: var(--ground-deep);
 }
 .architecture-flow__steps > li.architecture-flow__step--branched::after {
   content: none;
@@ -255,7 +224,7 @@
 .architecture-branches li {
   padding: 1rem;
   border-top: 1px dashed var(--case-accent);
-  background: var(--ink-soft);
+  background: var(--ground-deep);
 }
 .architecture-branches strong {
   color: var(--case-accent);
@@ -289,11 +258,11 @@
 }
 .case-sequence li::marker {
   color: var(--case-accent);
-  font: .8rem var(--mono);
+  font: .8rem var(--font-mono);
 }
 .case-decisions article {
   padding: 1.5rem 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 .case-decisions dl {
   display: grid;
@@ -311,10 +280,10 @@
   font-size: .8rem;
 }
 .case-failures details {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rule);
 }
 .case-failures details:first-child {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 .case-failures summary {
   padding-left: 0;
@@ -338,7 +307,7 @@
 }
 .case-strategies li {
   padding: 1.2rem 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rule);
 }
 .case-strategies p {
   margin-bottom: 0;
@@ -358,9 +327,11 @@
   padding-left: 1rem;
 }
 .case-sources a {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: .6rem 0;
-  color: var(--muted);
+  color: var(--ink-soft);
   font-size: .85rem;
   text-decoration: underline;
   text-underline-offset: .25rem;
@@ -373,7 +344,7 @@
   max-width: 1280px;
   margin: 3rem auto 0;
   padding: 2rem clamp(1.25rem, 5vw, 5rem) 3rem;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
   font-size: .85rem;
 }
 .case-footer a {
@@ -392,13 +363,13 @@
   letter-spacing: -.04em;
 }
 .case-not-found p {
-  color: var(--muted);
+  color: var(--ink-soft);
   line-height: 1.7;
 }
 .case-not-found a {
   display: inline-block;
   padding: 1rem 0;
-  color: var(--cyan);
+  color: var(--accent);
   text-decoration: underline;
 }
 @media (max-width: 800px) {
@@ -413,7 +384,7 @@
     gap: 0 1.25rem;
     padding: .5rem 0;
     border-left: 0;
-    border-block: 1px solid var(--line);
+    border-block: 1px solid var(--rule);
   }
   .case-index a {
     font-size: .8rem;
@@ -426,18 +397,6 @@
   }
 }
 @media (max-width: 480px) {
-  .case-header {
-    align-items: flex-start;
-  }
-  .case-header nav {
-    flex-direction: column;
-    gap: .5rem;
-  }
-  .case-header nav a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
   .case-facts, .case-constraints, .architecture-branches {
     grid-template-columns: 1fr;
   }
@@ -457,6 +416,6 @@
 
 @media (prefers-contrast: more) {
   .architecture-node, .case-preview img {
-    border-color: var(--paper);
+    border-color: var(--ink);
   }
 }

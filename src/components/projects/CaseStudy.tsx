@@ -20,26 +20,15 @@ type CaseStudyProps = {
   study: ProjectCaseStudy;
 };
 
-/** A server-rendered reading layer of the city, independent of its WebGL scene. */
+/** The server-rendered long-form page for one product. */
 export function CaseStudy({ project, study }: CaseStudyProps) {
   return (
-    <div className={`case-study case-study--${project.accent}`}>
-      <a className="skip-link" href="#case-content">Skip to case study</a>
-      <header className="case-header">
-        <Link className="brand" href="/#intro" prefetch={false} aria-label="Muhamad Fariz Warman, home">
-          <span>FW</span><small>Portfolio</small>
-        </Link>
-        <nav aria-label="Project navigation">
-          <Link href={`/#${project.landmarkId}`} prefetch={false}>Back to landmark</Link>
-          <Link href="/#projects" prefetch={false}>All projects</Link>
-        </nav>
-      </header>
-
-      <main id="case-content" tabIndex={-1}>
+    <div className={`case-study case-study--${project.paper.kind}`}>
+      <main id="main">
         <section className="case-hero" aria-labelledby="case-title">
-          <p className="case-location">Jakarta / Project district / {project.name}</p>
-          <p className="case-concept">{project.concept}</p>
+          <p className="case-location">Case study / {project.name}</p>
           <h1 id="case-title">{project.name}</h1>
+          {project.formerly && <p className="case-formerly">Earlier name: {project.formerly}</p>}
           <p className="case-positioning">{study.positioning}</p>
           <div className="case-hero__links">
             <a href={project.href} target="_blank" rel="noreferrer">
@@ -172,12 +161,12 @@ export function CaseStudy({ project, study }: CaseStudyProps) {
             </section>
           </div>
         </div>
-      </main>
 
-      <footer className="case-footer">
-        <Link href={`/#${project.landmarkId}`} prefetch={false}>Return to {project.name} in the city</Link>
-        <a href="#case-title">Back to top</a>
-      </footer>
+        <nav className="case-footer" aria-label="Case study">
+          <Link href={`/#${project.slug}`} prefetch={false}>Back to {project.name} on the home page</Link>
+          <a href="#case-title">Back to top</a>
+        </nav>
+      </main>
     </div>
   );
 }

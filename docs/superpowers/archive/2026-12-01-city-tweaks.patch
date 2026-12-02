@@ -1,0 +1,197 @@
+diff --git a/src/app/globals.css b/src/app/globals.css
+index 7d041ba..8d1325c 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -233,7 +233,13 @@ main { position: relative; z-index: 3; }
+   .contact-links a:hover { color: var(--ink); background: var(--cyan); }
+ }
+ 
++.district-stepper { display: none; }
++@media (hover: none) { .key-hint { display: none; } }
+ @media (max-width: 900px) {
++  .district-stepper { position: absolute; top: 4.4rem; left: 1rem; right: 1rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; pointer-events: auto; }
++  .district-stepper button { width: 2.75rem; height: 2.75rem; cursor: pointer; color: var(--paper); font: 400 1.5rem/1 sans-serif; border: 1px solid var(--line); border-radius: 50%; background: rgba(5, 6, 9, .6); backdrop-filter: blur(12px); }
++  .district-stepper button:active { transform: scale(.94); }
++  .explore-status { top: 7.6rem; }
+   .site-header { padding: 1rem 1.25rem; }
+   .brand small { display: none; }
+   .story-section { min-height: 125svh; padding: 7rem 1.25rem; }
+@@ -252,7 +258,7 @@ main { position: relative; z-index: 3; }
+   }
+   .panel-restore { top: auto; right: 1rem; bottom: max(1rem, env(safe-area-inset-bottom)); left: 1rem; min-width: 0; border-radius: .85rem; transform: none; }
+   .landmark-detail__beam { display: none; }
+-  .explore-status { left: 1.25rem; bottom: auto; top: 5.5rem; }
++  .explore-status { left: 1.25rem; bottom: auto; }
+   .loader { left: 1.25rem; }
+ }
+ 
+diff --git a/src/components/experience/CameraRig.tsx b/src/components/experience/CameraRig.tsx
+index c3b8f13..8419923 100644
+--- a/src/components/experience/CameraRig.tsx
++++ b/src/components/experience/CameraRig.tsx
+@@ -12,6 +12,8 @@ export function CameraRig() {
+   const { camera, size } = useThree();
+   const controls = useRef<OrbitControlsImpl>(null);
+   const moving = useRef(true);
++  const travel = useRef(1); // distance of the current flight, for the arc
++  const lifted = useMemo(() => new THREE.Vector3(), []);
+   const activeSection = useExperienceStore((state) => state.activeSection);
+   const selectedProject = useExperienceStore((state) => state.selectedProject);
+   const reducedMotion = useExperienceStore((state) => state.reducedMotion);
+@@ -26,6 +28,8 @@ export function CameraRig() {
+ 
+   useEffect(() => {
+     moving.current = true;
++    travel.current = Math.max(1, camera.position.distanceTo(desiredPosition.fromArray(destination.position)));
++    // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [activeSection, selectedProject, size.width]);
+ 
+   useFrame((_, delta) => {
+@@ -34,7 +38,11 @@ export function CameraRig() {
+ 
+     if (moving.current || phase === "travelling") {
+       const damping = reducedMotion ? 18 : 3.6;
+-      camera.position.lerp(desiredPosition, 1 - Math.exp(-damping * delta));
++      // Arc: rise mid-flight so the camera sweeps over the city instead of cutting through it.
++      const progress = 1 - Math.min(1, camera.position.distanceTo(desiredPosition) / travel.current);
++      lifted.copy(desiredPosition);
++      if (!reducedMotion) lifted.y += Math.sin(Math.PI * progress) * Math.min(1.6, travel.current * 0.14);
++      camera.position.lerp(lifted, 1 - Math.exp(-damping * delta));
+       target.lerp(desiredTarget, 1 - Math.exp(-damping * delta));
+       controls.current?.target.copy(target);
+ 
+diff --git a/src/components/experience/ExperienceInterface.tsx b/src/components/experience/ExperienceInterface.tsx
+index 28c0b51..b328e62 100644
+--- a/src/components/experience/ExperienceInterface.tsx
++++ b/src/components/experience/ExperienceInterface.tsx
+@@ -15,6 +15,8 @@ export function ExperienceInterface() {
+   const closeProject = useExperienceStore((state) => state.closeProject);
+   const panelExpanded = useExperienceStore((state) => state.panelExpanded);
+   const setPanelExpanded = useExperienceStore((state) => state.setPanelExpanded);
++  const setHighlightedProject = useExperienceStore((state) => state.setHighlightedProject);
++  const stepSection = useExperienceStore((state) => state.stepSection);
+   const returnProject = useRef<number | null>(null);
+   const restoreControl = useRef<HTMLButtonElement>(null);
+   const wasExpanded = useRef(panelExpanded);
+@@ -72,9 +74,16 @@ export function ExperienceInterface() {
+ 
+   return (
+     <main id="main-content" className="experience-interface">
++      {selectedProject === null && (
++        <div className="district-stepper">
++          <button type="button" aria-label="Previous district" onClick={() => stepSection(-1)}>‹</button>
++          <button type="button" aria-label="Next district" onClick={() => stepSection(1)}>›</button>
++        </div>
++      )}
++
+       <div className="explore-status" aria-live="polite">
+         <span className={phase === "travelling" ? "status-dot status-dot--moving" : "status-dot"} />
+-        {phase === "travelling" ? "Travelling to landmark" : active === "intro" ? "City overview" : "Drag to look · scroll to zoom"}
++        {phase === "travelling" ? "Travelling to landmark" : active === "intro" ? "City overview" : <>Drag to look · scroll to zoom<span className="key-hint"> · ← → to switch district</span></>}
+       </div>
+ 
+       {active === "intro" && (
+@@ -113,7 +122,7 @@ export function ExperienceInterface() {
+           <button className="panel-minimize" type="button" onClick={minimize} aria-label="Minimize Project district information"><span aria-hidden="true">−</span> Minimize</button>
+           <p className="eyebrow">03 · Project district</p>
+           <h2 id="projects-title">{projects.length} builds, one city.</h2>
+-          <div className="district-projects">{projects.map((project, index) => <button type="button" data-project-index={index} key={project.name} onClick={() => open(index)}><span>{String(index + 1).padStart(2, "0")}</span>{project.name}<i aria-hidden="true">↗</i></button>)}</div>
++          <div className="district-projects">{projects.map((project, index) => <button type="button" data-project-index={index} key={project.name} onClick={() => open(index)} onPointerEnter={() => setHighlightedProject(index)} onFocus={() => setHighlightedProject(index)}><span>{String(index + 1).padStart(2, "0")}</span>{project.name}<i aria-hidden="true">↗</i></button>)}</div>
+         </section>
+       )}
+ 
+diff --git a/src/components/experience/Landmarks.tsx b/src/components/experience/Landmarks.tsx
+index 0037b7f..3be4a17 100644
+--- a/src/components/experience/Landmarks.tsx
++++ b/src/components/experience/Landmarks.tsx
+@@ -14,6 +14,7 @@ function LandmarkBeacon({ landmark }: { landmark: Landmark }) {
+   const selectedProject = useExperienceStore((state) => state.selectedProject);
+   const navigateTo = useExperienceStore((state) => state.navigateTo);
+   const openProject = useExperienceStore((state) => state.openProject);
++  const listHovered = useExperienceStore((state) => landmark.projectIndex !== undefined && state.highlightedProject === landmark.projectIndex && state.selectedProject === null);
+   const reducedMotion = useExperienceStore((state) => state.reducedMotion);
+   const width = useThree((state) => state.size.width);
+   const active = landmark.projectIndex === undefined
+@@ -26,7 +27,7 @@ function LandmarkBeacon({ landmark }: { landmark: Landmark }) {
+   useFrame((state) => {
+     if (!beacon.current) return;
+     const pulse = reducedMotion ? 1 : 1 + Math.sin(state.clock.elapsedTime * 2.2 + landmark.position[0]) * 0.08;
+-    beacon.current.scale.setScalar((hovered || active ? 1.18 : 1) * pulse);
++    beacon.current.scale.setScalar((hovered || active || listHovered ? 1.18 : 1) * pulse);
+   });
+ 
+   const activate = () => {
+@@ -63,7 +64,7 @@ function LandmarkBeacon({ landmark }: { landmark: Landmark }) {
+         </mesh>
+         <mesh rotation-x={-Math.PI / 2}>
+           <ringGeometry args={[0.19, 0.24, 32]} />
+-          <meshBasicMaterial color={landmark.color} transparent opacity={hovered || active ? 0.9 : 0.38} side={THREE.DoubleSide} />
++          <meshBasicMaterial color={landmark.color} transparent opacity={hovered || active || listHovered ? 0.9 : 0.38} side={THREE.DoubleSide} />
+         </mesh>
+       </group>
+       <Html center position={[0, 0.32, 0]} distanceFactor={width < 700 ? 7 : 5} style={{ pointerEvents: "auto" }}>
+diff --git a/src/components/experience/NavigationDirector.tsx b/src/components/experience/NavigationDirector.tsx
+index 5384976..5e08ad3 100644
+--- a/src/components/experience/NavigationDirector.tsx
++++ b/src/components/experience/NavigationDirector.tsx
+@@ -45,5 +45,18 @@ export function NavigationDirector() {
+     return () => window.removeEventListener("popstate", restore);
+   }, [navigateTo, openProject, started, staticMode]);
+ 
++  // ← / → step through districts like a guided tour; a project dialog owns the keyboard while open.
++  useEffect(() => {
++    if (!started || staticMode) return;
++    const onKey = (event: KeyboardEvent) => {
++      const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
++      const target = event.target as HTMLElement;
++      if (!step || event.metaKey || event.ctrlKey || event.altKey || target.closest("input, textarea, select, [role=dialog]")) return;
++      if (useExperienceStore.getState().selectedProject === null) useExperienceStore.getState().stepSection(step);
++    };
++    window.addEventListener("keydown", onKey);
++    return () => window.removeEventListener("keydown", onKey);
++  }, [started, staticMode]);
++
+   return null;
+ }
+diff --git a/src/store/experience.ts b/src/store/experience.ts
+index 7109a95..17b8249 100644
+--- a/src/store/experience.ts
++++ b/src/store/experience.ts
+@@ -1,6 +1,6 @@
+ import { create } from "zustand";
+ import type { QualityTier } from "@/config/quality";
+-import { projects, type SectionId } from "@/config/portfolio";
++import { projects, sectionIds, type SectionId } from "@/config/portfolio";
+ 
+ type ExperienceState = {
+   interactionPhase: "overview" | "travelling" | "exploring" | "detail-open";
+@@ -16,6 +16,7 @@ type ExperienceState = {
+   quality: QualityTier;
+   setActiveSection: (section: SectionId) => void;
+   navigateTo: (section: SectionId) => void;
++  stepSection: (step: 1 | -1) => void;
+   openProject: (index: number) => void;
+   closeProject: () => void;
+   togglePanel: () => void;
+@@ -30,7 +31,7 @@ type ExperienceState = {
+   setQuality: (quality: QualityTier) => void;
+ };
+ 
+-export const useExperienceStore = create<ExperienceState>((set) => ({
++export const useExperienceStore = create<ExperienceState>((set, get) => ({
+   interactionPhase: "overview",
+   activeSection: "intro",
+   scrollProgress: 0,
+@@ -50,6 +51,12 @@ export const useExperienceStore = create<ExperienceState>((set) => ({
+       panelExpanded: true,
+       interactionPhase: activeSection === "intro" ? "overview" : "travelling",
+     }),
++  stepSection: (step) => {
++    const { activeSection, navigateTo } = get();
++    const next = sectionIds[(sectionIds.indexOf(activeSection) + step + sectionIds.length) % sectionIds.length];
++    navigateTo(next);
++    history.pushState(null, "", `#${next}`);
++  },
+   openProject: (selectedProject) => {
+     if (!projects[selectedProject]) return;
+     set({

@@ -14,7 +14,7 @@ export function generateMetadata({ params }: Props): Metadata {
   const project = projects.find((item) => item.slug === params.slug);
   const study = getCaseStudy(params.slug);
   if (!project || !study) return { title: "Project not found", robots: { index: false } };
-  const title = `${project.name} — ${project.type}`;
+  const title = `${project.name}: ${project.type}`;
   const url = `/projects/${project.slug}`;
   return {
     title, description: study.positioning, alternates: { canonical: `${siteUrl}${url}` },

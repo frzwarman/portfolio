@@ -1,0 +1,95 @@
+{
+ "summary": "I found no award-recognised site, Codrops demo or public PR in which a physical paper form becomes the product's own interface as the main scroll interaction. Nothing I found takes several different business documents and does that per project in a portfolio. Near neighbours exist for the pieces: a paper sheet flattening to reveal an app (Page Buddy, 2024), paper notes assembling into product screens (paper-hero, Nov 2026), an invoice-to-cash scroll (a 2026 SME-invoicing PR), and a paper-diary-to-terminal theme switch (a 2026 repo). Each covers only one ingredient. Limits: WebFetch could not read Awwwards visuals, so Magic Receipt, BlueReceipt, Absolute Collagen and Lattice are unconfirmed. The GitHub MCP server failed to connect, so I used the public REST API with curl, which worked. The Awwwards, FWA, CSSDA and Godly galleries were not searched directly; coverage there comes only from web-search snippets.",
+ "precedents": [
+  {
+   "url": "https://good-design.org/projects/page-buddy-marketing-site/",
+   "what": "Page Buddy marketing site (2024). A sheet of paper in the title section flattens as the app UI animates in. Built from a raytraced paper-in-wind simulation rendered to 75 frames played on scroll, plus a spring-based keyframe library, so it is scroll-scrubbed and interruptible. The write-up does not claim the paper literally becomes the UI.",
+   "how_close": "Nearest on technique (scroll-scrubbed paper-to-app). It is a single generic sheet, a marketing hero, and the paper does not map field by field into the interface. Only one scene, no document types, no portfolio framing."
+  },
+  {
+   "url": "https://github.com/FrigaaAbdou/paper-hero",
+   "what": "Open-source scroll-driven WebGL2 hero (pushed 2026-11-25; demo https://frigaaabdou.github.io/paper-hero/). Handwritten-style paper notes fly around a headline, then assemble into three product screens (internal tool, booking website, mobile app). Copy says 'Your business deserves better than patchwork... Scroll, we'll tidy up... There. All tidy.' It targets small businesses and has a PROMPT.md for rebuilding it with an AI assistant, so it is probably agent-friendly and could be copied widely.",
+   "how_close": "Closest on message and audience: messy paper notes to tidy software for small businesses, scroll-driven, native scroll, reduced-motion fallback. It differs in that the notes are generic scattered stickies rather than specific named forms, there is one scene, and nothing maps field to field. Because it is a drop-in template, the 'paper becomes screens' look may spread."
+  },
+  {
+   "url": "https://github.com/holyworthh/SME-invoicing/pull/23",
+   "what": "PR dated 2026-09-18 for an invoicing product's marketing site. Hero uses invoice paper as the dominant object, plus a pinned ScrollTrigger 'Invoice to Cash' sequence (create, share, pay, verify, match, know) with directional travel and rotation per beat, a mobile card sequence, and a reduced-motion static version.",
+   "how_close": "Same scroll-pinned mechanism and a paper invoice as the object, built recently and probably with an AI agent. But the invoice is a UI mock-up of a document, not a physical paper form turning into the app, and it is one product, not several."
+  },
+  {
+   "url": "https://github.com/fasfar-inc/menuflex-web/pull/1",
+   "what": "PR dated 2026-10-26. 'Scene 01 (Paper)': a scroll-scrubbed, reversible three.js hardcover restaurant menu photo dissolves into a 3D book that opens as you scroll. Next.js 15, GSAP ScrollTrigger, R3F.",
+   "how_close": "A physical paper object (menu) as a scrubbable, reversible scroll scene on a business-digitisation-adjacent site. It opens a book rather than morphing into software, so it is a precedent for the paper-on-surface craft, not for the paper-to-UI transformation."
+  },
+  {
+   "url": "https://github.com/krma12/mi-bitacora",
+   "what": "Student portfolio repo (created 2026-10-24). A 'digital logbook' that starts as a paper diary with notebook pages, polaroids and handwritten notes and, chapter by chapter, restyles itself into a terminal, then returns to paper for a closing letter.",
+   "how_close": "Paper-to-software as the portfolio's organising idea, but it is a theme switch between chapters, not field-level morphing, and the paper is a diary rather than business forms."
+  },
+  {
+   "url": "https://github.com/samueldsiqueira/my-landing/pull/20",
+   "what": "PR dated 2026-10-16: a portfolio redesigned as a stop-motion paper 'cutting mat', with cut letters, tape, kraft tags and Dymo labels, navigated by scroll, keyboard or touch.",
+   "how_close": "Paper-craft portfolio with a scene machine, which shows that the paper-material portfolio look is already taken. There is no paper-to-interface transformation."
+  },
+  {
+   "url": "https://github.com/whitehat26-My/restoran-suriani/pull/21",
+   "what": "PR dated 2026-08-15 for a kopitiam restaurant site: cream order chits pinned to a maroon board, paper-grain noise textures, rubber stamps, brush-drawn rules.",
+   "how_close": "Same chit prop, styled as texture and not as a transformation. This confirms the chit and paper-grain look is common in agent-built sites."
+  },
+  {
+   "url": "https://www.awwwards.com/sites/magic-receipt",
+   "what": "Magic Receipt (Forwwward Studio), Awwwards Honorable Mention, 2026-02-26. Listed with 'App scan flow - scroll animation' and 'Mobile scroll scan animation', built with GSAP and Webflow, for a receipt-scanner and expense-tracker product.",
+   "how_close": "A possible receipt-to-app scroll at award level, but I could not read the page visually. It is one receipt and a product marketing site, probably a scan flow rather than a paper-to-interface morph. It should be opened and checked by hand."
+  },
+  {
+   "url": "https://www.awwwards.com/inspiration/scroll-triggered-animation-bluereceipt",
+   "what": "BlueReceipt scroll-triggered animation, listed in Awwwards Inspiration (credited to Oguz Yagiz Kara). The listing gives no description.",
+   "how_close": "Unverified. The name suggests a receipt theme; it needs a manual look."
+  },
+  {
+   "url": "https://discourse.webflow.com/t/need-help-with-2-images-switching-as-you-scroll/149384",
+   "what": "Forum thread asking how to copy Lattice's marketing-site effect where a spreadsheet image turns into the dashboard image on scroll.",
+   "how_close": "Same idea one level up: a before artefact becomes an after interface on scroll, which is a well-known SaaS pattern. It uses images swapping, not authored field-by-field travel, and it is not a physical paper form."
+  },
+  {
+   "url": "https://tympanus.net/codrops/2012/10/17/pfold-paper-like-unfolding-effect/",
+   "what": "Codrops PFold (2012), a jQuery paper-like unfolding effect. Also 'Real Folds, Real Fire', a 3D paper fold/roll/peel library, and Brandon Yasin's portfolio write-up (paper-feel meets digital precision, Nuxt 4, GSAP, Lenis).",
+   "how_close": "Technique-level only: the paper-fold craft is established, and none of these turns paper into a product interface."
+  },
+  {
+   "url": "https://reallygooddesigns.com/interactive-portfolio-examples/",
+   "what": "Generic roundup of interactive portfolios; no paper-to-UI example surfaced.",
+   "how_close": "Not a precedent; listed only because it appeared in the search."
+  }
+ ],
+ "searches_run": [
+  "WebSearch (extended): paper form transforms into digital interface scroll animation portfolio -> only a stop-motion paper portfolio PR and paper-effect CSS lists; no match",
+  "WebSearch (extended): Awwwards paper document morphs into app UI scroll before/after analog to digital -> Awwwards inspiration pages (Transformation Scroll, Paper+Land) with no paper-to-UI description; nothing confirmed",
+  "WebSearch: Codrops skeuomorphic to digital transition paper sheet folds into interface GSAP -> PFold, paper-fold libraries, a portfolio write-up; no paper-to-interface demo",
+  "WebSearch: ledger paper turns into dashboard scroll / invoice morphs into software -> Lattice spreadsheet-to-dashboard thread, paper-roll Framer components; no ledger or invoice morph",
+  "WebSearch (extended): scrollytelling paper menu or order form becomes mobile app screen -> EMPTY, generic scrollytelling articles",
+  "WebSearch: Godly notebook paper sheet transforms into app interface scroll -> found Page Buddy; Godly itself not found",
+  "WebSearch: shared element transition document to UI paper to digital handwritten form -> EMPTY, only generic shared-element API material",
+  "WebSearch (extended): awwwards paper to app sheet folds away reveals phone interface site of the day -> EMPTY",
+  "WebSearch: developer portfolio software for local shops replacing paperwork ledger -> only plain case-study pages (Contra, Fiverr); none uses a paper-to-UI animation",
+  "WebSearch (extended): handwritten notebook page scroll converts into app dashboard 'from paper to' -> found paper-hero and a notebook-styled portfolio PR",
+  "WebSearch: Codrops receipt/ticket paper morph into UI GSAP Flip -> EMPTY for this subject; only Flip/ScrollTrigger layout tutorials",
+  "WebSearch: awwwards portfolio multiple physical documents (envelope, ledger, invoice, order form) -> EMPTY",
+  "WebSearch (extended): receipt/paper invoice becomes digital app awwwards fintech -> Magic Receipt (unverified)",
+  "WebSearch: 'paper to pixels' / 'paper to app' small business tools kitchen order ticket -> EMPTY, generic paperless business-tool articles",
+  "WebSearch (extended): awwwards developer award paper skeuomorphic UI morph desk objects portfolio 2026 -> EMPTY",
+  "GitHub API search/issues (type:pr, created after 2026-06-01): 'paper form morphs into UI scroll animation', 'paper turns into app scroll', 'paper ledger to digital interface animation', 'handwritten order chit digital', 'skeuomorphic paper to app transition GSAP', 'analog paper document to software interface portfolio', 'paper form scrubbable timeline interface', 'receipt invoice transforms into dashboard scroll', 'paper turns into/becomes interface scroll portfolio' -> mostly noise; yielded the SME-invoicing, MenuFlex and restoran PRs. 'before paper after software scroll' and 'shop counter paper portfolio' returned null totals (malformed or empty)",
+  "GitHub API search/repositories: 'paper to ui scroll', 'skeuomorphic paper morph interface scroll', 'paper form to app scroll animation', 'paper to digital portfolio', 'ledger invoice paper scroll animation website' -> near-empty; yielded mi-bitacora. Searches with a pushed: date qualifier returned 0, so I re-ran without it",
+  "Not searched directly: FWA and CSS Design Awards listings, Godly gallery, Awwwards site search (only reached through web-search snippets). No pages were rendered in a browser."
+ ],
+ "originality_verdict": "The idea looks open at award level. I found no site, Codrops demo or PR where the visitor drags or scrolls and a specific paper form (a kitchen chit, a ledger, a price-list banner, a photo-lab envelope) lifts its handwritten fields off and lands them as the interface elements of the real product, then runs backwards, across several different documents in one portfolio. The gap is partly a search limit: I could not render Awwwards or FWA pages, so a one-off award entry I could not see may exist. The idea is not safe from a looser reading, though. 'Paper becomes product screens' now exists in two close forms: Page Buddy (2024, an award-style marketing site, single generic sheet) and paper-hero (Nov 2026, a ready-made template with a prompt file, handwritten notes to app screens aimed at small businesses). Paper-grain, order-chit and paper-craft portfolio styling is very common in recent agent-built PRs. If the build leans on scattered handwritten notes, a paper texture or a generic 'paper to screens' reveal, it will read as a copy of paper-hero or of the default paper look. The nearest neighbours are paper-hero (message and audience) and Page Buddy (technique and polish). The originality sits in the specific, authored mapping from named fields on a real form to named interface elements, repeated for four documents, in reverse-capable scrub.",
+ "what_would_make_it_its_own": [
+  "Make the field-level mapping the whole point. Each handwritten field (table number, item, qty, amount, date) must travel to the exact widget that replaced it (order card, ledger row, price tile, order status) and land as that widget. Do not crossfade to a screenshot, as the Lattice-style swap and Page Buddy's frame sequence do.",
+  "Use real documents, not a generic sheet or sticky notes. Four distinct forms with their own physical logic (chit pad perforation, ruled cash-book columns, a printed banner with a price list, a photo-lab envelope with its flap and window), each folding away in a way that suits it, so the four scenes are not four reskins of one effect.",
+  "Ship the real product interface at the end, as live components or the real app embedded and usable, so the visitor can poke it after the morph. paper-hero and Page Buddy end on static screens.",
+  "Keep the scrub honest and reversible: one timeline per document, position held by scroll or drag, reversing cleanly mid-morph, with a visible handle or counter so the visitor knows they are scrubbing. Add a reduced-motion path that shows paper and product as two states.",
+  "Ground it in the shop counter and the owner's world: real handwriting (a real person's hand scanned or traced, with crossings-out and rubber stamps), real prices and items from the actual client, worn paper, so it does not read as the common paper-grain skin seen in agent-built PRs.",
+  "Keep the paper-to-software story out of the copy, or keep it to one honest line per project. paper-hero's 'tidy up' pitch is the line to avoid echoing.",
+  "Before building, open Magic Receipt, BlueReceipt, Absolute Collagen and the paper-hero demo in a browser and watch the real motion, and run the same searches on FWA and CSS Design Awards, to close the gaps this check could not."
+ ]
+}

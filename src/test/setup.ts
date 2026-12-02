@@ -15,8 +15,6 @@ vi.mock("next/link", () => ({
     React.createElement("a", { href: String(href), "data-prefetch": prefetch === false ? "false" : undefined, ...props }, children),
 }));
 
-vi.mock("@gsap/react", () => ({ useGSAP: vi.fn() }));
-
 class ResizeObserverStub {
   observe() {}
   unobserve() {}

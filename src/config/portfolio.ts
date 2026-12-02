@@ -1,23 +1,16 @@
-import type { ProjectSummary } from "./project-types";
+import type { ArchiveEntry, ProjectSummary } from "./project-types";
 
 // Absolute base for Open Graph, sitemap, and JSON-LD; set NEXT_PUBLIC_SITE_URL on the host.
 export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://portfolio-3d-pi-wine.vercel.app").replace(/\/$/, "");
 
-export const sectionIds = [
-  "intro",
-  "about",
-  "skills",
-  "projects",
-  "experience",
-  "contact",
-] as const;
-
-export type SectionId = (typeof sectionIds)[number];
-
-export const navigation = sectionIds.map((id) => ({
-  id,
-  label: id === "intro" ? "Home" : id[0].toUpperCase() + id.slice(1),
-}));
+export const owner = {
+  name: "Muhamad Fariz Warman",
+  title: "Front-end engineer",
+  subtitle: "web & motion",
+  city: "Jakarta",
+  country: "Indonesia",
+  statement: "I build the software that replaces the paperwork.",
+} as const;
 
 export const skills = [
   "TypeScript",
@@ -34,80 +27,99 @@ export const skills = [
   "GSAP",
 ];
 
-export const projects = [
+export const projects: readonly ProjectSummary[] = [
   {
-    slug: "3d-soda-can", landmarkId: "project-soda", caseStudy: false,
-    name: "3D Soda Can",
-    type: "Immersive product experience",
+    slug: "takar",
+    name: "Takar",
+    formerly: "Meja",
+    type: "Local-first restaurant system",
+    line: "Takar is a local-first point-of-sale app for one cafe or restaurant, used by its cashier, kitchen crew and managers.",
+    facts: [
+      "Till, station tickets and stock ledger in one",
+      "Writes to the device first, syncs later",
+      "29 operation kinds, one validating Postgres function",
+    ],
     description:
-      "An interactive product story that combines a motion-led interface with a responsive 3D can.",
-    stack: ["Next.js", "TypeScript", "Three.js", "GSAP", "Prismic"],
-    href: "https://3d-soda-can-gilt.vercel.app/",
-    image: "/assets/images/soda-can.png",
-    accent: "cyan",
-  },
-  {
-    slug: "pokedex", landmarkId: "project-pokedex", caseStudy: false,
-    name: "Pokédex",
-    type: "Pokémon discovery experience",
-    description:
-      "A responsive Pokédex for searching, filtering, sorting, and comparing Pokémon, with detailed stats and evolution data.",
-    stack: ["Next.js", "TypeScript", "Tailwind CSS", "Apollo Client", "GraphQL"],
-    href: "https://pensieve-test-two.vercel.app/",
-    repository: "https://github.com/frzwarman/pensieve-test",
-    image: "/assets/images/pokedex.png",
-    accent: "amber",
-  },
-  {
-    slug: "arus", landmarkId: "project-arus", caseStudy: false,
-    name: "Arus",
-    type: "Private household finance",
-    description:
-      "An invite-only finance workspace for tracking cash, bank, and e-wallet accounts, budgets, and reports, where Postgres row-level security is the entire backend.",
-    stack: ["React", "TypeScript", "TanStack Router", "TanStack Query", "Supabase", "Recharts", "Cloudflare Workers"],
-    href: "https://arus-finance.farizz-a.workers.dev/",
-    repository: "https://github.com/frzwarman/arus-finance",
-    image: "/assets/images/arus-finance.png",
-    accent: "magenta",
-  },
-  {
-    slug: "meja", landmarkId: "project-meja", group: "products", priority: 1, featured: true, caseStudy: true,
-    concept: "Offline-first · transactional outbox and ordered synchronization",
-    name: "Meja",
-    type: "Offline-first restaurant POS",
-    description:
-      "A local-first point-of-sale PWA for a single Indonesian restaurant, running shift, order, kitchen, payment, and receipt from one device and syncing to Postgres through a transactional outbox when the connection returns.",
+      "One cafe or restaurant on one tablet: the cashier till, kitchen and bar tickets, and a recipe-level stock ledger. It is built to write work to the device first and sync later, so a dead connection is a delay, not a stopped queue.",
+    paper: { kind: "chit", name: "Kitchen order ticket", note: "Its paper is the kitchen order ticket, a fair pairing because Takar renders its own kitchen tickets, marks a reprint SALINAN (copy) and flags new lines [BARU] (new), built so that nothing is cooked twice." },
     stack: ["React", "TypeScript", "TanStack Router", "Dexie", "Supabase", "Workbox", "Cloudflare Workers"],
     href: "https://possum.farizz-a.workers.dev/",
     repository: "https://github.com/frzwarman/possum",
     image: "/assets/images/possum.png",
-    accent: "amber",
+    caseStudy: true,
   },
   {
-    slug: "siteos", landmarkId: "project-siteos", caseStudy: false,
+    slug: "arus",
+    name: "Arus",
+    type: "Private household finance",
+    line: "Arus is a phone-first web app where Indonesian households record cash, bank and e-wallet money together and see where it goes.",
+    facts: [
+      "Whole rupiah, dates in Jakarta time",
+      "Owner, editor and viewer roles enforced in Postgres",
+      "Balances derived from every transaction, never stored",
+    ],
+    description:
+      "An invite-only finance workspace for tracking cash, bank, and e-wallet accounts, budgets, and reports, where Postgres row-level security is the entire backend.",
+    paper: { kind: "ledger", name: "Family cash book", note: "Its paper is the cash book, which fits because Arus follows the same arithmetic of an opening balance plus money in and minus money out, though it holds one balance per account and has no running balance column." },
+    stack: ["React", "TypeScript", "TanStack Router", "TanStack Query", "Supabase", "Recharts", "Cloudflare Workers"],
+    href: "https://arus-finance.farizz-a.workers.dev/",
+    repository: "https://github.com/frzwarman/arus-finance",
+    image: "/assets/images/arus-finance.png",
+    caseStudy: true,
+  },
+  {
+    slug: "siteos",
     name: "SiteOS",
     type: "Headless CMS and visual site builder",
+    line: "SiteOS is a headless CMS and visual site builder that lets small-business owners compose and publish their own websites.",
+    facts: [
+      "24 section types with 67 layout variants",
+      "Preview renders the same Astro components as public pages",
+      "Each publish writes a numbered, immutable version",
+    ],
     description:
       "A website operating system for small businesses: owners compose pages from structured sections in a live Astro preview and publish immutable versions to a fast static site, editing intent instead of CSS.",
+    paper: { kind: "banner", name: "Shop banner and price list", note: "A printed banner and price list are a fair pairing: the Menu section lays out ruled categories, dotted leaders and right-aligned prices, and the Hero and Announcement bar sections do a banner's job." },
     stack: ["React", "Astro", "TypeScript", "Zod", "Supabase", "Cloudflare", "Turborepo"],
     href: "https://siteos-studio.farizz-a.workers.dev/",
     repository: "https://github.com/frzwarman/busyness-cms",
     image: "/assets/images/busyness-cms.png",
-    accent: "cyan",
+    caseStudy: true,
   },
   {
-    slug: "pixy", landmarkId: "project-pixy", caseStudy: false,
+    slug: "pixy",
     name: "Pixy",
     type: "In-browser photo editor",
+    line: "Pixy is an in-browser GPU photo editor for people who want to edit personal photos without an account or upload.",
+    facts: [
+      "Photos are edited on the device, never uploaded",
+      "39 built-in looks, no third-party LUT files",
+      "Original file stored once; edits saved as settings",
+    ],
     description:
       "A free, private, offline-capable photo editor with a GPU pipeline on PixiJS and WebGL2: non-destructive edits, film looks, and tiled full-resolution export, with photos never leaving the device.",
+    paper: { kind: "envelope", name: "Photo-lab order envelope", note: "A photo lab's order envelope fits because Pixy is built to keep the original like a negative, saves the edit as processing instructions, and renders the print on export." },
     stack: ["React", "TypeScript", "PixiJS", "WebGL2", "GLSL", "Dexie", "PWA"],
     href: "https://pixys.farizz-a.workers.dev/",
     repository: "https://github.com/frzwarman/pixy",
     image: "/assets/images/pixy.png",
-    accent: "magenta",
+    caseStudy: true,
   },
-] as const satisfies readonly ProjectSummary[];
+];
+
+export const archive: readonly ArchiveEntry[] = [
+  {
+    name: "3D Soda Can",
+    note: "A follow-along of Prismic's public Fizzi course, re-skinned. Not original design.",
+    href: "https://3d-soda-can-gilt.vercel.app/",
+  },
+  {
+    name: "Pokédex",
+    note: "A take-home exercise: search, filter and compare with GraphQL.",
+    href: "https://pensieve-test-two.vercel.app/",
+    repository: "https://github.com/frzwarman/pensieve-test",
+  },
+];
 
 export const experience = [
   {
@@ -128,6 +140,11 @@ export const experience = [
     period: "Oct 2024",
     place: "Jakarta",
   },
+] as const;
+
+export const education = [
+  { school: "Purwadhika", program: "Full-Stack Web Development" },
+  { school: "University of Al Azhar Indonesia", program: "International Relations" },
 ] as const;
 
 export const contacts = [

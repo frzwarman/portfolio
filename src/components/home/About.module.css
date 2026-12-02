@@ -1,0 +1,77 @@
+.about {
+  grid-column: 1 / 8;
+}
+.lead {
+  max-width: var(--measure-cap);
+  margin-block: var(--s-4) var(--s-6);
+  font: 500 var(--t-h3)/var(--lh-ui) var(--f-sans);
+  letter-spacing: var(--tr-h3);
+}
+
+/* The register: ruled rows with sentence-case Geist heads, never letterspaced caps. */
+.reg {
+  width: 100%;
+  border-collapse: collapse;
+}
+.reg + .reg {
+  margin-top: var(--s-6);
+}
+.reg caption,
+.caption {
+  padding-bottom: var(--s-3);
+  font: 600 var(--t-label)/1 var(--f-sans);
+  letter-spacing: var(--tr-label);
+  text-align: left;
+  color: var(--ink);
+}
+.reg th {
+  padding: var(--s-2) var(--s-3) var(--s-2) 0;
+  border-block: var(--hair) solid var(--ink);
+  font: 600 var(--t-label)/1 var(--f-sans);
+  letter-spacing: var(--tr-label);
+  text-align: left;
+  color: var(--ink-soft);
+}
+.reg td {
+  padding: var(--s-3) var(--s-3) var(--s-3) 0;
+  border-bottom: var(--hair) solid var(--rule);
+  font-size: var(--t-body-sm);
+  vertical-align: baseline;
+}
+.reg b {
+  font-weight: 600;
+}
+.reg .period {
+  font: 400 var(--t-mono)/var(--lh-ui) var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+/* Tools: one ruled row of names under the same kind of head as the tables. */
+.caption {
+  margin-top: var(--s-6);
+  padding-bottom: var(--s-2);
+  border-bottom: var(--hair) solid var(--ink);
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+  padding-block: var(--s-3);
+  border-bottom: var(--hair) solid var(--rule);
+  font-size: var(--t-body-sm);
+  line-height: var(--lh-ui);
+}
+
+@media (width < 40rem) {
+  .about {
+    grid-column: 1;
+  }
+  .where {
+    display: none;
+  }
+  .reg .period {
+    white-space: normal;
+  }
+}

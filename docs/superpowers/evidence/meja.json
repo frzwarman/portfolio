@@ -1,0 +1,766 @@
+{
+ "key": "meja",
+ "extract": {
+  "project": "Meja (the repository now calls the product \"Takar\"; \"Meja\"/\"Possum\" is the earlier name of the same codebase)",
+  "one_line": "A local-first Progressive Web App for one cafe or restaurant that combines the cashier till, kitchen and bar station tickets, and a recipe-level stock ledger; every action is written to the device's IndexedDB first and replayed to a single validating Postgres function later (README.md:3-6, README.md:146-150).",
+  "problem": "The cashier must keep serving when the internet drops, and the server must still be the authority on money and stock afterwards. README.md:146-150 states it directly: every action is written to the device's own database first and queued for the server second, \"so a dead connection is a sync delay, not a stopped queue of customers\"; when the queue drains Postgres re-validates every operation. docs/PROJECT.md:9-12 adds the business reason for the Takar phase: it replaces a POS \"whose stock is never right and whose deleted sales hide fraud\", so every sale, batch, delivery, count and waste entry becomes a movement in one append-only stock ledger, and voids, discounts and refunds need a manager PIN and land in an audit log.",
+  "who_it_is_for": "A single cafe or restaurant outlet with one cashier tablet (README.md:3-4, README.md:236). Users by role: cashier on the one POS tablet; kitchen crew and barista on station tablets; owner, manager, stock admin and head chef on a laptop back office; a read-mostly accountant (README.md:30-36, src/domain/types.ts:4). It was built for a named pilot, \"Ziggy Lounge\" (docs/PROJECT.md:14-15, README.md:59), and the whole UI is in Bahasa Indonesia (README.md:5, index.html lang=\"id\").",
+  "owner_role_evidence": "git shortlog -sn HEAD shows one author for all 57 commits (the same name as the portfolio owner). First commit 2026-09-21 12:10 +0700 (\"first commit\"), last commit 2026-12-02 00:05 +0700 (\"feat: telegram stock\"). Activity is in two bursts: 13 commits on 2026-09-21, then 44 commits between 2026-11-03 and 2026-12-02 (19 of them on 2026-11-17). The same author committed the React client, the SQL migrations, the tests, the Android wrapper (twa/) and the React Native stock app (mobile/). 18 of the 57 commit messages carry a \"Co-Authored-By: Claude ...\" trailer (14 naming one model, 4 another), and the repo contains agent planning documents (docs/superpowers/plans, docs/superpowers/specs, mobile/CLAUDE.md, mobile/AGENTS.md). History shows no second human contributor. The visual system is credited to a Figma file \"TAKAR POS\" (README.md:126); the repository does not say who designed that file.",
+  "status": "Working implementation with a demo mode that runs entirely on the device (\"Jelajahi demo lokal\", src/features/auth/Login.tsx:64,72). Deployment: docs/PROJECT.md:143 says the frontend is served from Cloudflare Workers static assets at https://possum.farizz-a.workers.dev (wrangler.jsonc names the worker \"possum\"); README.md:232 lists \"Cloudflare Pages deployment as actually served\" as not verified, and docs/DEPLOYMENT.md:6-8 still says no deployment was performed (stale). Hosted database: docs/PROJECT.md:140-142 records that on 23 Nov 2026 the hosted Supabase project had migrations up to 202611200001 and two more were still to be pushed; the state after that is not recorded. Tests visible in the tree (not run by me): 40 tracked unit test files with 445 it()/test() call sites (tests/unit), 36 tracked Playwright spec files with 140 test() call sites (tests/e2e), and 143 database test() calls across scripts/test-db.mjs (77) and 15 files in scripts/db-checks (66) that replay every migration in PGlite. CI (.github/workflows/ci.yml) runs build, unit, db, a check that generated database types are committed, pnpm audit, Playwright, and a typecheck of the phone app. Documented results: README.md:223 (227 unit / 61 db / 53 e2e on 2026-11-20) and docs/PROJECT.md:129-136 (272 / 76 / 61, \"all five checks green on 23 Nov 2026\"). The working tree has uncommitted changes (8 modified files including src/styles.css and src/features/settings/Settings.tsx, 3 untracked files); I read the working tree.",
+  "architecture": [
+   {
+    "label": "1. React shell and routes",
+    "detail": "One Vite 7 + React 19 SPA with TanStack Router. /pos is imported eagerly; 17 other screens are React.lazy imports behind Suspense; 20 routes plus a separate /admin entry chosen from the URL before the router mounts. Screens read live from IndexedDB through dexie-react-hooks (useLiveQuery), not from the network.",
+    "source": "src/main.tsx:8-9,25-41,52-56; src/app/context.tsx:29"
+   },
+   {
+    "label": "2. Application commands",
+    "detail": "Every write goes through Commands.run(kind, payload, mutate): it checks role and device (selling only on the primary till), creates an operation with a UUID, a per-device sequence number and a server-corrected timestamp, then runs the domain mutation. Client checks deliberately mirror the server's so a doomed operation is refused before it is queued.",
+    "source": "src/lib/commands.ts:13,47-62; src/lib/commands.ts:17-18"
+   },
+   {
+    "label": "3. One Dexie transaction: record + outbox",
+    "detail": "The domain record (order, shift, movement, count) and its outbox operation are written inside one read-write transaction over all tables, so both commit or neither does. The database is named per mode, restaurant, person and device; it has 16 tables and 5 schema versions.",
+    "source": "src/lib/commands.ts:55-61; src/lib/db.ts:3-7"
+   },
+   {
+    "label": "4. Ordered push (synchronize)",
+    "detail": "Under a Web Lock keyed by restaurant and device, pending operations are sorted by seq and sent one RPC at a time. A transport failure keeps the operation pending with exponential back-off and jitter; a final refusal marks it rejected and nothing after it is sent. Up to 20 rounds per sync.",
+    "source": "src/lib/sync.ts:25,51-52,136-163"
+   },
+   {
+    "label": "5. Postgres apply_operation",
+    "detail": "A SECURITY DEFINER PL/pgSQL function is the write path for all 29 operation kinds. It checks the authenticated actor, membership role, enrolled device and primary-till ownership, takes a row lock on the restaurant, deduplicates by operation id, recomputes order totals, and records the operation with its result in sync_operations. Tables have row level security and clients hold SELECT only.",
+    "source": "supabase/migrations/202611250001_qa_fixes.sql:5-36,240; supabase/migrations/202609210001_core.sql:58,101-106"
+   },
+   {
+    "label": "6. Pull and merge",
+    "detail": "After pushing, the device calls the pull RPC from its cursor minus a 10-second overlap and upserts by id; records that still have a pending local operation are not overwritten. The same answer carries the server time (clock offset) and the device's pairing state, which can stop selling on a device that was unpaired. Station tablets poll every 5 s, the till every 10 s, laptops every 30 s.",
+    "source": "src/lib/sync.ts:59,80-109,64-78; src/app/context.tsx:48; supabase/migrations/202611250007_qa_pull.sql:30"
+   },
+   {
+    "label": "7. Offline shell and hosting",
+    "detail": "vite-plugin-pwa / Workbox precaches js, css, html, svg and woff2 with navigateFallback to index.html, registerType 'prompt', and a CacheFirst cache for demo photos. The build is static files served by Cloudflare Workers assets with SPA fallback and security headers.",
+    "source": "vite.config.ts:6-9; wrangler.jsonc; public/_headers"
+   }
+  ],
+  "hard_problem": {
+   "title": "A retry must not become a second order",
+   "problem": "An operation can commit in Postgres while its acknowledgement never reaches the tablet (connection drops, tab is refreshed, token expires mid-call). The tablet cannot tell that case from one where nothing arrived, so it must send again; if the server treated the resend as new, a payment, stock deduction or cash movement would be booked twice. The same queue also has to keep its order when the device clock is wrong, and must not silently skip a refused operation that later ones depend on.",
+   "solution": "Identity belongs to the operation, not to the network attempt. The id is created once on the device, committed atomically with the local record, and reused on every resend. The server stores each accepted operation with a canonical copy of its content and its result; a resend with identical content gets the original result back and writes nothing, and the same id with different content is refused. Ordering uses a per-device sequence counter rather than timestamps, and one refusal halts the queue until a manager releases it.",
+   "steps": [
+    "Commands.run creates the operation with uid() (crypto.randomUUID, with a getRandomValues fallback for non-HTTPS origins) before any write: src/lib/commands.ts:53, src/lib/db.ts:10.",
+    "Inside one Dexie read-write transaction it bumps meta 'opClock' to assign seq and a timestamp (device clock plus the learned server offset, never earlier than the previous operation), runs the domain mutation, and adds the operation to the outbox: src/lib/commands.ts:55-61.",
+    "Derived rows reuse the operation id so they are idempotent too: a preparation's stock movements are '<op id>-<stock id>' on the device and in SQL, and a new order's receipt id is 'MJ-<OP ID>': src/lib/commands.ts:158,163; supabase/migrations/202609210002_operations.sql:99.",
+    "synchronize() takes a Web Lock ('meja-sync-<restaurant>-<device>', ifAvailable) so two tabs cannot drain the same queue, sorts pending operations by seq, and sends each through the apply_operation RPC: src/lib/sync.ts:25,139-151.",
+    "apply_operation locks the restaurant row (serialising writes per restaurant), builds a canonical JSON of kind, payload, actor, device, occurredAt and restaurant, and looks the id up in sync_operations; if found with identical content it returns the stored result, otherwise it raises 'Operation ID reused with different payload': supabase/migrations/202611250001_qa_fixes.sql:22-25. At the end of a successful run it inserts the row with its result: supabase/migrations/202609210002_operations.sql:141.",
+    "On success the device marks the outbox row 'synced' with the server's receivedAt in one transaction; on a transport error it stays 'pending' with nextAttempt = now + min(300 s, 1 s x 2^min(attempts,8)) x (0.75 to 1.25); a final refusal (SQLSTATE P0001, class 22, class 23, 42501 or HTTP 413) becomes 'rejected': src/lib/sync.ts:51,151-153.",
+    "While any rejected operation exists nothing later is sent (src/lib/sync.ts:146-147); a manager releases it from Lainnya -> Sinkron & backup after a recovery file is saved, which also drops dependent later operations and rewinds the pull cursor so the server's copy returns: src/lib/sync.ts:110-132.",
+    "Tests name the scenario: 'interrupted acknowledgment ... resends the same id, and never duplicates local state' (tests/unit/sync.test.ts:32-33), 'Same ID with changed payload is rejected' (scripts/test-db.mjs:207-211) and 'Commit then lost acknowledgment is safe to retry' (scripts/test-db.mjs:290-298)."
+   ],
+   "sources": [
+    "src/lib/commands.ts:47-62",
+    "src/lib/db.ts:7-10",
+    "src/lib/sync.ts:14-25",
+    "src/lib/sync.ts:45-52",
+    "src/lib/sync.ts:136-163",
+    "src/lib/sync.ts:110-132",
+    "supabase/migrations/202611250001_qa_fixes.sql:22-25",
+    "supabase/migrations/202609210002_operations.sql:12-14,141",
+    "tests/unit/sync.test.ts:14-40",
+    "scripts/test-db.mjs:200-211,290-298"
+   ]
+  },
+  "decisions": [
+   {
+    "decision": "Write locally first (Dexie/IndexedDB) and queue a transactional outbox",
+    "why": "The cashier must keep serving when the internet drops; a dead connection should be a sync delay, not a stopped queue of customers (README.md:146-148).",
+    "tradeoff": "Browser storage can be lost: clearing site data destroys unsynced work and persistent storage can be requested but not guaranteed (README.md:243-244; src/lib/sync.ts:81-89). Sync, clock skew and per-identity databases become the app's responsibility.",
+    "source": "README.md:144-150; src/lib/commands.ts:55-61; src/lib/db.ts:7"
+   },
+   {
+    "decision": "One validating Postgres function for domain writes; clients hold SELECT only",
+    "why": "The server stays the authority on money and stock even when the command was made offline; a hidden button is never the only guard (README.md:85, README.md:148-150).",
+    "tradeoff": "Every business rule exists twice, in TypeScript and in PL/pgSQL, and the client must mirror server checks or a refusal halts the queue (src/lib/commands.ts:17-18). The function has been re-created in 10 migrations and patched in place once more (supabase/migrations/202611270001_partial_refund.sql:7-10).",
+    "source": "supabase/migrations/202611250001_qa_fixes.sql:1-36; supabase/migrations/202609210001_core.sql:101-106"
+   },
+   {
+    "decision": "Halt the queue on the first rejected operation instead of skipping it",
+    "why": "Later operations may depend on the refused one (a payment on an order the server never accepted); the code comment is 'Never skip a rejected dependency or reorder later operations'.",
+    "tradeoff": "One refused operation stops everything behind it until an owner or manager discards it with a PIN after a recovery export; the server's time-freshness rules had to be relaxed specifically 'to stop the outbox halting' (docs/superpowers/specs/2026-11-06-takar-design-decisions.md:91-96).",
+    "source": "src/lib/sync.ts:146-147; src/lib/sync.ts:110-132"
+   },
+   {
+    "decision": "Order the queue by a per-device sequence number and stamp with server-corrected time, not the device clock",
+    "why": "A tablet's clock can be wrong or stepped; seq is counted inside the same transaction as the write, so no clock change can reorder the queue, and timestamps use the offset learned from the server's 'now'.",
+    "tradeoff": "Extra state to maintain (opClock, clockOffset) and special cases: operations stamped more than the server's 2 minutes ahead are re-stamped before sending, and a banner asks the cashier to fix the clock when the offset passes 60 s.",
+    "source": "src/lib/commands.ts:56-60; src/lib/sync.ts:14-25,148-149"
+   },
+   {
+    "decision": "Service worker updates are prompted, never automatic, on the working screens",
+    "why": "An automatic reload could hit while a cashier is halfway through taking payment (docs/DEPLOYMENT.md:174-181). The prompt says drafts and the queue are kept.",
+    "tradeoff": "A till can keep running an old build until someone taps 'Perbarui sekarang'; the login and admin screens do update themselves because nothing is in progress there (src/features/auth/Login.tsx:41, src/features/admin/Admin.tsx:21).",
+    "source": "vite.config.ts:7; src/app/Shell.tsx:62-78"
+   }
+  ],
+  "failure_states": [
+   {
+    "trigger": "Network drops or the server is unreachable while selling",
+    "response": "The action is already saved locally; the operation stays 'pending' and is retried with capped exponential back-off and jitter. The shell shows 'Offline' / 'Tersimpan di perangkat' / 'Belum sinkron', and a failed pull is recorded as 'Server tidak terjangkau' rather than thrown at the operator. Actions that need the server (opening a shift, refunds, catalog and settings changes, PIN approval) refuse with 'Tindakan ini perlu koneksi server'.",
+    "source": "src/lib/sync.ts:152-157; src/app/Shell.tsx:62-78; src/lib/commands.ts:63,111"
+   },
+   {
+    "trigger": "The server commits an operation but the acknowledgement is lost (or the page is refreshed mid-sync)",
+    "response": "The operation is still 'pending' in IndexedDB and is sent again with the same id; apply_operation returns the stored result without writing again, and the device then marks it 'synced'.",
+    "source": "supabase/migrations/202611250001_qa_fixes.sql:24-25; src/lib/sync.ts:151; tests/unit/sync.test.ts:32-33"
+   },
+   {
+    "trigger": "The server refuses an operation for good (business rule, permission, bad data)",
+    "response": "The operation becomes 'rejected', nothing after it is sent, and the cashier sees 'Server menolak operasi: ... Buka Lainnya -> Sinkron & backup.' A manager discards it there after a recovery file is saved; dependent operations go with it and the affected orders and shifts come back from the server.",
+    "source": "src/lib/sync.ts:45-51,146-147,110-132; src/app/context.tsx:42"
+   },
+   {
+    "trigger": "The sign-in session expires or is gone while operations are queued",
+    "response": "An expired JWT is refreshed once and the call retried. If the session cannot be confirmed as this person's, the operation is treated as a network wait, never as a rejection, and goes out when the same person signs in again ('Sesi masuk berakhir. Masuk lagi dengan PIN atau kata sandi agar antrean terkirim.').",
+    "source": "src/lib/sync.ts:29-44,53-55"
+   },
+   {
+    "trigger": "The till is unpaired, replaced by another device, or the person's account is switched off",
+    "response": "The next pull reports it; the app overlays the new identity (meta 'stale'), selling stops at once with an explanation such as 'Kasir utama dipindahkan ke perangkat lain, jadi penjualan di sini dihentikan. Yang belum terkirim tetap tersimpan.', and the queue is kept.",
+    "source": "src/lib/sync.ts:64-78,107; src/app/context.tsx:13-19"
+   },
+   {
+    "trigger": "Print is requested but paper may not come out",
+    "response": "The app records a print attempt as 'requested', not printed, and says 'Cetak diminta, belum berarti kertas tercetak. Jika dialog dibatalkan, transaksi tetap tersimpan.'; the operator confirms with 'Saya sudah melihat hasil cetak'. A kitchen reprint is headed SALINAN and new lines are flagged [BARU] so nothing is cooked twice.",
+    "source": "src/features/orders/Receipt.tsx:24,27,62; src/domain/types.ts:145"
+   }
+  ],
+  "performance": [
+   {
+    "strategy": "Order entry never waits for the network",
+    "detail": "Screens subscribe to IndexedDB with useLiveQuery and commands write locally; sync runs in the background on a timer (5 s station, 10 s till, 30 s laptop), on the 'online' event, and when the tab becomes visible. No latency figure is recorded in the repository.",
+    "source": "src/app/context.tsx:29,42-48; src/lib/commands.ts:55-61"
+   },
+   {
+    "strategy": "Route-level code splitting with an enforced bundle budget",
+    "detail": "Only the till screen is in the entry chunk; 17 screens are lazy imports with intent preloading, and supabase-js is split into its own chunk. scripts/measure.mjs gates initial gzip JavaScript: target 250 KiB, exit code 1 above 300 KiB. The current measured size is not written down in the repository.",
+    "source": "src/main.tsx:25-41,53; vite.config.ts:15; scripts/measure.mjs:1-4"
+   },
+   {
+    "strategy": "Precached shell and long-lived asset caching",
+    "detail": "Workbox precaches js/css/html/svg/woff2 and falls back to index.html offline; demo photos are cached CacheFirst (120 entries, 30 days); fingerprinted /assets are served immutable for a year and sw.js is no-cache. The self-hosted variable font means no font request leaves the origin.",
+    "source": "vite.config.ts:8; public/_headers; package.json (@fontsource-variable/plus-jakarta-sans)"
+   },
+   {
+    "strategy": "Bounded in-memory state on a long-lived till",
+    "detail": "The app keeps only the newest 500 orders in memory and maintains stock balances incrementally as movements are written instead of re-reading all movements per write; the recovery export contains only unsent work and is serialised in chunks because one giant string of a till's history throws RangeError.",
+    "source": "src/app/context.tsx:25-30; src/lib/tally.ts:21,44; src/lib/db.ts:15-18,41-47"
+   }
+  ],
+  "limitations": [
+   "One outlet per restaurant row and one POS device may sell; other paired devices can only send station, stock and back-office work (README.md:236; src/lib/commands.ts:13,51).",
+   "Offline selling is bounded to an already-opened shift of at most 12 hours; opening a shift and a new person's first sign-in need a connection. Void, cash payment and close are still accepted after the 12 hours (README.md:237-239; src/lib/commands.ts:107-111).",
+   "Payments are never verified with a bank or QRIS provider: card and QRIS are confirmed by the cashier against the EDC slip or merchant app (src/lib/commands.ts:172-187; receipt row 'Verifikasi: manual oleh kasir', src/features/orders/Receipt.tsx:55).",
+   "Browser storage is not a backup: clearing site data destroys unsynced work (README.md:243-244). Synced operations are never pruned from the device (src/lib/db.ts:16-17).",
+   "Physical printing is not verified: the default is the browser print dialog; the ESC/POS path hands bytes to the third-party RawBT Android app and its link format is marked 'confirm on the tablet' (src/lib/printer.ts:9-12,27-28; README.md:228).",
+   "Not verified by the repository: real Android tablets and battery life, the hosted Supabase project under load, the Cloudflare deployment as served, and the two-week pilot metrics (docs/PROJECT.md:151-156; README.md:226-232).",
+   "The repository contains no record of the pilot's outcome, of any real restaurant using it in production, or of user numbers. Any such statement would be unsupported.",
+   "No performance measurement of the current build is written down. The only size figures (931.1 KiB raw / 287.5 KiB gzip precache, 13 files) are in a stale section of docs/DEPLOYMENT.md:171 that still describes the earlier Meja build.",
+   "Stock from recipes is an estimate until a physical count; a refund never restores stock (README.md:197-199,242).",
+   "Documentation lags the code in places: README.md:241 says full refunds only while migration 202611270001_partial_refund.sql adds partial refunds; README.md:121,228 says no ESC-POS while src/lib/printer.ts implements one; docs/PROJECT.md:96 says ten migrations while there are 30; docs/DEPLOYMENT.md still uses the Meja name, theme colour and test counts.",
+   "18 of 57 commits carry AI co-author trailers, so a case study should describe the owner's role as the history supports it (sole human author, AI-assisted) and not claim unaided authorship.",
+   "Tests were counted statically, not run; uncommitted changes are present in the working tree."
+  ],
+  "paper_link": {
+   "fit": "The pairing holds up, and literally: the product's own output is a kitchen/bar ticket and a till receipt (struk), both rendered in src/features/orders/Receipt.tsx and as plain text / ESC-POS bytes in src/lib/printer.ts, with paper width (58 or 80 mm) as a setting. The hard problem also maps cleanly onto paper: a chit that must not be cooked twice (SALINAN, [BARU]) is the physical twin of an operation that must not be applied twice. Two cautions. First, the UI and receipt say 'Takar', not 'Meja' ('Powered by Takar'); only the receipt id prefix 'MJ-' still carries the Meja name. Second, the current on-screen receipt is a white card with a 1 px border and 12 px radius: an earlier saw-tooth torn-edge style still exists in the stylesheet (src/styles.css:162) but is switched off by a later rule (src/styles.css:378), so a torn paper edge would be the portfolio's interpretation, not a copy of the product.",
+   "authentic_details": [
+    {
+     "detail": "Receipt field order as rendered: optional store logo; store name; address; 'Telp. <phone>'; a status band when relevant ('Compliment', 'Salinan struk', 'Dana dikembalikan', 'Pesanan dibatalkan', 'Belum dibayar'); pager box; meta rows 'Pesanan #001', 'Tipe', 'Kasir', 'Dibayar' (or 'Dicatat' / 'Dibuat'); item lines; sums; payment rows; footer; 'Powered by Takar'; receipt id.",
+     "source": "src/features/orders/Receipt.tsx:28-60"
+    },
+    {
+     "detail": "Pager box copy: 'Pager Anda' with 'Berbunyi saat pesanan Anda siap' and a large number, or 'Meja Anda' with 'Pesanan diantar ke meja Anda' when the label starts with 'meja'.",
+     "source": "src/features/orders/Receipt.tsx:32"
+    },
+    {
+     "detail": "Item line format: '2× <name>' with options beneath as '<option> +Rp5.000' (comma separated) and 'Catatan: <note>', price right-aligned.",
+     "source": "src/features/orders/Receipt.tsx:40-42"
+    },
+    {
+     "detail": "Sums in order: 'Subtotal', 'Diskon · <reason>' shown as '−Rp…', 'Layanan n%', 'Pajak n%', 'Total' (largest figure), then the payment row ('Tunai', 'Kartu, EDC BCA', 'QRIS, EDC …', 'Compliment, tanpa pembayaran'), 'Kembalian', 'Kode approval', 'Verifikasi — manual oleh kasir'. Service is applied before tax, each rounded half-up.",
+     "source": "src/features/orders/Receipt.tsx:13,43-58; src/domain/calculate.ts:4-11"
+    },
+    {
+     "detail": "Order types as printed: 'Makan di sini', 'Bungkus', 'Compliment · staff meal', 'Compliment · keluarga pemilik'.",
+     "source": "src/features/orders/Receipt.tsx:11"
+    },
+    {
+     "detail": "Default footer: 'Terima kasih. Tanyakan ke kasir dengan struk ini bila ada yang keliru dengan pesanan Anda.' The demo store is 'Ziggy Lounge (demo)', 'Jl. Sekolah No. 1, Jakarta', footer 'Terima kasih. Sampai makan lagi!', 80 mm paper with 72 mm printable width.",
+     "source": "src/features/orders/Receipt.tsx:60; src/domain/sample.ts:2"
+    },
+    {
+     "detail": "Currency and numbering: Intl.NumberFormat('id-ID', IDR, no decimals) with the space removed, so 'Rp50.000'; money is integer rupiah capped at 1.000.000.000; the order number is zero-padded to three digits ('001') and restarts each business day (cut-off 04:00, Asia/Jakarta); the receipt id is 'MJ-' plus an upper-case UUID, set in monospace.",
+     "source": "src/domain/calculate.ts:2-3,79,88,109-111; src/lib/commands.ts:157-158; src/styles.css:159"
+    },
+    {
+     "detail": "Kitchen/bar ticket: heading 'DAPUR', 'BAR' or 'PEMBATALAN', with '— SALINAN' on a copy; the pager label (or the last 8 characters of the receipt id); '<type> · <time>'; lines '2× <name>' with ' [BARU]' on lines not printed before; options; note; 'Alasan: <reason>' on a void; closing line 'Periksa tambahan terhadap tiket sebelumnya. Jangan menyiapkan salinan dua kali.'",
+     "source": "src/features/orders/Receipt.tsx:22-27; src/lib/printer.ts:31"
+    },
+    {
+     "detail": "Plain-text / thermal version: first line store name (centred, double height), 'STRUK PEMBAYARAN' or 'SALINAN STRUK', 'No. 001', receipt id, date, 'Kasir: <name>', lines '2× Nasi goreng  Rp50.000', 'Subtotal:', 'Diskon:', 'Layanan:', 'Pajak:', 'TOTAL:' (bold), 'Pembayaran: CASH' / 'QRIS EDC BCA' / 'TANPA PEMBAYARAN' / 'BELUM DIBAYAR', 'Diterima:' and 'Kembalian:'. 32 columns on 58 mm paper, 48 on 80 mm, ASCII only (× becomes x), feed 4 lines then cut.",
+     "source": "src/lib/printer.ts:5,14-26"
+    },
+    {
+     "detail": "On-screen station ticket (the digital chit): eyebrow 'Stasiun', title 'Dapur' or 'Bar', '<n> tiket menunggu · target <m> menit', ticket age '<n> mnt · terlambat' when over target (default 15 min kitchen, 8 min bar), button 'Siap' with a 4-second 'Urungkan' undo, and waste reasons 'Rusak', 'Jatuh', 'Salah pesanan', 'Kedaluwarsa', 'Makan staf'.",
+     "source": "src/features/station/Station.tsx:11-13,37,45-47,57,67-71"
+    },
+    {
+     "detail": "The honesty line shown after printing: 'Cetak diminta, belum berarti kertas tercetak. Jika dialog dibatalkan, transaksi tetap tersimpan.' and the confirm button 'Saya sudah melihat hasil cetak'.",
+     "source": "src/features/orders/Receipt.tsx:62"
+    },
+    {
+     "detail": "Receipt typography and rules in the stylesheet: 12 px body, dashed 1 px rules in #c8d0c2, text #1f2a22 (base block), total figure enlarged, pure black when printed (@media print), paper width from the CSS variable --paper-width in mm.",
+     "source": "src/styles.css:135-160,379; src/features/orders/Receipt.tsx:27"
+    },
+    {
+     "detail": "Units behind the ticket: quantities are stored as thousandths of a base unit (g, ml, pcs), packs convert to it ('1 karton = 12.000 ml'), and ingredients are deducted exactly once when the ticket is sent (order.prepare), or at payment in the pilot.",
+     "source": "README.md:188-199; src/lib/commands.ts:162-165"
+    }
+   ]
+  },
+  "design_tokens": {
+   "colors": [
+    {
+     "name": "ink (brand, primary text and buttons)",
+     "value": "#1B1D21",
+     "source": "src/styles.css:2 (--ink, --text)"
+    },
+    {
+     "name": "lime (the one primary POS action, active nav)",
+     "value": "#D3F26A",
+     "source": "src/styles.css:2 (--lime); README.md:127-130"
+    },
+    {
+     "name": "lime-subtle",
+     "value": "#F2FBD3",
+     "source": "src/styles.css:2"
+    },
+    {
+     "name": "canvas (grey page background)",
+     "value": "#EEF0F2",
+     "source": "src/styles.css:2 (--canvas)"
+    },
+    {
+     "name": "surface (cards)",
+     "value": "#FFFFFF",
+     "source": "src/styles.css:2 (--surface)"
+    },
+    {
+     "name": "bg-subtle / bg-muted",
+     "value": "#F6F7F8 / #EBEDEF",
+     "source": "src/styles.css:2"
+    },
+    {
+     "name": "text-secondary / text-disabled",
+     "value": "#63676F / #9A9EA5",
+     "source": "src/styles.css:2"
+    },
+    {
+     "name": "border / border-strong",
+     "value": "#EBEDEF / #C9CCD1",
+     "source": "src/styles.css:2"
+    },
+    {
+     "name": "good (fg / bg)",
+     "value": "#1E7A52 / #E3F6EA",
+     "source": "src/styles.css:2"
+    },
+    {
+     "name": "warning (fg / bg)",
+     "value": "#7A5208 / #FEF6E1",
+     "source": "src/styles.css:2"
+    },
+    {
+     "name": "critical, also late ticket (fg / bg)",
+     "value": "#C23B2A / #FBE9E6",
+     "source": "src/styles.css:2"
+    },
+    {
+     "name": "info (fg / bg)",
+     "value": "#2A62C9 / #E7EFFE",
+     "source": "src/styles.css:2"
+    },
+    {
+     "name": "kitchen station (fg / bg)",
+     "value": "#5B47C9 / #EEEAFE",
+     "source": "src/styles.css:2 (--kitchen-fg, --kitchen-bg)"
+    },
+    {
+     "name": "bar station (fg / bg)",
+     "value": "#137373 / #E3F2F1",
+     "source": "src/styles.css:2 (--bar-fg, --bar-bg)"
+    },
+    {
+     "name": "stock level bar fill",
+     "value": "#F2B233",
+     "source": "src/styles.css:2 (--level-fill)"
+    },
+    {
+     "name": "pastel stat cards: lavender, sky, mint, teal",
+     "value": "#CBC1F9, #B5CDFA, #A6E3C1, #2A9D9A",
+     "source": "src/styles.css:2"
+    },
+    {
+     "name": "station dark mode (background / panel / border)",
+     "value": "#15181a / #1e2224 / #2d3335",
+     "source": "src/styles.css:195"
+    },
+    {
+     "name": "receipt text and dashed rule",
+     "value": "#1f2a22 / #c8d0c2",
+     "source": "src/styles.css:135,139"
+    },
+    {
+     "name": "PWA theme colour / splash background",
+     "value": "#1b1d21 / #f6f5f0",
+     "source": "vite.config.ts:7; index.html"
+    },
+    {
+     "name": "original Meja palette (documented, no longer in the stylesheet): background, ink, green, muted, warning",
+     "value": "#f6f5f0, #222c27, #205c45, #647168, #925e16",
+     "source": "docs/IMPLEMENTATION.md:10"
+    }
+   ],
+   "fonts": [
+    "Plus Jakarta Sans Variable, self-hosted via @fontsource-variable/plus-jakarta-sans; base 14 px, tabular numerals (src/styles.css:2; src/main.tsx:11)",
+    "Fallback stack: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif (src/styles.css:2)",
+    "ui-monospace for the receipt id and plain-text documents (src/styles.css:159)",
+    "Icons: Lucide (lucide-react), not a font (README.md:134)"
+   ],
+   "ui_language": "Bahasa Indonesia throughout (index.html lang=\"id\"; README.md:5). Examples: Kasir, Pesanan, Stasiun, Sif, Stok, Hitung stok, Lainnya, Bayar, Tunai, Kembalian, Siap, Tersinkron. Documentation is in English.",
+   "visual_character": "A calm, flat operational interface: near-black ink and one acid-lime accent on a grey canvas, white cards with 1 px borders and no shadows, radii 6/10/14/20, pill chips, pastel stat cards, an 88 px icon rail on the till and a 248 px sidebar on the laptop (README.md:126-134)."
+  },
+  "flows_to_record": [
+   {
+    "title": "From an empty cart to a struk",
+    "steps": [
+     "On the sign-in screen choose 'Coba sebagai' Kasir and tap 'Jelajahi demo lokal'",
+     "Open the shift ('Modal kas awal', 'Buka sif sekarang')",
+     "On Kasir search a menu item, pick options in the sheet, add a second item",
+     "Tap 'Ke stasiun', then pay: 'Bagaimana tamu membayar?' -> Tunai, enter 'Uang diterima', watch 'Kembalian'",
+     "The dialog 'Pembayaran tercatat' shows the receipt preview with pager number, items, Total and 'Powered by Takar'"
+    ],
+    "route": "/ -> /sif/buka -> /pos",
+    "needs_login": false,
+    "why_it_shows_well": "It is the product's whole loop in one take and ends on the actual receipt, which is the paper the portfolio pairs it with. Labels: src/features/pos/Pos.tsx:471,610-635; src/features/orders/Receipt.tsx:27."
+   },
+   {
+    "title": "The kitchen chit: sent, late, ready, undone",
+    "steps": [
+     "In the same demo session (demo data is separate per role, so stay in one role) send an order with 'Ke stasiun'",
+     "Open Stasiun: the ticket appears under 'Dapur' or 'Bar' with its age in minutes",
+     "Toggle 'Gelap' for the dark station mode",
+     "Tap 'Siap', then 'Urungkan' within 4 seconds, then 'Siap' again",
+     "Tap the printer icon to open 'Tiket dapur' with DAPUR and [BARU] markers"
+    ],
+    "route": "/pos -> /station",
+    "needs_login": false,
+    "why_it_shows_well": "Shows the digital order chit with big type, the late state and a forgiving undo, then the printable ticket. Station tickets are on in the demo (src/domain/sample.ts:2, stationTablets:true); src/features/station/Station.tsx:11,45-71."
+   },
+   {
+    "title": "A manager PIN on a void",
+    "steps": [
+     "In the demo, open a sent order and void one made line with a reason",
+     "The approval dialog asks for a manager and a 6-digit PIN (the demo shows its own PIN as a hint)",
+     "After approval the line is struck from the bill and the total recomputes",
+     "Open Log audit to see the entry"
+    ],
+    "route": "/pos or /orders -> /audit",
+    "needs_login": false,
+    "why_it_shows_well": "Shows the control layer (who approved what) in a few taps with a tactile PIN pad. Mechanism: src/lib/commands.ts:83-88,192-209; demo approvers at src/lib/commands.ts:9-10. I did not run it, so the exact tap path should be checked before recording."
+   },
+   {
+    "title": "Selling with the network off, then draining the queue",
+    "steps": [
+     "Signed in to a real restaurant on the paired till with an open shift, switch the device offline",
+     "Take and pay a cash order: it completes at once and the sync badge reads 'Offline' / 'Tersimpan di perangkat'",
+     "Switch the network back on: the pending count drops and the badge returns to 'Tersinkron'"
+    ],
+    "route": "/pos (badge in the shell)",
+    "needs_login": true,
+    "why_it_shows_well": "It is the central claim of the case study made visible. It cannot be shown in demo mode: synchronize() returns immediately for a demo identity (src/lib/sync.ts:137), so there is no queue to drain; a real Supabase account and paired device are required. Labels: src/app/Shell.tsx:62-78."
+   }
+  ],
+  "numbers": [
+   {
+    "claim": "Commits in the repository, single author",
+    "value": "57",
+    "source": "git shortlog -sn HEAD"
+   },
+   {
+    "claim": "First and last commit dates",
+    "value": "2026-09-21 to 2026-12-02",
+    "source": "git log --date=iso"
+   },
+   {
+    "claim": "SQL migrations",
+    "value": "30 files (plus 2 held back in supabase/pending)",
+    "source": "supabase/migrations; supabase/pending"
+   },
+   {
+    "claim": "Times apply_operation is defined across migrations",
+    "value": "10 (and patched in place once more)",
+    "source": "grep 'function public.apply_operation' supabase/migrations/*.sql; supabase/migrations/202611270001_partial_refund.sql"
+   },
+   {
+    "claim": "Operation kinds the outbox can carry",
+    "value": "29",
+    "source": "src/domain/types.ts:140-143"
+   },
+   {
+    "claim": "Roles",
+    "value": "8 (owner, manager, admin, chef, cashier, barista, kitchen, accountant)",
+    "source": "src/domain/types.ts:4"
+   },
+   {
+    "claim": "Device modes",
+    "value": "3 (pos, station, office)",
+    "source": "src/domain/types.ts:7"
+   },
+   {
+    "claim": "Client routes",
+    "value": "20 router routes plus a separate /admin entry",
+    "source": "src/main.tsx:52,56"
+   },
+   {
+    "claim": "Lazy-loaded screens / feature folders",
+    "value": "17 lazy imports / 19 folders in src/features",
+    "source": "src/main.tsx:25-41; src/features"
+   },
+   {
+    "claim": "IndexedDB tables and schema versions",
+    "value": "16 tables, 5 versions",
+    "source": "src/lib/db.ts:4-5"
+   },
+   {
+    "claim": "Unit test files and cases (static count, tracked files)",
+    "value": "40 files, 445 it()/test() call sites",
+    "source": "tests/unit/*.test.ts(x)"
+   },
+   {
+    "claim": "End-to-end spec files and cases (static count, tracked files)",
+    "value": "36 files, 140 test() call sites",
+    "source": "tests/e2e/*.spec.ts"
+   },
+   {
+    "claim": "Database checks (static count)",
+    "value": "143 test() calls: 77 in scripts/test-db.mjs, 66 across 15 files in scripts/db-checks",
+    "source": "scripts/test-db.mjs; scripts/db-checks/*.mjs"
+   },
+   {
+    "claim": "Test results as documented by the author",
+    "value": "227 unit / 61 db / 53 e2e on 2026-11-20; 272 / 76 / 61 green on 23 Nov 2026",
+    "source": "README.md:223; docs/PROJECT.md:129-136"
+   },
+   {
+    "claim": "Sync polling intervals",
+    "value": "5 s station, 10 s till, 30 s laptop",
+    "source": "src/app/context.tsx:48"
+   },
+   {
+    "claim": "Retry back-off",
+    "value": "1 s x 2^min(attempts, 8), capped at 300 s, multiplied by a random 0.75 to 1.25",
+    "source": "src/lib/sync.ts:153"
+   },
+   {
+    "claim": "Pull overlap / max sync rounds",
+    "value": "10 s / 20 rounds",
+    "source": "src/lib/sync.ts:59,142"
+   },
+   {
+    "claim": "Offline shift authorization",
+    "value": "12 hours",
+    "source": "src/lib/commands.ts:111; supabase/migrations/202611250001_qa_fixes.sql:39"
+   },
+   {
+    "claim": "Server acceptance window for an operation's timestamp",
+    "value": "no more than 2 minutes ahead, no more than 7 days old",
+    "source": "supabase/migrations/202611250001_qa_fixes.sql:36"
+   },
+   {
+    "claim": "Initial JavaScript budget gate (gzip)",
+    "value": "target 250 KiB, build fails above 300 KiB",
+    "source": "scripts/measure.mjs:1-4"
+   },
+   {
+    "claim": "Receipt paper widths and thermal columns",
+    "value": "58 or 80 mm; 32 or 48 characters per line",
+    "source": "src/domain/types.ts (Settings.receiptWidth); src/lib/printer.ts:19"
+   },
+   {
+    "claim": "Limits enforced on both sides",
+    "value": "money up to Rp1.000.000.000; 200 lines per order; 500 menu items and 1.000 ingredients per catalog",
+    "source": "src/domain/calculate.ts:2; src/lib/commands.ts:23,115"
+   },
+   {
+    "claim": "Station 'Siap' undo window",
+    "value": "4 seconds",
+    "source": "src/features/station/Station.tsx:11"
+   },
+   {
+    "claim": "Idle lock and PIN pause",
+    "value": "locks after 2 idle minutes by default; 3 wrong PINs pause that person for 5 minutes",
+    "source": "src/app/Shell.tsx:22-27; README.md:86-89"
+   },
+   {
+    "claim": "Commits with an AI co-author trailer",
+    "value": "18 of 57",
+    "source": "git log --format=%B | grep -i co-authored"
+   }
+  ],
+  "claims": [
+   {
+    "id": "c1",
+    "claim": "Every action is written to the device's own database first and queued for the server second.",
+    "source": "README.md:146-148; src/lib/commands.ts:55-61",
+    "kind": "fact"
+   },
+   {
+    "id": "c2",
+    "claim": "The domain record and its outbox operation commit in one IndexedDB (Dexie) transaction, so neither can exist without the other.",
+    "source": "src/lib/commands.ts:55-61",
+    "kind": "fact"
+   },
+   {
+    "id": "c3",
+    "claim": "Each operation gets a UUID once, on the device, and every retry reuses it.",
+    "source": "src/lib/commands.ts:53; src/lib/sync.ts:144-151",
+    "kind": "fact"
+   },
+   {
+    "id": "c4",
+    "claim": "The server returns the original result for a repeated operation id with identical content and refuses the same id with different content.",
+    "source": "supabase/migrations/202611250001_qa_fixes.sql:23-25",
+    "kind": "fact"
+   },
+   {
+    "id": "c5",
+    "claim": "A request that committed but lost its acknowledgement is safe to retry; this case has dedicated tests on both the client and the database.",
+    "source": "tests/unit/sync.test.ts:32-33; scripts/test-db.mjs:290-298",
+    "kind": "fact"
+   },
+   {
+    "id": "c6",
+    "claim": "The queue is sent in the order operations were made, using a per-device sequence number that a wrong clock cannot reorder.",
+    "source": "src/lib/sync.ts:23-25; src/lib/commands.ts:56-60",
+    "kind": "fact"
+   },
+   {
+    "id": "c7",
+    "claim": "A rejected operation halts everything queued after it; nothing is skipped.",
+    "source": "src/lib/sync.ts:146-147",
+    "kind": "fact"
+   },
+   {
+    "id": "c8",
+    "claim": "Transport failures back off exponentially with jitter, capped at five minutes.",
+    "source": "src/lib/sync.ts:153",
+    "kind": "fact"
+   },
+   {
+    "id": "c9",
+    "claim": "Web Locks stop two tabs of the same till from draining the queue at once.",
+    "source": "src/lib/sync.ts:138-140",
+    "kind": "fact"
+   },
+   {
+    "id": "c10",
+    "claim": "Postgres re-checks actor, role, device and primary-till ownership and recomputes order totals before accepting an operation; client tables are read-only under row level security.",
+    "source": "supabase/migrations/202611250001_qa_fixes.sql:16,21,27-35,240; supabase/migrations/202609210001_core.sql:101-106",
+    "kind": "fact"
+   },
+   {
+    "id": "c11",
+    "claim": "Money is integer rupiah, validated as a safe non-negative integer up to one billion.",
+    "source": "src/domain/calculate.ts:2-3",
+    "kind": "fact"
+   },
+   {
+    "id": "c12",
+    "claim": "Offline work is bounded to an already-open shift of at most 12 hours; opening a shift needs a connection.",
+    "source": "src/lib/commands.ts:107-111; README.md:237-239",
+    "kind": "fact"
+   },
+   {
+    "id": "c13",
+    "claim": "The service worker never reloads the till by itself; the cashier is prompted and chooses when to update.",
+    "source": "vite.config.ts:7; src/app/Shell.tsx:62-78; docs/DEPLOYMENT.md:174-181",
+    "kind": "fact"
+   },
+   {
+    "id": "c14",
+    "claim": "The till screen is in the initial bundle and every other screen is lazy-loaded, with a build gate at 300 KiB of gzip JavaScript.",
+    "source": "src/main.tsx:9,25-41; scripts/measure.mjs:1-4",
+    "kind": "fact"
+   },
+   {
+    "id": "c15",
+    "claim": "A print is recorded as requested, not as printed, and the app says so to the operator.",
+    "source": "src/features/orders/Receipt.tsx:24,62",
+    "kind": "fact"
+   },
+   {
+    "id": "c16",
+    "claim": "A dead connection becomes a sync delay rather than a stopped queue of customers.",
+    "source": "README.md:146-148",
+    "kind": "interpretation"
+   }
+  ],
+  "existing_case_study_problems": [
+   "Product name. The case study calls it Meja; the repository, the PWA manifest, the page title and the printed receipt all say Takar (README.md:1-4; vite.config.ts:7; index.html; src/features/orders/Receipt.tsx:60 'Powered by Takar'). 'Meja' survives only in internal names (MejaDB, the 'meja-identity' storage key, the 'MJ-' receipt id prefix) and in the stale docs/DEPLOYMENT.md. A juror opening the demo will see Takar. Either name the case study Takar, or say plainly that Meja is the earlier name of the codebase (README.md:4 'built ... on the Possum (meja.) codebase').",
+   "Scope is out of date. The case study describes a cashier-only offline POS. The repository is now a POS plus kitchen/bar station tickets, a recipe-level stock ledger, counts, purchasing, a back office, accounting books, Telegram approvals and a phone stock app (README.md:3-10,28-50). The study is not false, but it describes the September version.",
+   "'Other devices are read-only' is wrong for the current code. Paired station tablets and laptops send their own operations (ready, waste, batches, counts, catalog); only selling is restricted to the primary till, and only an unpaired device is read-only (src/lib/commands.ts:13,51-52; README.md:52-55).",
+   "'Transferring the till requires an explicit online handover' is outdated. The handover_device function with a reconciliation note is from the first migrations (supabase/migrations/202609210003_access.sql:11-22). In the current definition an owner moves the till by pairing another device as POS, and the server writes the handover row itself (supabase/migrations/202611250009_qa_security.sql:8-31).",
+   "'One Supabase write RPC' and 'apply_operation is the only write path' are overstated. apply_operation is the only path for the 29 domain operation kinds and clients hold SELECT only, but other SECURITY DEFINER functions also write (approve, set_approval_pin, enroll_device, manage_staff, set_logo, ledger_save, ledger_remove, link_barcode, the telegram functions), and there is a Supabase Edge Function (supabase/functions/telegram/index.ts). Safer wording: 'one validated RPC for every sale, stock and cash operation'.",
+   "'Web Locks prevents concurrent synchronization on the same identity and device': the lock key is restaurant id plus device id, not the person's identity (src/lib/sync.ts:139).",
+   "Status 'Working implementation · local demo available' is stale. docs/PROJECT.md:143 names a hosted deployment on Cloudflare Workers, which matches the demo URL the portfolio gives. Note the repository itself lists the deployment as served and the hosted database as not verified (README.md:226-232).",
+   "'Operational documentation includes a paper fallback' is not supported. No such text exists in README or docs; docs/DEPLOYMENT.md:170 links to an OPERATIONS.md that is not in the repository and never appears in git history. What the repository does say is 'Export from Lainnya regularly' and it provides a recovery export (README.md:243-244; src/lib/db.ts:13-28). Remove or replace this sentence.",
+   "'No offline QRIS/card verification' needs rewording. In the current code a card or QRIS payment on a named EDC machine can be recorded offline; only the no-EDC path requires a connection (src/lib/commands.ts:186-187), and the server no longer applies a freshness window (supabase/migrations/202611250001_qa_fixes.sql:336). Verification is always the cashier's manual confirmation; the app never talks to a payment provider. README.md:240 still carries the old statement.",
+   "'Synchronization handles ordered batches' is loose. Operations are sent one RPC per operation, sequentially, the whole pending queue per round and up to 20 rounds per sync (src/lib/sync.ts:142-153). 'Ordered, one at a time' is accurate.",
+   "The cited source for server idempotency, supabase/migrations/202609210002_operations.sql, is only the first of 10 definitions. The live definition is supabase/migrations/202611250001_qa_fixes.sql (lines 23-25 for the idempotency check), later patched in place by 202611270001_partial_refund.sql. Cite the current file.",
+   "Hard-problem step 5, 'Persist the receipt and mark the local entry synced', uses 'receipt' for the server's acknowledgement (receivedAt, src/lib/sync.ts:151). In a concept built around the paper struk this will read as the till receipt. Say 'acknowledgement'.",
+   "Role is listed as 'Frontend architecture' and 'Application implementation'. Git history shows one author for everything including the Postgres layer, so the database design is unclaimed; it also shows AI co-author trailers on 18 of 57 commits. The role line should match what the owner can defend in both directions.",
+   "Limitations mention receipt printing as unverified, which is correct, but omit that an ESC/POS path through the RawBT app now exists and is itself unconfirmed on hardware (src/lib/printer.ts:9-28).",
+   "Claims I checked and found accurate as written: atomic record plus outbox (src/lib/commands.ts:55-61); stable operation id; stop at first rejection (src/lib/sync.ts:146-147); back-off with jitter (src/lib/sync.ts:153); 12-hour bounded shift with online shift opening (src/lib/commands.ts:107-111), with the nuance that void, cash payment and close still work after 12 hours; integer rupiah (src/domain/calculate.ts:2-3); server recomputes totals and checks role, shift and device (qa_fixes.sql:27-35,240); prompted PWA updates (vite.config.ts:7); /pos eager and other routes lazy (src/main.tsx:9,25-41); storage loss can lose unsynced work (README.md:243-244)."
+  ],
+  "unknowns": [
+   "Whether https://possum.farizz-a.workers.dev currently serves this build and offers the demo button; I had no web access and the repository's own docs disagree about deployment (docs/PROJECT.md:143 vs docs/DEPLOYMENT.md:6-8 vs README.md:232).",
+   "Whether the hosted Supabase project has the migrations dated after 2026-11-20 applied (docs/PROJECT.md:140-142 records the state on 23 Nov only).",
+   "The outcome of the Ziggy Lounge pilot, whether any restaurant used the product with real customers, and any usage or business metric. Nothing in the repository records these.",
+   "Whether the tests pass today. I counted them statically and did not run them; the working tree has uncommitted changes in 8 files and 3 untracked files.",
+   "The current bundle and precache size. The only figures in the repository are in a stale section of docs/DEPLOYMENT.md.",
+   "Whether receipts and tickets have been printed on real hardware; the RawBT link format is marked unconfirmed in src/lib/printer.ts:27.",
+   "Who designed the Figma file 'TAKAR POS' that the visual system follows; the repository only references it.",
+   "How the work was split between the author and AI assistance beyond the 18 co-author trailers.",
+   "Whether the client name 'Ziggy Lounge' may be shown publicly; it appears in README.md, docs and the demo data ('Ziggy Lounge (demo)').",
+   "Whether the portfolio owner wants the product presented as Meja or as Takar.",
+   "I did not open .env, .env.admin or .env.example, so configured endpoints and optional feature flags (Telegram bot, APK links) are unknown. The phone app in mobile/ and the Android wrapper in twa/ were only listed, not reviewed.",
+   "Exact tap paths for the void and audit flows were inferred from source, not exercised."
+  ]
+ },
+ "refute": {
+  "project": "Takar (earlier Meja/Possum), repo /Users/FarizsMBP/Documents/possum, evidence /Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/evidence/meja.json",
+  "verdicts": [
+   {
+    "id": "c1",
+    "status": "confirmed",
+    "correction": "No change. README.md:146-148 says exactly this, and src/lib/commands.ts:55-61 writes the domain record and the outbox row locally before any network call. Only the first sentence is a code fact. The README's 'so a dead connection is a sync delay...' is the author's own wording.",
+    "source_checked": "README.md:146-149; src/lib/commands.ts:55-61"
+   },
+   {
+    "id": "c2",
+    "status": "confirmed",
+    "correction": "No change. Commands.run opens one this.db.transaction('rw', this.db.tables, ...), runs the domain mutation inside it, then db.outbox.add(op). The two commit together or not at all.",
+    "source_checked": "src/lib/commands.ts:55-61"
+   },
+   {
+    "id": "c3",
+    "status": "confirmed",
+    "correction": "True: uid() is called once at commands.ts:53, and synchronize() re-reads the same outbox row and re-sends op.id. One narrow caveat for any stronger wording: sync.ts:149 can rewrite op.occurredAt on a resend (only when it is more than 110 s ahead of the server clock). The id stays the same but the content the server compares changes. Do not write 'the resend is always byte-identical'.",
+    "source_checked": "src/lib/commands.ts:53; src/lib/sync.ts:144-151; src/lib/sync.ts:148-149"
+   },
+   {
+    "id": "c4",
+    "status": "confirmed",
+    "correction": "No change. apply_operation builds canonical = {kind, payload, actor, device, occurredAt, restaurant}, looks the id up in sync_operations, and if found: raises 'Operation ID reused with different payload' when the restaurant or canonical content differs, else returns previous.result. Tests: scripts/test-db.mjs:207-211.",
+    "source_checked": "supabase/migrations/202611250001_qa_fixes.sql:23-25"
+   },
+   {
+    "id": "c5",
+    "status": "confirmed",
+    "correction": "Both tests exist. The unit test (tests/unit/sync.test.ts:32-36) simulates the server committing and the connection dying. The DB test 'Commit then lost acknowledgment is safe to retry' (scripts/test-db.mjs:290-298) sends the same payment twice and asserts one payments row. Wording should be 'a dedicated test on each side', not 'proved against a real network failure'.",
+    "source_checked": "tests/unit/sync.test.ts:32-40; scripts/test-db.mjs:290-298"
+   },
+   {
+    "id": "c6",
+    "status": "overstated",
+    "correction": "Say: 'The queue is sent in the order operations were made, by a per-device sequence number (seq) assigned inside the same transaction, so a clock change cannot reorder it. Operations queued by an older client that have no seq fall back to timestamp order.' byOrder() has that legacy branch (sync.ts:23-25). Ordering is per device only.",
+    "source_checked": "src/lib/sync.ts:23-25,144; src/lib/commands.ts:56-60"
+   },
+   {
+    "id": "c7",
+    "status": "confirmed",
+    "correction": "No change. If any outbox row has state 'rejected', synchronize sets failed=true and breaks, so nothing later is sent (sync.ts:146-147). A pending op still inside its back-off window also stops later ops (line 145). The halt lasts until the rejected op is discarded (discardRejected, sync.ts:115-132).",
+    "source_checked": "src/lib/sync.ts:145-147"
+   },
+   {
+    "id": "c8",
+    "status": "overstated",
+    "correction": "Say: 'Transport failures back off exponentially with random jitter, roughly 2 s doubling up to about 4-5 minutes.' The code is min(300000, 1000*2**min(attempts,8)) * (0.75..1.25), where attempts is already incremented. The exponent stops at 8, so the base tops out at 256 s and the 300 s cap never binds. After jitter the wait is 192-320 s, so a retry can come slightly after five minutes. 'Capped at five minutes' is not accurate.",
+    "source_checked": "src/lib/sync.ts:152-153"
+   },
+   {
+    "id": "c9",
+    "status": "confirmed",
+    "correction": "No change. navigator.locks.request('meja-sync-<restaurantId>-<deviceId>', {ifAvailable:true}, ...) returns immediately when the lock is held, so a second tab does not drain the queue. Scope is per restaurant and device. The demo returns early with no sync (line 137).",
+    "source_checked": "src/lib/sync.ts:137-140"
+   },
+   {
+    "id": "c10",
+    "status": "confirmed",
+    "correction": "True. Line 16 checks the actor, line 21 the membership role, 28-33 the role allowed per kind, 34 the enrolled device, 35 primary-till ownership. Line 240 recomputes order_total(doc) and raises 'Client total mismatch' when it differs. Precise wording: 'recomputes order totals and refuses a client total that does not match', not 'overwrites'. This applies to order.save only. core.sql:101-106 revokes all from anon and authenticated, then grants SELECT only, with RLS on. I found no later GRANT INSERT/UPDATE/DELETE/ALL in the migrations.",
+    "source_checked": "supabase/migrations/202611250001_qa_fixes.sql:16,21,28-35,240; supabase/migrations/202609210001_core.sql:101-106; grep of all migrations"
+   },
+   {
+    "id": "c11",
+    "status": "confirmed",
+    "correction": "True on the client: money() throws unless Number.isSafeInteger, >= 0 and <= MAX_MONEY = 1_000_000_000 (calculate.ts:2-3). The server repeats the 1e9 bound on catalog prices and some other fields (qa_fixes.sql:118,129). Do not claim every server money field is bounded; I did not check them all.",
+    "source_checked": "src/domain/calculate.ts:2-3; supabase/migrations/202611250001_qa_fixes.sql:118,129"
+   },
+   {
+    "id": "c12",
+    "status": "overstated",
+    "correction": "Say: 'New work offline needs an already-open shift, authorized for 12 hours (expiresAt = opening time + 12 h). Void, cash payment and closing the shift still work after the 12 hours. Opening a shift is refused while the browser reports offline.' The 12-hour check blocks new work only; commands.ts:108-109 and README.md:237-239 say finishing work still goes through. The 'opening needs a connection' part comes from openShift calling this.online() (commands.ts:111, a navigator.onLine check), not from README.md:237-239.",
+    "source_checked": "src/lib/commands.ts:63,108-111; README.md:237-240; supabase/migrations/202611250001_qa_fixes.sql:39"
+   },
+   {
+    "id": "c13",
+    "status": "confirmed",
+    "correction": "No change. registerType is 'prompt' (vite.config.ts:7). Shell.tsx:78 shows 'Pembaruan tersedia' with 'Draf dan antrean tetap disimpan. Selesaikan pembayaran sebelum memperbarui.', a Nanti button, and updateServiceWorker(true) only on the button. No skipWaiting or clientsClaim anywhere. docs/DEPLOYMENT.md:174-181 states the rationale.",
+    "source_checked": "vite.config.ts:7; src/app/Shell.tsx:62,78; docs/DEPLOYMENT.md:174-181; grep skipWaiting/clientsClaim"
+   },
+   {
+    "id": "c14",
+    "status": "overstated",
+    "correction": "Say: 'The till (Pos), the login screen and the app shell are in the initial bundle; 17 other screens are React.lazy imports. pnpm measure targets 250 KiB and fails the build above 300 KiB of gzipped initial JavaScript.' main.tsx:6,8,9 import Shell, Login and Pos eagerly, so 'every other screen' is wrong. The 17 lazy imports include Admin, which is a separate entry and not a router route. The 250/300 KiB gate is correct (measure.mjs:1,5).",
+    "source_checked": "src/main.tsx:6-9,25-41,55; scripts/measure.mjs:1-5"
+   },
+   {
+    "id": "c15",
+    "status": "confirmed",
+    "correction": "No change. print() writes a prints row with status 'requested' (Receipt.tsx:24). The callout reads 'Cetak diminta, belum berarti kertas tercetak. Jika dialog dibatalkan, transaksi tetap tersimpan.' and an operator button sets status 'confirmed' (Receipt.tsx:61-62).",
+    "source_checked": "src/features/orders/Receipt.tsx:24,61-62"
+   },
+   {
+    "id": "c16",
+    "status": "overstated",
+    "correction": "The quote is accurate (README.md:146-148), but it is the author's design intent, not a measured outcome. It is only true for what the code supports offline: sales inside an open shift whose 12 h has not ended, paid in cash. Opening a shift (commands.ts:111), card/QRIS (README.md:240) and a fresh sign-in of a new person (README.md:237) need a connection. Write 'built so a dropped connection delays sync instead of stopping cash sales in an open shift', and do not present it as a result achieved.",
+    "source_checked": "README.md:146-148,237-240; src/lib/commands.ts:63,111"
+   }
+  ],
+  "other_problems": [
+   "numbers (test counts): the figures are only right under the exact method and only as at commit HEAD. 40 unit files and 445 it()/test() sites, 36 e2e files and 140 test() sites, 77 in scripts/test-db.mjs and 66 in scripts/db-checks (15 files) all reproduce, but the e2e and DB figures only with a line-anchored regex that excludes the test() helper definition. A plain \\btest\\( grep gives 143 / 80 / 68. The working tree also has uncommitted changes (3 modified e2e specs, new tests/e2e/paging.spec.ts, new tests/unit/paged.test.tsx), so 41 unit files and 37 e2e files exist on disk. Present them as 'test cases defined at the last commit', not 'passing'.",
+   "numbers (documented results are stale): README.md:223 (227 unit / 61 db / 53 e2e on 2026-11-20) and docs/PROJECT.md:129-136 (272 / 76 / 61 on 23 Nov) are quoted correctly. They are far below the current static count of 445 unit tests, so the docs are out of date. I did not run any tests (not allowed), so no 'all tests pass' claim is supported for the current code.",
+   "numbers (confirmed): 57 commits, a single author, first 2026-09-21 and last 2026-12-02, 18 commits with a co-author trailer, 30 migrations plus 2 in supabase/pending (discounts_strict.sql, voids_strict.sql), apply_operation defined in 10 migration files (patched in place by 202611270001_partial_refund.sql via pg_get_functiondef), 29 OpKind values, 8 roles, 3 device modes, 20 router paths, 16 Dexie tables and 5 versions, 19 folders in src/features, polling 5/10/30 s, pull overlap 10 s, 20 rounds, 12 h shift, 2 min ahead / 7 days old window, 4 s undo, 2 min idle lock, 58/80 mm with 32/48 columns, server limits 200 lines and 500/1000 catalog rows. All checked against source.",
+   "architecture item 1: the '17 other screens' lazy imports include Admin, which is not a router route, so there are 16 lazy routed screens plus Admin. Home and StationGate are routes too. Also main.tsx eagerly imports Login and Shell. Orders are held in useState (orderRows) in context.tsx, not purely through useLiveQuery. 'Screens read live from IndexedDB' is true in general but not for every screen.",
+   "architecture item 3: 'named per mode, restaurant, person and device' is ambiguous. db.ts:7 builds meja-<demo|live>-<restaurantId>-<userId>-<deviceId>. 'Mode' here is demo or live, not the device modes pos/station/office.",
+   "architecture item 6: 'records that still have a pending local operation are not overwritten' is only true for orders, shifts, counts, purchase orders, suppliers and sales orders, matched by payload.id, payload.order.id or payload.supplier.id (sync.ts:96-100). Cash movements and stock movements are bulkPut unconditionally (sync.ts:101). Catalog and settings are skipped while a catalog or settings op is queued (sync.ts:102-104). Also polling happens only while the document is visible (context.tsx:48).",
+   "hard_problem step 3: the 'MJ-<OP ID>' receipt id is derived from the op id only for a new order (commands.ts:158: old?.receiptId || `MJ-${op.id.toUpperCase()}`). SQL enforces the same pattern at qa_fixes.sql:161. Stock movement ids '<opid>-<stockId>' are confirmed at commands.ts:163 and operations.sql:99.",
+   "hard_problem solution (clock-rewrite caveat): 'a resend with identical content gets the original result' holds, but occurredAt is part of the compared content and sync.ts:149 rewrites it when the device clock runs more than 110 s ahead. The server accepts up to 120 s ahead (qa_fixes.sql:36), so a lost-ack resend in that narrow window could hit 'Operation ID reused with different payload'. Do not claim the clock-skew case and the duplicate case are both fully airtight.",
+   "hard_problem 'until a manager releases it': discardRejected exists (sync.ts:115-132), and its behaviour (drop the op and dependent later ops, delete the touched orders and shifts, rewind the pull cursor) matches the description. I did not verify the UI path 'Lainnya -> Sinkron & backup', the manager-only gate, or the 'recovery file saved first' step, so keep those details out of the case study or mark them unverified.",
+   "hard_problem step 6 retry formula 'min(300 s, 1 s x 2^min(attempts,8))' is quoted correctly from the code, but see c8: the cap never binds, and with jitter the maximum is about 320 s.",
+   "paper_link (confirmed): styles.css:162 defines the saw-tooth ::after and styles.css:378 switches it off (display:none, 1px border, 12px radius, white). 'Powered by Takar' and the 'MJ-' receipt id are at Receipt.tsx:60. Kitchen ticket strings (DAPUR/BAR/PEMBATALAN, SALINAN, [BARU], 'Periksa tambahan...') are at Receipt.tsx:27. Printer.ts has the 32/48 column layout, the ESC/POS feed-4-and-cut, and ASCII-only (x for the multiplication sign). The demo store 'Ziggy Lounge (demo)' and its footer are in sample.ts:2. Order number is zero-padded to 3 digits, cut-off 4 (calculate.ts:79,88). Service and tax rounding is half-up via floor(x+5000)/10000 (calculate.ts:8-9). All confirmed. Note the 'Meja' name still appears internally (localStorage key meja-identity, IndexedDB name meja-*, Web Lock meja-sync-*, MejaDB class), so the Takar/Meja note should say 'visible product name is Takar' and not 'only MJ- remains'.",
+   "Not verified: the evidence cites Receipt.tsx:62 for 'Saya sudah melihat hasil cetak'. The text is on line 61, in the same long line as the callout, so the cited line is off by one. Line citations into src/app/Shell.tsx and src/main.tsx are to very long single lines, so a reader cannot find them from the line number alone."
+  ]
+ }
+}

@@ -1,23 +1,24 @@
-export type ProjectGroup = "products" | "creative";
+export type PaperKind = "chit" | "ledger" | "banner" | "envelope";
 
 export type ProjectSummary = {
   slug: string;
-  landmarkId: string;
   name: string;
+  formerly?: string;
   type: string;
+  /** One sentence that says what the product is and who uses it. */
+  line: string;
+  facts: readonly [string, string, string];
   description: string;
-  concept?: string;
-  group?: ProjectGroup;
-  /** Editorial order is independent of the city's existing landmark indices. */
-  priority?: number;
-  featured?: boolean;
-  caseStudy: boolean;
+  /** The paper this product replaced. */
+  paper: { kind: PaperKind; name: string; note: string };
   stack: readonly string[];
   href: string;
   repository?: string;
   image: string;
-  accent: "cyan" | "amber" | "magenta";
+  caseStudy: boolean;
 };
+
+export type ArchiveEntry = { name: string; note: string; href?: string; repository?: string };
 
 export type ArchitectureStep = {
   label: string;

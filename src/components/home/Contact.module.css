@@ -1,0 +1,46 @@
+.contact {
+  grid-column: 9 / 13;
+}
+.rows {
+  margin-top: var(--s-5);
+}
+.rows a {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: var(--s-8);
+  padding-inline: var(--s-2);
+  border-bottom: var(--hair) solid var(--rule-strong);
+  border-radius: var(--r-paper);
+  font: 600 var(--t-h3)/1 var(--f-sans);
+  letter-spacing: var(--tr-h3);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color var(--dur-software) var(--ease-software-ui);
+}
+.rows li:first-child a {
+  border-top: var(--hair) solid var(--ink);
+}
+.rows a:hover {
+  background: var(--counter-deep);
+}
+.rows a:active {
+  background: var(--counter-deep);
+  color: var(--carbon-deep);
+}
+.verb {
+  margin-left: auto;
+  font: 400 var(--t-body-sm)/1 var(--f-sans);
+  letter-spacing: normal;
+  color: var(--ink-soft);
+}
+.rows svg {
+  width: var(--icon);
+  height: var(--icon);
+}
+
+@media (width < 40rem) {
+  .contact {
+    grid-column: 1;
+  }
+}
