@@ -1,0 +1,324 @@
+/*
+  The hero's stage (LaptopStage.tsx). The root fills the stage box that LaptopHero lays out.
+
+  Flow (the default; reduced motion, no script, small viewports): a column, the shut poster and the Touch Bar as a
+  static list under it. On a portrait screen the poster is the whole 9:16 frame and the bar sits in its empty lower
+  part, just under the laptop; the text below starts after the bar (see --laptop-flow-pull).
+  Pinned (wide and tall): poster, stills and canvas are stacked layers that fill the sticky box, and the bar floats
+  along its bottom edge. The engine (src/laptop/stage.ts) reports which layer shows through data-mode.
+*/
+
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* ---------- the picture ---------- */
+.poster {
+  display: block;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.poster img,
+.stills img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* the live canvas and the stills come in over the poster; the poster goes only once they are fully in, so the
+   ground never shows through between them (at p = 0 they are the same picture) */
+.stills,
+.stills picture,
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.stills,
+.canvas {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-laptop-fade) var(--ease-software-ui);
+}
+.stills picture {
+  opacity: 0;
+}
+.stage[data-mode="live"] .canvas,
+.stage[data-mode="stills"] .stills {
+  opacity: 1;
+}
+.stage:not([data-mode="poster"]) .poster {
+  opacity: 0;
+  transition: opacity 0s linear var(--dur-laptop-fade);
+}
+
+/* a pointer shortcut over the held window, placed by a matrix3d from its own box (the script reads this size) */
+.window,
+.hit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--laptop-screen-w);
+  height: var(--laptop-screen-h);
+  border-radius: var(--r-soft);
+  transform-origin: 0 0;
+}
+.window,
+.windowTag {
+  visibility: hidden;
+}
+/* the held window's ring, in the window's own plane, and its chip (a sibling, square to the screen) */
+.window .plate {
+  transition:
+    opacity var(--dur-software-l) var(--ease-software-ui),
+    transform var(--dur-software-l) var(--ease-software-ui);
+}
+.windowTag {
+  pointer-events: none;
+}
+.windowTag .chip {
+  transition:
+    opacity var(--dur-software-l) var(--ease-software-ui),
+    transform var(--dur-software-l) var(--ease-software-ui);
+}
+@media (hover: hover) and (pointer: fine) {
+  .window:hover .plate,
+  .window:hover + .windowTag .chip {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* the scatter (bang to its hold): a link over each window, its ring, and its name chip, which stays square to the
+   screen; the script shows the layer, places each piece and tweens the ring and chip in on hover or focus */
+.scatter {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hit {
+  pointer-events: auto;
+}
+.hit:focus-visible {
+  outline: none; /* the ring below is the focus mark, drawn in the window's plane */
+}
+.plate {
+  position: absolute;
+  inset: 0;
+  border: var(--stroke-3) solid var(--carbon);
+  border-radius: inherit;
+  box-shadow: var(--shadow-lift);
+  opacity: 0;
+  transform: scale(var(--laptop-plate-rest));
+}
+.tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  padding-bottom: var(--s-2);
+  translate: 0 -100%; /* above the window's corner; the script's transform places the corner */
+}
+/* the chip and, under it, its name at rest: one grid cell, the lit chip on top */
+.chip,
+.ghost {
+  grid-area: 1 / 1;
+  display: block;
+  padding: var(--s-1) var(--s-3);
+  border: var(--hair) solid var(--carbon);
+  border-radius: var(--r-soft);
+  background: var(--carbon);
+  color: var(--on-carbon);
+  font-size: var(--t-h3);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.chip {
+  position: relative;
+  z-index: 1;
+  opacity: 0;
+  transform: translateY(var(--laptop-chip-lift));
+}
+/* every window shows its name while the scatter is on, quietly, so it reads as something to point at; the hovered
+   or focused one lights up over it */
+.ghost {
+  border-color: var(--rule-strong);
+  background: var(--counter-deep);
+  color: var(--ink-soft);
+}
+/* a touch screen has no hover: every name shows lit for as long as the scatter does, so a tap knows where it goes */
+@media (pointer: coarse) {
+  .chip {
+    opacity: 1;
+    transform: none;
+  }
+  .ghost {
+    visibility: hidden;
+  }
+}
+
+/* ---------- the Touch Bar: a flat strip of flat keys, in the cabin's deep tone ---------- */
+.bar {
+  position: relative; /* holds the fill; offsets apply only once it floats */
+  left: 0;
+  right: 0;
+  width: min(100% - var(--gutter) * 2, var(--laptop-bar-w));
+  height: var(--laptop-bar);
+  margin: var(--laptop-bar-gap) auto 0;
+  padding: var(--stroke-3);
+  border: var(--hair) solid var(--rule-strong);
+  border-radius: var(--r-soft);
+  background: var(--cabin-deep);
+  container-type: inline-size;
+}
+.keys {
+  display: flex;
+  gap: var(--stroke-2);
+  height: 100%;
+}
+.keys li {
+  display: flex;
+  flex: 1 1 auto;
+}
+.key {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-1);
+  min-width: var(--hit);
+  min-height: var(--hit);
+  padding-inline: var(--s-1);
+  border-radius: var(--laptop-key-r);
+  background: var(--cabin);
+  font: 500 var(--t-label)/1 var(--f-sans);
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--dur-software) var(--ease-software-ui);
+}
+.no {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  .key:hover {
+    background: var(--carbon-wash);
+  }
+}
+/* pressed: the system's pressed fill and text, and the key sinks a hairline into the bar */
+.key:active {
+  background: var(--carbon-wash);
+  color: var(--carbon-deep);
+  translate: 0 var(--hair);
+}
+.sub {
+  display: none;
+}
+/* the docked step's key is lit: a filled key, heavier type */
+.key[aria-current] {
+  background: var(--carbon);
+  color: var(--on-carbon);
+  font-weight: 700;
+}
+.key[aria-current] .no {
+  color: inherit;
+}
+/* where the seven keys cannot all carry numbers and names, the project keys keep the numbers and the names stay in the
+   accessible name, so every label is body size; esc says where it goes under its own label */
+@container (width < 30rem) {
+  .name {
+    position: absolute;
+    width: var(--hair);
+    height: var(--hair);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .key {
+    padding-inline: 0;
+  }
+  .esc {
+    flex-direction: column;
+    gap: 0;
+  }
+  .sub {
+    display: block;
+    color: var(--ink-soft);
+  }
+  .key[aria-current] .sub {
+    color: inherit;
+  }
+}
+/* the narrowest phones: seven 44px keys only just fit across the screen, so the labels drop to the machine's small print */
+@container (width < 20.5rem) {
+  .key {
+    font-size: var(--o-print-s);
+  }
+}
+
+/* a narrow phone: the strip runs edge to edge, so seven keys keep their 44px */
+@media (width < 23rem) {
+  .bar {
+    width: 100%;
+    padding-inline: 0;
+    border-inline: 0;
+    border-radius: 0;
+  }
+}
+
+/* progress through the show, as a hairline of light along the bar's lower edge: decorative, scaleX only */
+.fill {
+  position: absolute;
+  bottom: 0;
+  left: var(--r-soft);
+  right: var(--r-soft);
+  height: var(--stroke-2);
+  background: var(--carbon);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+/* flow, portrait: the bar sits in the frame's empty part, just under the laptop (the subject ends near 52%) */
+@media (aspect-ratio < 8/7) {
+  .bar {
+    position: absolute;
+    top: calc(100% + var(--laptop-flow-pull) - var(--laptop-bar) - var(--laptop-bar-gap));
+    margin-top: 0;
+  }
+}
+
+/* ---------- pinned: wide and tall ----------
+   The same conditions as the pinned block in LaptopHero.module.css (a test keeps the two in step). */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 60rem) and (height >= 45rem),
+  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem),
+  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) {
+  .bar {
+    position: absolute;
+    top: auto;
+    bottom: var(--laptop-bar-gap);
+    margin-top: 0;
+  }
+}
+
+/* forced colours: the lit key, the progress line and the rings keep their meaning in the system's colours */
+@media (forced-colors: active) {
+  .key[aria-current] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .fill {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .plate {
+    forced-color-adjust: none;
+    border-color: Highlight;
+  }
+}

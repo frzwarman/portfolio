@@ -14,7 +14,10 @@ export type ProjectSummary = {
   stack: readonly string[];
   href: string;
   repository?: string;
+  /** A current frame of the product, as the home page's laptop shows it (1440 x 810). */
   image: string;
+  /** A short screen recording in public/media: `${src}.av1.mp4`, `${src}.h264.mp4` and `${src}.jpg` (1280 x 800). */
+  clip?: { src: string; label: string };
   caseStudy: boolean;
 };
 

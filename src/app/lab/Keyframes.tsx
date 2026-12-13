@@ -19,7 +19,7 @@ export function Keyframes() {
     <div className={s.timeline} style={{ "--p": p } as Vars}>
       <div className={s.scrub}>
         <label className={s.label} htmlFor={id}>
-          Progress <output htmlFor={id}>p {p.toFixed(2)}</output>
+          Progress <output htmlFor={id} aria-live="off">p {p.toFixed(2)}</output>
         </label>
         <input
           id={id}

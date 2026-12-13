@@ -81,7 +81,7 @@ export function Easing() {
       <div className={s.controls}>
         <div className={s.scrub}>
           <label className={s.label} htmlFor={id}>
-            Time <output htmlFor={id}>{Math.round(t * PLAY_MS)} ms</output>
+            Time <output htmlFor={id} aria-live="off">{Math.round(t * PLAY_MS)} ms</output>
           </label>
           <input
             id={id}

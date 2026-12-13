@@ -1,4 +1,4 @@
-/* The Lab: four studies, each a text column beside its working piece, on the counter. */
+/* The Lab: six studies, each a text column beside its working piece, on the counter. */
 .page {
   width: min(100% - var(--gutter) * 2, var(--page));
   margin-inline: auto;
@@ -164,6 +164,70 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* ---------- Fold: a Blender model on the same counter, scrubbed by one range ---------- */
+.fold {
+  display: grid;
+  gap: var(--s-3);
+  max-width: calc(var(--chit-w) * 1.9);
+  margin-inline: auto;
+}
+.foldStage {
+  position: relative;
+  aspect-ratio: 1;
+}
+.foldStage canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Laptop: the hero's model on the cabin ground, scrubbed by one range ---------- */
+.laptop {
+  display: grid;
+  gap: var(--s-3);
+}
+.laptopStage {
+  position: relative;
+  aspect-ratio: var(--laptop-aspect);
+  overflow: hidden;
+  background: var(--cabin);
+}
+.laptopStage canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Mapped onto the screen with a matrix3d from the scene; its own box is only the source rectangle. */
+.laptopScreen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--s-1);
+  width: var(--laptop-screen-w);
+  height: var(--laptop-screen-h);
+  padding: var(--s-4);
+  transform-origin: 0 0;
+  visibility: hidden;
+  pointer-events: none;
+  color: var(--cabin-ink);
+  font: 600 var(--t-h3)/var(--lh-head) var(--f-sans);
+}
+.laptopScreen span + span {
+  font: 500 var(--t-mono)/1 var(--f-mono);
+  color: var(--cabin-soft);
+}
+.laptopStatus {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Keyframes: one lane per track, keys as diamonds, the playhead in carbon ---------- */

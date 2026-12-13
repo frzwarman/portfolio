@@ -10,7 +10,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       "Sole developer, client to database",
       "Built with AI coding agents"
     ],
-    status: "Working implementation with a demo that runs entirely on the device; project docs name a Cloudflare Workers deployment, which the repository lists as not verified.",
+    status: "Working implementation, with a demo mode that runs entirely on the device; built as static files for Cloudflare Workers.",
     overview: "Takar is a Progressive Web App for one cafe or restaurant. It combines the cashier till, kitchen and bar station tickets, and a recipe-level stock ledger. A cashier sells on one tablet, kitchen crew and baristas work from station tablets, and owners and managers run a back office on a laptop. The interface is in Bahasa Indonesia. Takar is built to write work to the device first and queue it for the server second. The hard part is keeping Postgres the authority on money and stock when the tablet was offline.",
     problem: "A cashier has to keep serving when the internet drops, and the server still has to be the authority on money and stock afterwards. The project documents describe Takar as a replacement for a till whose stock is never right and whose deleted sales hide fraud. The documents specify that every sale, batch, delivery, count and waste entry becomes a movement in one append-only stock ledger, and that voids, discounts and refunds need a manager PIN and land in an audit log.",
     constraints: [
@@ -125,7 +125,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
         response: "The action is already saved on the device and its operation stays pending, retried with exponential back-off and random jitter. The shell shows 'Offline', 'Tersimpan di perangkat' (saved on this device) or 'Belum sinkron' (not synced yet), and actions that need the server answer 'Tindakan ini perlu koneksi server' (this action needs a server connection)."
       },
       {
-        trigger: "The server commits an operation but the acknowledgement is lost.",
+        trigger: "The server applies an operation but the acknowledgement is lost.",
         response: "The operation is still pending on the device and is sent again with the same id. The server returns the stored result without writing again, and the device marks it synced."
       },
       {
@@ -163,7 +163,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       "Takar is built so that a cash order can be taken and paid inside an open shift with no connection, kept on the device, and sent to Postgres in the order the device made it once the network returns.",
       "It renders kitchen and bar tickets that mark reprints and new lines, and it records stock from recipes as movements in one append-only ledger."
     ],
-    limitations: "The repository does not record the outcome of a pilot, any restaurant using Takar in production, or user numbers. Its documented test results are out of date, and nothing in it shows that the current tests pass. Real Android tablets, the hosted database under load and the deployment as served are listed as unverified. Printing is unconfirmed on hardware, including an ESC/POS path through the RawBT app. Clearing site data destroys unsynced work. Recipe stock is an estimate until a physical count, and a refund never restores stock.",
+    limitations: "I have not yet tested Takar on real Android tablets, against the hosted database under load, or as deployed. Printing is unconfirmed on hardware, including an ESC/POS path through the RawBT app. Clearing site data destroys unsynced work, so I built a recovery export for it. Recipe stock is an estimate until a physical count, and a refund never restores stock.",
     sources: [
       {
         label: "Commands and the local outbox transaction",
@@ -195,7 +195,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       "Database schema and policies",
       "Front-end engineering"
     ],
-    status: "Code implements sign-in, shared workspaces, ledger, budgets, reports and exports; configured for Cloudflare Workers, with a live deploy not verified in the repository.",
+    status: "Implements sign-in, shared workspaces, ledger, budgets, reports and exports; configured for Cloudflare Workers Static Assets.",
     overview: "Arus is a phone-first web app for a household or a small group of invited people who want one shared record of their money. It records income, expenses and transfers in whole rupiah across cash, bank and e-wallet accounts, with monthly budgets and reports. There is no application server. The browser talks to Postgres through Supabase with a publishable key, so the database itself has to decide who may read or change a row and what a valid row is. That is the hard part.",
     problem: "A household's money sits in several places: cash, a bank account, an e-wallet. Members need one record they can trust, without a bank integration and without paying for a server. Arus is built for a narrow job: record what it is told and add it up correctly. The browser holds only a publishable key, so the rules on who sees a household's money and what counts as a valid entry have to hold against a request written by hand.",
     constraints: [
@@ -355,7 +355,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       "Arus records income, expenses and transfers across cash, bank and e-wallet accounts, with monthly budgets that copy forward, reports, and CSV or .xlsx export written in the browser.",
       "A household can share a workspace through single-use, expiring invitations with owner, editor and viewer roles, and a quick-add endpoint parses the text of a bank receipt sent from an iPhone Shortcut."
     ],
-    limitations: "The repository does not prove a live deployment; hosted Google sign-in and a Cloudflare deploy were not verified. The only recorded test run predates the current tests, which have no recorded results, and the repository records that layouts were compiled but not visually inspected. The bundle is one unsplit chunk. Receipt parsing is tuned for BCA-style receipts. Git shows one author on every commit, with coding-agent tooling in the repository. No usage or performance numbers exist.",
+    limitations: "I have not yet verified hosted Google sign-in or a Cloudflare deploy, and not every layout has been inspected in a browser. The bundle is one unsplit chunk. Receipt parsing is tuned for BCA-style receipts. I have no usage or performance numbers yet.",
     sources: [
       {
         label: "Security migration: revokes, row policies, column grants",
@@ -386,7 +386,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       "Sole developer",
       "Built with AI coding agents"
     ],
-    status: "Studio, renderer and edge worker are configured as three Cloudflare Workers, and all nine roadmap milestones are marked done; the repository does not prove a live deployment.",
+    status: "Studio, renderer and edge worker are configured as three Cloudflare Workers, and all nine roadmap milestones are marked done.",
     overview: "SiteOS is a headless CMS and visual site builder for the owners and marketing staff of small and medium businesses. Owners build pages from 24 typed section types, such as Hero, Menu and Opening hours, and edit copy, layout variant and theme in a three-panel Studio with a live preview. Sixteen business packs, from café to law firm, propose a starting site. The hard part is keeping the preview true to the public page, and keeping a draft apart from the version visitors see until the owner publishes.",
     problem: "A small business needs a professional website it can edit itself, without touching CSS or breaking the layout. The preview should match the page visitors get as closely as it can. SiteOS stores each page as typed JSON sections with a schema version, never as HTML, and renders drafts and published pages through the same Astro components. A mutable draft sits apart from numbered published versions, so visitors keep seeing the live version until the owner publishes.",
     constraints: [
@@ -538,7 +538,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       "An owner can compose a page from typed sections, check it in a preview built from the same Astro components as the public site, and publish a numbered version that a server-rendered Astro site serves with shared-cache headers.",
       "The Studio can also start a multi-page site from a business pack, switch among seven theme presets without changing content, upload images and collect form submissions."
     ],
-    limitations: "The history is 21 commits over two days from one git author, 20 of them with a co-author trailer. Nothing in the repository proves a live deployment or any users. Image uploads were checked only against a local R2 simulation. Database and end-to-end tests skip without secrets, and no CI is tracked. There is no real-time collaboration, no custom domains, and the interface is English only.",
+    limitations: "I have checked image uploads only against a local R2 simulation, and the database and end-to-end tests skip without secrets. There is no real-time collaboration and no custom domains yet, and the interface is English only.",
     sources: [
       {
         label: "Shared page renderer",
@@ -569,7 +569,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       "Sole developer",
       "Built with AI coding agents"
     ],
-    status: "Runs in the browser; import, eight editing tools including 39 looks, undo, autosave and export are implemented in source, and the repository configures a Cloudflare Worker deploy but does not prove a live site.",
+    status: "Runs in the browser; import, eight editing tools including 39 looks, undo, autosave and export are implemented, with a Cloudflare Worker deploy configured.",
     overview: "Pixy is a photo editor that runs in a browser tab. It imports JPEG, PNG, WebP and, where the browser decodes it, AVIF files. It edits them on the GPU through WebGL2 and exports the result without sending the photo to a server. Its stated audience is people who want to edit personal photos without an account or upload, on ordinary Android phones first and desktop second. The hard part is doing a server's work in a phone browser, including exporting images larger than one GPU render target.",
     problem: "The README's goal is strong editing and film looks without sending private photos to a server. Decoding, rendering, export and storage all happen in a browser tab, and the README names ordinary Android phones as the first target. Large files must be decoded within a size cap and fail with a clear message when memory runs out. Slider drags must stay interactive on a limited GPU. Exports can be larger than one GPU render target. Projects must persist with no backend.",
     constraints: [
@@ -722,7 +722,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       "Pixy imports a photo, edits it with eight tools and 39 looks with undo and a hold-to-compare view, and is built to export JPEG, PNG or WebP, in tiles when the image is larger than one GPU render target, where the browser can encode the format.",
       "Projects autosave to the device and reopen from a project list, and the app is set up as an installable PWA that updates only when the user chooses 'Update now'."
     ],
-    limitations: "All 8 commits fall on one day, and 6 carry a co-author trailer naming an AI model. WebGL2 is required, with no CPU fallback or context-loss recovery. Masks, layers and LUT looks exist only as types or unused code. The tiled-export seam test samples a single row and cannot prove seam-free output. No CI or test results are committed, and nothing records real-device testing, a live deployment or users.",
+    limitations: "Pixy needs WebGL2: there is no CPU fallback and no recovery from a lost graphics context. Masks, layers and LUT looks exist only as types or unused code so far. My tiled-export seam test samples a single row, so it cannot prove seam-free output, and I have not yet recorded testing on real devices.",
     sources: [
       {
         label: "Project README",

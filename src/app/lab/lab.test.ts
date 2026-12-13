@@ -1,4 +1,8 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { parseGlb } from "@/paper-gl/glb";
+import { mergePrims } from "@/paper-gl/scene";
 import { takarClip } from "@/turn/clips/takar";
 import { EMPTY, KEEP_SENT, sendOldest, take } from "./queue";
 import { LANE_H, LANE_W, lane, lanes } from "./timeline";
@@ -53,5 +57,19 @@ describe("outbox", () => {
     let box = EMPTY;
     for (let i = 0; i < KEEP_SENT + 3; i++) box = sendOldest(take(box));
     expect(box.sent.map((o) => o.seq)).toEqual(Array.from({ length: KEEP_SENT }, (_, i) => i + 4));
+  });
+});
+
+describe("the laptop study's line", () => {
+  it("states the model's real primitive and draw-call counts", () => {
+    const page = readFileSync(path.join(__dirname, "page.tsx"), "utf8");
+    const m = page.match(/merged from ([\d,]+) primitives into (\d+) draw calls/);
+    expect(m, "the laptop line names both counts").not.toBeNull();
+    const file = readFileSync(path.join(process.cwd(), "public/models/mbp13.glb"));
+    const model = parseGlb(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
+    expect(Number(m![1].replace(/,/g, ""))).toBe(model.prims.length);
+    // the scene draws each opaque batch in one call and each blended part on its own, back to front
+    const draws = mergePrims(model).batches.reduce((n, b) => n + (b.blend ? b.parts.length : 1), 0);
+    expect(Number(m![2])).toBe(draws);
   });
 });

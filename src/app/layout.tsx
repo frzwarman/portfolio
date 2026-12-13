@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 import { contacts, owner, siteUrl } from "@/config/portfolio";
-import { hand, mono, print, sans } from "./fonts";
+import { chunk, hand, mono, print, sans, serif, soft, tall, wide } from "./fonts";
 import "./globals.css";
 
 const title = "Muhamad Fariz Warman, front-end engineer";
@@ -37,7 +37,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} ${print.variable} ${hand.variable}`}>
+    <html lang="en" className={`${sans.variable} ${mono.variable} ${print.variable} ${hand.variable} ${tall.variable} ${wide.variable} ${serif.variable} ${chunk.variable} ${soft.variable}`}>
       <body>
         <a className="skip-link" href="#main">Skip to content</a>
         <Header />

@@ -8,6 +8,24 @@
   padding-block: var(--s-3);
 }
 
+/* On the cabin (the home page), when the laptop hero pins, the header lies over the top of the laptop's stage, so the
+   first viewport is the stage; it spans the gutters so the name lines up with the hero's text. Decided by CSS from
+   the server's HTML, so nothing shifts. It scrolls away with the page and never covers docked text (the dock line
+   sits below it). In the hero's flow layout it stays in the flow, above the statement.
+   These are the pinned conditions of LaptopHero.module.css; keep the two in sync by hand. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 60rem) and (height >= 45rem),
+  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem),
+  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) {
+  :global(:root:has([data-ground="cabin"])) .header {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    inset-inline: 0;
+    width: auto;
+    padding-inline: var(--gutter);
+  }
+}
+
 .name {
   display: inline-flex;
   align-items: center;

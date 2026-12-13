@@ -81,7 +81,7 @@ a:not([class]):active {
   padding-inline: var(--s-4);
   border-radius: var(--r-soft);
   background: var(--ink);
-  color: var(--paper);
+  color: var(--counter); /* the ground's own colour, so the pair inverts on either ground: 13.13 light, 16.93 cabin */
   font: 600 var(--t-body-sm)/1 var(--f-sans);
   text-decoration: none;
   transform: translateY(calc(-100% - var(--s-4)));

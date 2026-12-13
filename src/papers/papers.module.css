@@ -13,6 +13,8 @@
   color: var(--print);
   box-shadow: var(--shadow-rest), inset 0 var(--hair) 0 var(--paper-edge);
   transform: rotate(var(--tilt, 0deg));
+  /* HeroFold fades the drawn sheet out once its 3D model starts to fold */
+  opacity: var(--sheet-opacity, 1);
 }
 /* light falloff from the softbox, north-west to south-east */
 .sheet::before {

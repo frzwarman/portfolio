@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import p from "@/papers/papers.module.css";
 import styles from "./not-found.module.css";
 
 const blankLines = 4;
+
+export const metadata: Metadata = { title: "Page not found" };
 
 /** The 404: a blank order chit, numbered 0404, with the table struck out by hand. */
 export default function NotFound() {
@@ -10,13 +13,13 @@ export default function NotFound() {
     <main id="main" className={styles.nf}>
       <div className={styles.copy}>
         <h1 className={styles.title}>There is no table 404.</h1>
-        <p className={styles.text}>This address was never written on a chit. Everything that exists is on the counter.</p>
+        <p className={styles.text}>This address was never written on a chit. Everything that exists is on the machine.</p>
         <div className={styles.actions}>
           <Link className={styles.btn} href="/">
             <svg viewBox="0 0 20 20" aria-hidden="true">
               <path d="M16 10H5M9 5.5 4.5 10 9 14.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            Back to the counter
+            Back to the laptop
           </Link>
           <Link className={styles.link} href="/#work">
             See the work

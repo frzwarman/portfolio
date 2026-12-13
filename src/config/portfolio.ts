@@ -16,15 +16,15 @@ export const skills = [
   "TypeScript",
   "React",
   "Next.js",
+  "Astro",
+  "TanStack Router and Query",
   "Tailwind CSS",
-  "JavaScript",
-  "Node.js",
-  "Express",
-  "Prisma",
-  "MySQL",
-  "MongoDB",
-  "Three.js",
-  "GSAP",
+  "Supabase and Postgres row-level security",
+  "Dexie and IndexedDB",
+  "Workbox and PWAs",
+  "Cloudflare Workers",
+  "PixiJS, WebGL2 and GLSL",
+  "Zod",
 ];
 
 export const projects: readonly ProjectSummary[] = [
@@ -33,11 +33,11 @@ export const projects: readonly ProjectSummary[] = [
     name: "Takar",
     formerly: "Meja",
     type: "Local-first restaurant system",
-    line: "Takar is a local-first point-of-sale app for one cafe or restaurant, used by its cashier, kitchen crew and managers.",
+    line: "Runs the till, the kitchen tickets and the stock ledger for one cafe or restaurant, for its cashier, kitchen crew and managers.",
     facts: [
       "Till, station tickets and stock ledger in one",
       "Writes to the device first, syncs later",
-      "29 operation kinds, one validating Postgres function",
+      "A retry never becomes a second order",
     ],
     description:
       "One cafe or restaurant on one tablet: the cashier till, kitchen and bar tickets, and a recipe-level stock ledger. It is built to write work to the device first and sync later, so a dead connection is a delay, not a stopped queue.",
@@ -45,14 +45,15 @@ export const projects: readonly ProjectSummary[] = [
     stack: ["React", "TypeScript", "TanStack Router", "Dexie", "Supabase", "Workbox", "Cloudflare Workers"],
     href: "https://possum.farizz-a.workers.dev/",
     repository: "https://github.com/frzwarman/possum",
-    image: "/assets/images/possum.png",
+    image: "/laptop/wide/takar.webp",
+    clip: { src: "/media/takar/station", label: "Takar's kitchen station in the demo: a ticket for two dishes, the screen switched from light to dark, and the ticket marked ready." },
     caseStudy: true,
   },
   {
     slug: "arus",
     name: "Arus",
     type: "Private household finance",
-    line: "Arus is a phone-first web app where Indonesian households record cash, bank and e-wallet money together and see where it goes.",
+    line: "Records an Indonesian household's cash, bank and e-wallet money together on the phone, and shows where it goes.",
     facts: [
       "Whole rupiah, dates in Jakarta time",
       "Owner, editor and viewer roles enforced in Postgres",
@@ -64,14 +65,14 @@ export const projects: readonly ProjectSummary[] = [
     stack: ["React", "TypeScript", "TanStack Router", "TanStack Query", "Supabase", "Recharts", "Cloudflare Workers"],
     href: "https://arus-finance.farizz-a.workers.dev/",
     repository: "https://github.com/frzwarman/arus-finance",
-    image: "/assets/images/arus-finance.png",
+    image: "/laptop/wide/arus.webp",
     caseStudy: true,
   },
   {
     slug: "siteos",
     name: "SiteOS",
     type: "Headless CMS and visual site builder",
-    line: "SiteOS is a headless CMS and visual site builder that lets small-business owners compose and publish their own websites.",
+    line: "Lets small-business owners compose and publish their own websites from typed sections, without touching CSS.",
     facts: [
       "24 section types with 67 layout variants",
       "Preview renders the same Astro components as public pages",
@@ -83,14 +84,14 @@ export const projects: readonly ProjectSummary[] = [
     stack: ["React", "Astro", "TypeScript", "Zod", "Supabase", "Cloudflare", "Turborepo"],
     href: "https://siteos-studio.farizz-a.workers.dev/",
     repository: "https://github.com/frzwarman/busyness-cms",
-    image: "/assets/images/busyness-cms.png",
+    image: "/laptop/wide/siteos.webp",
     caseStudy: true,
   },
   {
     slug: "pixy",
     name: "Pixy",
     type: "In-browser photo editor",
-    line: "Pixy is an in-browser GPU photo editor for people who want to edit personal photos without an account or upload.",
+    line: "Edits personal photos on the GPU, right in the browser, with no account and no upload.",
     facts: [
       "Photos are edited on the device, never uploaded",
       "39 built-in looks, no third-party LUT files",
@@ -102,7 +103,8 @@ export const projects: readonly ProjectSummary[] = [
     stack: ["React", "TypeScript", "PixiJS", "WebGL2", "GLSL", "Dexie", "PWA"],
     href: "https://pixys.farizz-a.workers.dev/",
     repository: "https://github.com/frzwarman/pixy",
-    image: "/assets/images/pixy.png",
+    image: "/laptop/wide/pixy.webp",
+    clip: { src: "/media/pixy/looks", label: "Pixy in the browser: the sample photo opened, film looks tried one after another, and the look's intensity turned down." },
     caseStudy: true,
   },
 ];
@@ -110,7 +112,7 @@ export const projects: readonly ProjectSummary[] = [
 export const archive: readonly ArchiveEntry[] = [
   {
     name: "3D Soda Can",
-    note: "A follow-along of Prismic's public Fizzi course, re-skinned. Not original design.",
+    note: "A follow-along of Prismic's Fizzi course, re-skinned.",
     href: "https://3d-soda-can-gilt.vercel.app/",
   },
   {

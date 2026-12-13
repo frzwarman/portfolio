@@ -1,59 +1,75 @@
+/* About spans the page on the parent's twelve columns: the desk beside the lead, then the record beside the tools. */
 .about {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  row-gap: var(--s-5);
+  align-items: end;
+}
+.heading {
+  grid-column: 1 / -1;
+  font: 900 var(--t-display)/var(--lh-display) var(--f-wide);
+  letter-spacing: var(--tr-display);
+}
+.desk {
   grid-column: 1 / 8;
+  align-self: start;
+}
+.side {
+  grid-column: 8 / -1;
+  align-self: start;
 }
 .lead {
   max-width: var(--measure-cap);
-  margin-block: var(--s-4) var(--s-6);
   font: 500 var(--t-h3)/var(--lh-ui) var(--f-sans);
   letter-spacing: var(--tr-h3);
 }
-
-/* The register: ruled rows with sentence-case Geist heads, never letterspaced caps. */
-.reg {
-  width: 100%;
-  border-collapse: collapse;
-}
-.reg + .reg {
+.record {
+  grid-column: 1 / 8;
+  align-self: start;
   margin-top: var(--s-6);
 }
-.reg caption,
-.caption {
-  padding-bottom: var(--s-3);
-  font: 600 var(--t-label)/1 var(--f-sans);
-  letter-spacing: var(--tr-label);
-  text-align: left;
-  color: var(--ink);
-}
-.reg th {
-  padding: var(--s-2) var(--s-3) var(--s-2) 0;
-  border-block: var(--hair) solid var(--ink);
-  font: 600 var(--t-label)/1 var(--f-sans);
-  letter-spacing: var(--tr-label);
-  text-align: left;
-  color: var(--ink-soft);
-}
-.reg td {
-  padding: var(--s-3) var(--s-3) var(--s-3) 0;
-  border-bottom: var(--hair) solid var(--rule);
-  font-size: var(--t-body-sm);
-  vertical-align: baseline;
-}
-.reg b {
-  font-weight: 600;
-}
-.reg .period {
-  font: 400 var(--t-mono)/var(--lh-ui) var(--f-mono);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-soft);
-  white-space: nowrap;
+.kit {
+  grid-column: 8 / -1;
+  align-self: start;
+  margin-top: var(--s-6);
 }
 
-/* Tools: one ruled row of names under the same kind of head as the tables. */
+/* the heads: sentence-case Geist over a ruled line, never letterspaced caps */
 .caption {
-  margin-top: var(--s-6);
   padding-bottom: var(--s-2);
   border-bottom: var(--hair) solid var(--ink);
+  font: 600 var(--t-body-sm)/1 var(--f-sans);
+  letter-spacing: var(--tr-label);
 }
+
+/* the record: one ruled row per job or school, period first */
+.rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  column-gap: var(--s-5);
+  font-size: var(--t-body-sm);
+  line-height: var(--lh-ui);
+}
+.rows li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  padding-block: var(--s-3);
+  border-bottom: var(--hair) solid var(--rule);
+}
+.rows b {
+  font-weight: 600;
+}
+.period {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+.where {
+  color: var(--ink-soft);
+}
+
 .tools {
   display: flex;
   flex-wrap: wrap;
@@ -64,14 +80,58 @@
   line-height: var(--lh-ui);
 }
 
+/* The desk the laptop lives on, its caption beneath; the frame carries the live layer and leans toward a fine pointer. */
+.frame {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .frame {
+    transition: transform var(--dur-paper-travel) var(--ease-paper);
+  }
+}
+.desk img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--r-soft);
+}
+.desk figcaption {
+  margin-top: var(--s-2);
+  font: 400 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
+  color: var(--ink-soft);
+}
+
 @media (width < 40rem) {
-  .about {
-    grid-column: 1;
+  .about > * {
+    grid-column: 1 / -1;
+  }
+  .record,
+  .kit {
+    margin-top: 0;
+  }
+  .rows {
+    grid-template-columns: minmax(0, 1fr);
   }
   .where {
     display: none;
   }
-  .reg .period {
-    white-space: normal;
+}
+
+/* the heading, record and tools rise into view as they scroll in, where the browser links animation to scroll */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .heading,
+    .record,
+    .kit {
+      animation: enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--about-enter));
   }
 }

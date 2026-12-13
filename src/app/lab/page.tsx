@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { PaperGL } from "@/paper-gl/PaperGL";
 import { takarClip } from "@/turn/clips/takar";
 import { Easing } from "./Easing";
+import { Fold } from "./Fold";
 import { Keyframes } from "./Keyframes";
+import { Laptop } from "./Laptop";
 import { Outbox } from "./Outbox";
 import s from "./lab.module.css";
 
 const description =
-  "Four small motion studies behind the site: a WebGL paper sheet, the keyframe clip of Takar's turn, the paper and software easings, and an offline outbox.";
+  "Six small motion studies behind the site: a laptop modelled in Blender and lit in hand-written WebGL2, a WebGL paper sheet, a folding banner modelled in Blender, the keyframe clip of Takar's turn, the paper and software easings, and an offline outbox.";
 
 export const metadata: Metadata = {
   title: "Lab",
@@ -19,15 +21,27 @@ export const metadata: Metadata = {
 
 const studies = [
   {
+    id: "laptop",
+    title: "Laptop",
+    line: "A 13-inch laptop modelled in Blender, merged from 213 primitives into 9 draw calls and lit only by a baked studio panorama, opened and taken apart by one progress value, with real text riding on its screen.",
+    body: <Laptop />,
+  },
+  {
     id: "paper",
     title: "Paper",
     line: "A raw WebGL2 sheet of 2,009 vertices, rolled round a cylinder in the vertex shader and brought back by a critically damped spring, so it settles once and never bounces.",
     body: <PaperGL className={s.paperGL} />,
   },
   {
+    id: "fold",
+    title: "Fold",
+    line: "The Kopi Sudut banner, modelled and rigged in Blender, read from an 18 KB glTF file by a hand-written loader and folded on its crease by the same WebGL2 code, with no 3D library.",
+    body: <Fold />,
+  },
+  {
     id: "keyframes",
     title: "Keyframes",
-    line: `These are the ${takarClip.tracks.length} tracks that turn Takar's order chit into its order panel on the home page, sampled here by the same hand-written sampler at whatever point you scrub to.`,
+    line: `These are the ${takarClip.tracks.length} tracks that turned Takar's order chit into its order panel on an earlier home page, sampled here by the same hand-written sampler at whatever point you scrub to.`,
     body: <Keyframes />,
   },
   {
@@ -49,7 +63,7 @@ export default function LabPage() {
     <main id="main" className={s.page}>
       <header className={s.head}>
         <h1>Lab</h1>
-        <p>Four small studies behind the turns on the home page, taken apart so they can be handled one at a time.</p>
+        <p>Six small studies behind the site, each taken out on its own so it can be handled one at a time.</p>
       </header>
       {studies.map((study, i) => (
         <section key={study.id} id={study.id} className={s.study} aria-labelledby={`${study.id}-title`}>

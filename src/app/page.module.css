@@ -1,4 +1,4 @@
-/* About (seven columns) beside Contact (four), as on the style page. */
+/* About, then Contact, each across the twelve columns. */
 .rest {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -13,4 +13,30 @@
   .rest {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Earlier work: a short ruled list last, after the contact. */
+.earlier {
+  width: min(100% - var(--gutter) * 2, var(--page));
+  margin-inline: auto;
+  padding-block: 0 var(--s-10);
+}
+.heading {
+  font-family: var(--f-wide);
+  font-weight: 900;
+}
+.archive {
+  max-width: var(--measure);
+  margin-top: var(--s-5);
+  font-size: var(--t-body-sm);
+  line-height: var(--lh-body);
+}
+.archive > li {
+  padding-top: var(--s-3);
+  border-top: var(--hair) solid var(--rule);
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-5);
 }
