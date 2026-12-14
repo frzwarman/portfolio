@@ -1,0 +1,1241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forms study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Geist: software and the site's own voice. Geist Mono: software data only. Barlow Condensed: what a print shop put on the paper (form titles, field labels, numbering-machine digits). Kalam: what a person wrote on it. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&family=Barlow+Condensed:wght@500;600;700&family=Kalam:wght@400;700&display=swap">
+<style>
+/* ======================================================================
+   FORMS. Two type worlds on one counter.
+   Paper = printed in Barlow Condensed, filled in with Kalam in carbon blue.
+   Software = Geist, crisp, exact. The site itself speaks as software.
+   ====================================================================== */
+:root {
+  /* counter (the site's ground): a pale celadon laminate, cool so paper reads warm against it */
+  --counter:      oklch(91.5% 0.022 172);
+  --counter-deep: oklch(87.5% 0.026 172);
+  --ink:          oklch(23% 0.03 200);
+  --ink-soft:     oklch(42% 0.03 195);
+  --rule:         oklch(76% 0.03 178);
+  --shade:        oklch(26% 0.035 180);
+
+  /* paper stock (objects keep their colour) */
+  --paper:        oklch(98.3% 0.006 95);
+  --paper-edge:   oklch(99.6% 0.004 95);
+  --paper-yellow: oklch(95% 0.055 98);
+  --manila:       oklch(86% 0.06 78);
+  --print:        oklch(30% 0.035 165);   /* the print shop's one spot ink */
+  --print-soft:   oklch(45% 0.03 165);
+  --print-hair:   color-mix(in oklch, var(--print) 30%, transparent);
+  --ledger-blue:  oklch(74% 0.07 235);
+
+  /* the ONE accent: carbon blue = the human hand. Handwriting, and anything the visitor's hand moves (handle, switch, focus) */
+  --carbon:       oklch(43% 0.16 264);
+  --carbon-wash:  color-mix(in oklch, var(--carbon) 10%, transparent);
+  /* second colour, one job: numbering-machine red = serial numbers on paper, nothing else */
+  --numbering:    oklch(47% 0.19 25);
+
+  /* software: Takar (near-monochrome, white cards on pale grey-blue, black primary) */
+  --tk-ground:    oklch(95.5% 0.01 250);
+  --tk-card:      oklch(99.5% 0.002 250);
+  --tk-ink:       oklch(20% 0.01 260);
+  --tk-soft:      oklch(48% 0.012 260);
+  --tk-line:      oklch(90% 0.01 255);
+  --tk-primary:   oklch(18% 0.01 260);
+  --tk-on:        oklch(98.5% 0.003 250);
+  /* software: Arus (dark green, mint accent) */
+  --ar-ground:    oklch(20% 0.03 165);
+  --ar-panel:     oklch(25% 0.035 165);
+  --ar-line:      oklch(33% 0.03 165);
+  --ar-ink:       oklch(95% 0.015 165);
+  --ar-soft:      oklch(74% 0.03 165);
+  --ar-mint:      oklch(85% 0.12 165);
+
+  /* type families */
+  --f-sans:  "Geist", "Helvetica Neue", Arial, sans-serif;
+  --f-mono:  "Geist Mono", ui-monospace, Menlo, monospace;
+  --f-print: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --f-hand:  "Kalam", "Bradley Hand", cursive;
+
+  /* type roles (fluid, 360px to 1440px) */
+  --t-display: clamp(2.75rem, 1.2rem + 5.6vw, 6rem);
+  --t-h1:      clamp(2.25rem, 1.5rem + 2.6vw, 3.75rem);
+  --t-h2:      clamp(1.75rem, 1.35rem + 1.4vw, 2.5rem);
+  --t-h3:      clamp(1.25rem, 1.1rem + 0.55vw, 1.5rem);
+  --t-body:    clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+  --t-body-sm: clamp(0.875rem, 0.85rem + 0.1vw, 0.9375rem);
+  --t-label:   clamp(0.8125rem, 0.78rem + 0.12vw, 0.875rem);
+  --t-mono:    clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --t-hand:    clamp(1.25rem, 1.12rem + 0.5vw, 1.5rem);
+  /* object type: paper is a physical thing and does not respond to the viewport */
+  --o-print-xl: 2.25rem;
+  --o-print-l:  1.25rem;
+  --o-print:    0.8125rem;
+  --o-print-s:  0.6875rem;
+  --o-hand:     1.375rem;
+  --o-hand-l:   1.75rem;
+  --o-num:      1.0625rem;
+  --o-ui:       0.875rem;
+  --o-ui-s:     0.75rem;
+  --o-ui-l:     1.125rem;
+  --o-ui-xl:    1.5rem;
+
+  /* spacing (4px base) */
+  --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem;
+  --s-6: 2rem; --s-7: 3rem; --s-8: 4rem; --s-9: 6rem; --s-10: clamp(4rem, 2.4rem + 6vw, 8rem);
+  --gutter: clamp(1rem, 0.4rem + 2.6vw, 4rem);
+  --page: 82rem;
+  --measure: 58ch;
+  --hit: 2.75rem;
+  --hair: 1px; --stroke: 1.5px; --stroke-2: 2px;
+
+  /* object sizes */
+  --chit-w: 19.5rem;  --chit-h: 24rem;
+  --book-w: 30rem;    --book-h: 0;
+  --banner-w: 22rem;  --banner-h: 13.5rem;
+  --env-w: 16rem;     --env-h: 21rem;
+  --tick: 1rem;
+  --handle: 1.5rem;
+
+  /* radii: paper is cut, software is moulded */
+  --r-paper: 1.5px;
+  --r-soft: 0.625rem;
+
+  /* one shadow language: one light, top-left, two elevations */
+  --shadow-rest: 0 1px 1px color-mix(in oklch, var(--shade) 16%, transparent), 0 0.5rem 1.125rem -0.375rem color-mix(in oklch, var(--shade) 22%, transparent);
+  --shadow-lift: 0 2px 3px color-mix(in oklch, var(--shade) 12%, transparent), 0 1.75rem 2.75rem -0.875rem color-mix(in oklch, var(--shade) 32%, transparent);
+
+  /* motion */
+  --ease-paper: cubic-bezier(0.16, 0.84, 0.3, 1);
+  --dur-paper: 640ms; --dur-paper-fold: 900ms; --dur-paper-settle: 220ms;
+  --ease-software: steps(3, jump-end);
+  --ease-software-ui: cubic-bezier(0.2, 0, 0, 1);
+  --dur-software: 120ms; --dur-software-l: 200ms;
+
+  /* paper grain: 3.5% alpha, paper only */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1  0 0 0 0 0.12  0 0 0 0 0.1  0 0 0 0.035 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --counter-zoom: 1;
+}
+
+/* ---------- base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; color-scheme: light; }
+body { margin: 0; background: var(--counter); color: var(--ink); font: 400 var(--t-body)/1.6 var(--f-sans); -webkit-font-smoothing: antialiased; font-synthesis: none; overflow-x: hidden; }
+h1, h2, h3, p, ol, ul, dl, dd, figure, table { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+::selection { background: var(--carbon); color: var(--paper); }
+a { color: inherit; }
+:focus-visible { outline: var(--stroke-2) solid var(--carbon); outline-offset: 3px; }
+img { display: block; max-width: 100%; }
+.num { font-variant-numeric: tabular-nums; }
+
+.wrap { width: min(100% - var(--gutter) * 2, var(--page)); margin-inline: auto; }
+.spec { padding-block: var(--s-9); border-top: var(--hair) solid var(--rule); }
+.spec-label { display: flex; gap: var(--s-3); align-items: baseline; margin-bottom: var(--s-6); font: 600 var(--t-label)/1.2 var(--f-print); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.spec-label b { color: var(--numbering); font-weight: 600; font-variant-numeric: tabular-nums; }
+.cap { font-size: var(--t-body-sm); color: var(--ink-soft); line-height: 1.45; }
+.h2 { font: 600 var(--t-h2)/1.1 var(--f-sans); letter-spacing: -0.02em; text-wrap: balance; }
+.h3 { font: 600 var(--t-h3)/1.25 var(--f-sans); letter-spacing: -0.01em; }
+
+/* page head */
+.doc-head { padding-block: var(--s-7) var(--s-8); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-5); align-items: end; }
+.doc-head h1 { grid-column: 1 / 8; font: 600 var(--t-h1)/1.02 var(--f-sans); letter-spacing: -0.03em; text-wrap: balance; }
+.doc-head p { grid-column: 8 / 13; max-width: 40ch; color: var(--ink-soft); }
+
+/* ======================================================================
+   PAPER RECIPE
+   ====================================================================== */
+.sheet {
+  position: relative;
+  background: var(--grain), var(--stock, var(--paper));
+  border-radius: var(--r-paper);
+  box-shadow: var(--shadow-rest), inset 0 1px 0 var(--paper-edge), inset 0 -1px 0 color-mix(in oklch, var(--shade) 7%, transparent);
+  color: var(--print);
+  transform: rotate(var(--tilt, 0deg));
+}
+.print { font-family: var(--f-print); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--print); font-size: var(--o-print); line-height: 1.1; }
+.print-title { font-family: var(--f-print); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--print); font-size: var(--o-print-l); line-height: 1; }
+.hand { font-family: var(--f-hand); color: var(--carbon); font-size: var(--o-hand); line-height: 1; display: inline-block; transform: rotate(var(--ht, -1deg)); }
+.no { font-family: var(--f-print); font-weight: 600; color: var(--numbering); font-size: var(--o-num); letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
+.no::before { content: "No. "; color: var(--print); font-size: var(--o-print); letter-spacing: 0.06em; }
+.field { display: flex; align-items: flex-end; gap: var(--s-2); padding-bottom: 2px; border-bottom: var(--hair) solid var(--print-hair); min-height: var(--s-6); }
+.field .print { padding-bottom: 3px; }
+.field .hand { padding-bottom: 3px; }
+.tickrow { display: flex; gap: var(--s-4); align-items: center; }
+.tick { position: relative; display: inline-flex; align-items: center; gap: var(--s-2); }
+.tick i { width: var(--tick); height: var(--tick); border: var(--stroke) solid var(--print); flex: none; position: relative; }
+.tick svg { position: absolute; left: -2px; top: -9px; width: 1.5rem; height: 1.5rem; color: var(--carbon); overflow: visible; }
+.glue { position: absolute; inset: 0 0 auto 0; height: var(--s-2); background: color-mix(in oklch, var(--numbering) 14%, var(--paper)); border-radius: var(--r-paper) var(--r-paper) 0 0; }
+
+/* the chit (Takar's paper) */
+.chit { width: var(--chit-w); min-height: var(--chit-h); padding: var(--s-5) var(--s-5) var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); }
+.chit-head { display: flex; justify-content: space-between; align-items: baseline; padding-top: var(--s-1); }
+.chit-meta { display: grid; grid-template-columns: 1fr 5.5rem; gap: var(--s-3); }
+.lines { border-top: var(--stroke) solid var(--print); }
+.lines .colhead { display: grid; grid-template-columns: 2.25rem 1fr; padding-block: var(--s-1); border-bottom: var(--hair) solid var(--print); font-size: var(--o-print-s); }
+.lines .row { white-space: nowrap; display: grid; grid-template-columns: 2.25rem 1fr; align-items: end; min-height: 2.125rem; border-bottom: var(--hair) solid var(--print-hair); padding-bottom: 3px; }
+.lines .row .hand:first-child { justify-self: center; }
+.lines .row + .row .hand { --ht: -0.6deg; }
+.chit-total { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; padding-top: var(--s-3); }
+.chit-total .hand { font-size: var(--o-hand-l); font-weight: 700; text-decoration: underline double; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.ghost { opacity: 0.16; }
+
+/* the cash book (Arus's paper) */
+.book { width: var(--book-w); min-height: var(--book-h); padding: var(--s-5) 0 var(--s-5); }
+.book-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 var(--s-5) var(--s-3); }
+.ledger { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.ledger th { font-family: var(--f-print); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--o-print-s); color: var(--print); text-align: left; padding: var(--s-1) var(--s-2); border-top: var(--stroke) solid var(--print); border-bottom: var(--hair) solid var(--print); }
+.ledger td { height: 2.125rem; padding: 0 var(--s-2) 3px; vertical-align: bottom; border-bottom: var(--hair) solid var(--ledger-blue); white-space: nowrap; overflow: hidden; }
+.ledger th + th, .ledger td + td { border-left: var(--hair) solid color-mix(in oklch, var(--numbering) 55%, transparent); }
+.ledger .hand { font-size: var(--o-hand); }
+.ledger td.amt { text-align: right; }
+.ledger col.c-date { width: 12%; } .ledger col.c-desc { width: 31%; } .ledger col.c-amt { width: 19%; }
+.ledger .hand.s { font-size: calc(var(--o-hand) * 0.78); }
+
+/* the banner (SiteOS's paper) */
+.banner { --stock: var(--paper-yellow); width: var(--banner-w); min-height: var(--banner-h); padding: var(--s-5); display: flex; flex-direction: column; justify-content: space-between; }
+.banner .print-title { font-size: var(--o-print-xl); letter-spacing: 0.02em; }
+.banner .line { font-family: var(--f-print); font-weight: 500; font-size: var(--o-print-l); color: var(--print); letter-spacing: 0.01em; }
+.banner .fold { position: absolute; inset: 0 auto 0 50%; width: var(--s-5); transform: translateX(-50%); background: linear-gradient(90deg, transparent, color-mix(in oklch, var(--shade) 7%, transparent) 48%, color-mix(in oklch, var(--paper-edge) 60%, transparent) 52%, transparent); pointer-events: none; }
+
+/* the envelope (Pixy's paper) */
+.env { --stock: var(--manila); width: var(--env-w); min-height: var(--env-h); padding: var(--s-6) var(--s-4) var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); }
+.env-flap { position: absolute; inset: 0 0 auto 0; height: var(--s-5); border-bottom: var(--hair) solid var(--print-hair); background: color-mix(in oklch, var(--shade) 5%, transparent); }
+.env .tick { font-size: var(--o-print); }
+.env .ticks { display: grid; gap: var(--s-2); }
+.prints { position: absolute; left: var(--s-4); right: var(--s-4); top: calc(var(--s-7) * -1); height: var(--s-8); display: flex; gap: var(--s-1); z-index: -1; }
+.prints span { flex: 1; border: 3px solid var(--paper); box-shadow: var(--shadow-rest); background: url("file:///Users/FarizsMBP/Documents/portfolio/portfolio/public/assets/images/pixy.png") var(--bx, 14%) 46% / 300% auto; transform: rotate(var(--pt, 0deg)) translateY(var(--py, 0)); }
+
+/* ======================================================================
+   SOFTWARE RECIPE
+   ====================================================================== */
+.win { font-family: var(--f-sans); background: var(--tk-ground); color: var(--tk-ink); border: var(--hair) solid var(--tk-line); border-radius: var(--r-soft); box-shadow: var(--shadow-rest); overflow: hidden; font-size: var(--o-ui); line-height: 1.35; font-variant-numeric: tabular-nums; }
+.win-bar { display: flex; align-items: center; gap: var(--s-3); height: 2.75rem; padding-inline: var(--s-4); background: var(--tk-card); border-bottom: var(--hair) solid var(--tk-line); }
+.win-bar .mark { width: 1.25rem; height: 1.25rem; border-radius: 0.375rem; background: var(--tk-primary); display: grid; place-items: center; }
+.win-bar .mark svg { width: 0.75rem; color: var(--tk-on); }
+.win-bar b { font-weight: 600; }
+.win-bar .crumb { color: var(--tk-soft); }
+.win-bar .end { margin-left: auto; display: flex; gap: var(--s-2); align-items: center; color: var(--tk-soft); font-size: var(--o-ui-s); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+.tk-body { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; min-height: 0; }
+.tk-menu { padding: var(--s-4); display: grid; gap: var(--s-2); align-content: start; }
+.tk-menu h4 { margin: 0 0 var(--s-1); font-size: var(--o-ui-l); font-weight: 600; letter-spacing: -0.01em; }
+.tk-item { display: grid; grid-template-columns: 1fr auto auto; gap: var(--s-3); align-items: center; padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3); background: var(--tk-card); border: var(--hair) solid var(--tk-line); border-radius: var(--r-soft); }
+.tk-item small { display: block; color: var(--tk-soft); font-size: var(--o-ui-s); }
+.tk-item .q { min-width: 1.5rem; height: 1.5rem; padding-inline: var(--s-1); border-radius: 0.375rem; background: var(--tk-primary); color: var(--tk-on); font-size: var(--o-ui-s); font-weight: 600; display: grid; place-items: center; }
+.tk-item .q.zero { visibility: hidden; }
+.tk-add { width: 2rem; height: 2rem; border: var(--hair) solid var(--tk-line); border-radius: 0.5rem; background: var(--tk-card); display: grid; place-items: center; color: var(--tk-ink); }
+.tk-add svg { width: 0.875rem; }
+.tk-panel { background: var(--tk-card); border-left: var(--hair) solid var(--tk-line); padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); }
+.tk-panel h4 { margin: 0; font-size: var(--o-ui-l); font-weight: 600; letter-spacing: -0.01em; }
+.tk-sub { color: var(--tk-soft); font-size: var(--o-ui-s); }
+.seg { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; background: var(--tk-ground); border-radius: var(--r-soft); }
+.seg span { text-align: center; padding: var(--s-2) 0; border-radius: calc(var(--r-soft) - 3px); color: var(--tk-soft); font-weight: 500; }
+.seg span.on { background: var(--tk-card); color: var(--tk-ink); box-shadow: 0 1px 2px color-mix(in oklch, var(--shade) 14%, transparent); }
+.tk-input { display: flex; justify-content: space-between; padding: var(--s-2) var(--s-3); border: var(--hair) solid var(--tk-line); border-radius: var(--r-soft); }
+.tk-input span { color: var(--tk-soft); }
+.tk-lines { display: grid; gap: var(--s-1); }
+.tk-line { display: grid; grid-template-columns: 1.75rem 1fr auto; gap: var(--s-2); padding-block: var(--s-1); }
+.tk-line .x { color: var(--tk-soft); }
+.tk-sum { border-top: var(--hair) solid var(--tk-line); padding-top: var(--s-3); display: grid; gap: var(--s-2); margin-top: auto; }
+.tk-sum div { display: flex; justify-content: space-between; }
+.tk-sum .sub { color: var(--tk-soft); }
+.tk-sum .tot { font-weight: 600; font-size: var(--o-ui-l); }
+.tk-sum .tot b { font-size: var(--o-ui-xl); font-weight: 700; letter-spacing: -0.02em; }
+.tk-btn { height: var(--hit); border-radius: var(--r-soft); background: var(--tk-primary); color: var(--tk-on); display: grid; place-items: center; font-weight: 600; }
+
+/* Arus */
+.ar { width: 21rem; background: var(--ar-ground); color: var(--ar-ink); border-radius: calc(var(--r-soft) * 2); padding: var(--s-5) var(--s-4) var(--s-4); font-family: var(--f-sans); font-size: var(--o-ui); line-height: 1.35; box-shadow: var(--shadow-lift); font-variant-numeric: tabular-nums; border: var(--hair) solid var(--ar-line); }
+.ar-top { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-5); }
+.ar-top .logo { width: 1.5rem; height: 1.5rem; border-radius: 0.4rem; background: var(--ar-mint); display: grid; place-items: center; color: var(--ar-ground); }
+.ar-top .logo svg { width: 0.875rem; }
+.ar-top b { font-weight: 700; font-size: var(--o-ui-l); letter-spacing: -0.01em; }
+.ar-top .m { margin-left: auto; color: var(--ar-soft); font-size: var(--o-ui-s); }
+.ar-bal small { color: var(--ar-soft); font-size: var(--o-ui-s); }
+.ar-bal p { font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin-top: var(--s-1); }
+.ar-acc { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); margin-block: var(--s-4); }
+.ar-acc div { background: var(--ar-panel); border: var(--hair) solid var(--ar-line); border-radius: var(--r-soft); padding: var(--s-2) var(--s-3); }
+.ar-acc small { display: block; color: var(--ar-soft); font-size: var(--o-ui-s); }
+.ar-acc b { font-weight: 600; font-size: var(--o-ui-s); }
+.ar-list { background: var(--ar-panel); border: var(--hair) solid var(--ar-line); border-radius: var(--r-soft); padding: var(--s-1) var(--s-3); }
+.ar-list h5 { margin: var(--s-2) 0 var(--s-1); font-size: var(--o-ui-s); font-weight: 600; color: var(--ar-soft); }
+.ar-row { display: grid; grid-template-columns: 1fr auto; gap: var(--s-1) var(--s-3); padding-block: var(--s-2); border-top: var(--hair) solid var(--ar-line); }
+.ar-row small { color: var(--ar-soft); font-size: var(--o-ui-s); }
+.ar-row .amt { text-align: right; font-weight: 600; }
+.ar-row .amt.in { color: var(--ar-mint); }
+.ar-row .bal { text-align: right; color: var(--ar-soft); font-size: var(--o-ui-s); }
+.ar-budget { margin-top: var(--s-3); background: var(--ar-panel); border: var(--hair) solid var(--ar-line); border-radius: var(--r-soft); padding: var(--s-3); display: grid; gap: var(--s-2); }
+.ar-budget div { display: flex; justify-content: space-between; font-size: var(--o-ui-s); color: var(--ar-soft); }
+.ar-budget div b { color: var(--ar-ink); font-weight: 600; }
+.ar-bar { height: 6px; border-radius: 3px; background: var(--ar-line); }
+.ar-bar i { display: block; height: 100%; width: 12%; border-radius: 3px; background: var(--ar-mint); }
+
+/* ======================================================================
+   SITE CONTROLS
+   ====================================================================== */
+.link { color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule); text-decoration-thickness: var(--hair); text-underline-offset: 0.22em; transition: text-decoration-color var(--dur-software) var(--ease-software-ui), color var(--dur-software) var(--ease-software-ui); }
+.link:hover, .link.is-hover { text-decoration-color: var(--carbon); text-decoration-thickness: var(--stroke-2); }
+.link.is-focus { outline: var(--stroke-2) solid var(--carbon); outline-offset: 3px; border-radius: 2px; }
+.link:active, .link.is-active { color: var(--carbon); text-decoration-color: var(--carbon); }
+
+.btn { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--hit); padding: 0 var(--s-5); border: 0; border-radius: var(--r-soft); background: var(--ink); color: var(--paper); font: 600 var(--t-body-sm)/1 var(--f-sans); text-decoration: none; cursor: pointer; transition: background-color var(--dur-software) var(--ease-software-ui), transform var(--dur-software) var(--ease-software-ui); touch-action: manipulation; }
+.btn svg { width: 1rem; height: 1rem; }
+.btn:hover, .btn.is-hover { background: color-mix(in oklch, var(--ink) 86%, var(--carbon)); }
+.btn.is-focus { outline: var(--stroke-2) solid var(--carbon); outline-offset: 3px; }
+.btn:active, .btn.is-active { transform: translateY(1px); background: var(--carbon); }
+
+/* nav item: a tick box from a form; the current page is ticked by hand */
+.nav-item { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--hit); padding-inline: var(--s-2); color: var(--ink); text-decoration: none; font: 500 var(--t-body-sm)/1 var(--f-sans); border-radius: 4px; }
+.nav-item i { position: relative; width: 0.875rem; height: 0.875rem; border: var(--stroke) solid var(--ink-soft); transition: border-color var(--dur-software) var(--ease-software-ui), background-color var(--dur-software) var(--ease-software-ui); }
+.nav-item svg { position: absolute; left: -3px; top: -9px; width: 1.35rem; height: 1.35rem; color: var(--carbon); overflow: visible; }
+.nav-item:hover i, .nav-item.is-hover i { border-color: var(--ink); background: var(--counter-deep); }
+.nav-item.is-focus { outline: var(--stroke-2) solid var(--carbon); outline-offset: 2px; }
+.nav-item:active i, .nav-item.is-active i { border-color: var(--carbon); background: var(--carbon-wash); }
+
+/* the turn's progress */
+.progress { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-3); font-size: var(--t-body-sm); }
+.progress .end { font: 600 var(--t-label)/1 var(--f-print); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.progress .end.sw { font: 600 var(--t-body-sm)/1 var(--f-sans); letter-spacing: 0; text-transform: none; }
+.track { position: relative; height: var(--hit); margin-inline: var(--s-4); }
+.track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: var(--stroke-2); transform: translateY(-50%); background: var(--rule); }
+.track .fill { position: absolute; left: 0; top: 50%; height: var(--stroke-2); width: calc(var(--p) * 100%); transform: translateY(-50%); background: var(--carbon); }
+.track .mk { position: absolute; top: 50%; left: calc(var(--at) * 100%); width: var(--hair); height: var(--s-3); background: var(--ink-soft); transform: translate(-50%, -50%); }
+.handle { position: absolute; top: 50%; left: calc(var(--p) * 100%); width: var(--hit); height: var(--hit); transform: translate(-50%, -50%); border: 0; padding: 0; background: transparent; cursor: grab; display: grid; place-items: center; touch-action: none; border-radius: 50%; }
+.handle::after { content: ""; width: var(--handle); height: var(--handle); border-radius: 50%; background: var(--paper); border: var(--stroke-2) solid var(--carbon); box-shadow: var(--shadow-rest); transition: transform var(--dur-software) var(--ease-software-ui), background-color var(--dur-software) var(--ease-software-ui); }
+.handle:hover::after, .handle.is-hover::after { transform: scale(1.12); }
+.handle.is-focus { outline: var(--stroke-2) solid var(--carbon); outline-offset: 0; }
+.handle:active::after, .handle.is-active::after { background: var(--carbon); transform: scale(0.94); }
+.step { width: var(--hit); height: var(--hit); border: var(--hair) solid var(--rule); border-radius: var(--r-soft); background: transparent; color: var(--ink); display: grid; place-items: center; }
+.step svg { width: 1rem; height: 1rem; }
+.readout { font: 500 var(--t-mono)/1 var(--f-mono); color: var(--ink); min-width: 3.5ch; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* the Paper / Software switch: each side is set in its own world's type */
+.switch { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; border: var(--hair) solid var(--rule); border-radius: var(--r-soft); background: var(--counter-deep); }
+.switch .thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: calc(var(--r-soft) - 3px); background: var(--paper); box-shadow: var(--shadow-rest); transform: translateX(calc(var(--p, 0) * 100%)); }
+.switch button { position: relative; min-height: calc(var(--hit) - 6px); padding-inline: var(--s-4); border: 0; background: transparent; color: var(--ink-soft); cursor: pointer; border-radius: calc(var(--r-soft) - 3px); }
+.switch .sp { font: 600 var(--t-label)/1 var(--f-print); text-transform: uppercase; letter-spacing: 0.08em; }
+.switch .ss { font: 500 var(--t-body-sm)/1 var(--f-sans); }
+.switch button[aria-checked="true"] { color: var(--ink); }
+.switch .sp[aria-checked="true"] { color: var(--carbon); }
+.switch.is-hover button:not([aria-checked="true"]), .switch button:hover:not([aria-checked="true"]) { color: var(--ink); }
+.switch.is-focus .ss { outline: var(--stroke-2) solid var(--carbon); outline-offset: -2px; }
+.switch.is-active .thumb { transform: translateX(calc(var(--p, 0) * 100%)) scale(0.97); background: var(--carbon-wash); }
+
+/* ======================================================================
+   1 TOKENS
+   ====================================================================== */
+.tok-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-7) var(--s-5); }
+.tok-colors { grid-column: 1 / -1; }
+.formtable { width: 100%; border-collapse: collapse; font-size: var(--t-body-sm); }
+.formtable th { font: 600 var(--t-label)/1.2 var(--f-print); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); text-align: left; padding: var(--s-2) var(--s-3) var(--s-2) 0; border-bottom: var(--stroke) solid var(--ink); }
+.formtable td { padding: var(--s-3) var(--s-3) var(--s-3) 0; border-bottom: var(--hair) solid var(--rule); vertical-align: middle; }
+.formtable td.mono, .mono { font: 400 var(--t-mono)/1.4 var(--f-mono); }
+.formtable td.r { text-align: right; font-variant-numeric: tabular-nums; }
+.chip { display: inline-block; width: var(--s-6); height: var(--s-6); border-radius: var(--r-paper); border: var(--hair) solid color-mix(in oklch, var(--shade) 18%, transparent); vertical-align: middle; }
+.pass { font: 600 var(--t-label)/1 var(--f-print); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.colorcols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-7); }
+.types { grid-column: 1 / -1; }
+.type-row { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 21rem; gap: var(--s-5); align-items: baseline; padding-block: var(--s-4); border-bottom: var(--hair) solid var(--rule); }
+.type-row:first-of-type { border-top: var(--stroke) solid var(--ink); }
+.type-row .k { font: 600 var(--t-label)/1.2 var(--f-print); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.type-row .v { font: 400 var(--t-mono)/1.4 var(--f-mono); color: var(--ink-soft); }
+.ty-display { font: 600 var(--t-display)/0.98 var(--f-sans); letter-spacing: -0.035em; }
+.ty-h1 { font: 600 var(--t-h1)/1.02 var(--f-sans); letter-spacing: -0.03em; }
+.ty-h2 { font: 600 var(--t-h2)/1.1 var(--f-sans); letter-spacing: -0.02em; }
+.ty-h3 { font: 600 var(--t-h3)/1.25 var(--f-sans); letter-spacing: -0.01em; }
+.ty-body { font: 400 var(--t-body)/1.6 var(--f-sans); }
+.ty-body-sm { font: 400 var(--t-body-sm)/1.5 var(--f-sans); }
+.ty-label { font: 600 var(--t-label)/1.2 var(--f-print); letter-spacing: 0.08em; text-transform: uppercase; }
+.ty-mono { font: 400 var(--t-mono)/1.4 var(--f-mono); }
+.ty-hand { font: 400 var(--t-hand)/1.1 var(--f-hand); color: var(--carbon); }
+.tok-space { grid-column: 1 / 5; }
+.tok-radii { grid-column: 5 / 9; }
+.tok-motion { grid-column: 9 / 13; }
+.sp-row { display: grid; grid-template-columns: 3rem 1fr 4rem; gap: var(--s-3); align-items: center; padding-block: var(--s-1); font: 400 var(--t-mono)/1 var(--f-mono); color: var(--ink-soft); }
+.sp-row i { display: block; height: var(--s-3); background: var(--ink); }
+.tok-h { font: 600 var(--t-label)/1.2 var(--f-print); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); padding-bottom: var(--s-2); border-bottom: var(--stroke) solid var(--ink); margin-bottom: var(--s-4); }
+.radii { display: flex; gap: var(--s-5); align-items: flex-end; margin-bottom: var(--s-6); }
+.radii figure { display: grid; gap: var(--s-2); }
+.radii .r1 { width: 6rem; height: 7.5rem; } .radii .r2 { width: 8rem; height: 5.5rem; border-radius: var(--r-soft); }
+.radii .r2 { background: var(--tk-card); border: var(--hair) solid var(--tk-line); box-shadow: var(--shadow-rest); }
+.shadows { display: flex; gap: var(--s-5); }
+.shadows div { width: 6rem; height: 4.5rem; background: var(--paper); border-radius: var(--r-paper); }
+.motion dl { display: grid; grid-template-columns: auto 1fr; gap: var(--s-2) var(--s-4); font-size: var(--t-body-sm); }
+.motion dt { font: 600 var(--t-label)/1.5 var(--f-print); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.motion dd { font: 400 var(--t-mono)/1.5 var(--f-mono); }
+.motion h4 { margin: var(--s-5) 0 var(--s-2); font: 600 var(--t-body-sm)/1.3 var(--f-sans); }
+.motion h4.p { font: 700 var(--t-label)/1.3 var(--f-print); text-transform: uppercase; letter-spacing: 0.08em; color: var(--print); }
+.motion p { font-size: var(--t-body-sm); color: var(--ink-soft); margin-top: var(--s-2); max-width: 36ch; }
+.motion svg { width: 100%; height: 4rem; display: block; margin-top: var(--s-2); }
+
+/* ======================================================================
+   2 HERO
+   ====================================================================== */
+.site { background: var(--counter); position: relative; overflow: hidden; border-top: var(--hair) solid var(--rule); border-bottom: var(--hair) solid var(--rule); }
+.site-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--s-5); padding-block: var(--s-4); }
+.wordmark { font: 600 var(--t-body)/1 var(--f-sans); letter-spacing: -0.01em; text-decoration: none; color: var(--ink); display: inline-flex; align-items: center; min-height: var(--hit); }
+.site-nav ul { display: flex; gap: var(--s-2); }
+.menu-btn { display: none; }
+.hero { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 var(--s-5); padding-block: var(--s-8) var(--s-9); min-height: 50rem; position: relative; }
+.statement { grid-column: 1 / 8; grid-row: 1; font: 600 var(--t-display)/0.98 var(--f-sans); letter-spacing: -0.035em; text-wrap: balance; position: relative; z-index: 2; }
+.owner { grid-column: 1 / 6; grid-row: 2; margin-top: var(--s-8); display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4) var(--s-5); position: relative; z-index: 2; }
+.ofield { display: grid; gap: var(--s-1); border-bottom: var(--hair) solid var(--ink); padding-bottom: var(--s-2); }
+.ofield .k { font: 600 var(--t-label)/1 var(--f-print); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.ofield .v { font: 500 var(--t-body)/1.3 var(--f-sans); }
+.ofield .v small { display: block; color: var(--ink-soft); font-size: var(--t-body-sm); font-weight: 400; }
+.ofield.wide { grid-column: 1 / -1; }
+.ofield.wide .v { font-size: var(--t-h3); font-weight: 600; letter-spacing: -0.01em; }
+.index { grid-column: 1 / 6; grid-row: 3; margin-top: var(--s-7); position: relative; z-index: 2; }
+.index li a { display: grid; grid-template-columns: 6.5rem 1fr auto; align-items: center; gap: var(--s-4); min-height: 3.25rem; border-bottom: var(--hair) solid var(--rule); text-decoration: none; }
+.index li:first-child a { border-top: var(--hair) solid var(--rule); }
+.index b { font: 600 var(--t-body)/1 var(--f-sans); }
+.index span { font: 600 var(--t-label)/1 var(--f-print); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.index svg { width: 1.125rem; height: 1.125rem; color: var(--ink-soft); }
+.cluster { grid-column: 7 / 13; grid-row: 1 / 4; position: relative; min-height: 46rem; zoom: var(--counter-zoom); }
+.cluster > * { position: absolute; }
+.cluster .book { --tilt: 3.5deg; top: 0; right: -6.5rem; }
+.cluster .chit { --tilt: -5deg; top: 3.5rem; left: 1rem; z-index: 3; box-shadow: var(--shadow-lift), inset 0 1px 0 var(--paper-edge); }
+.cluster .banner { --tilt: 2deg; top: 28.5rem; left: -2rem; z-index: 2; }
+.cluster .env { --tilt: -3deg; top: 25rem; right: -1rem; z-index: 4; }
+
+/* ======================================================================
+   3 THE TURN
+   ====================================================================== */
+.still { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-5); padding: var(--s-6) 0; border-bottom: var(--hair) solid var(--rule); }
+.still:first-of-type { border-top: var(--stroke) solid var(--ink); }
+.still-copy { grid-column: 1 / 4; display: flex; flex-direction: column; gap: var(--s-3); }
+.still-copy .h2 { margin-top: var(--s-2); }
+.still-copy .tag { font: 500 var(--t-h3)/1.25 var(--f-sans); color: var(--ink-soft); }
+.still-copy p.cap { max-width: 30ch; }
+.still-at { margin-top: auto; font: 500 var(--t-mono)/1 var(--f-mono); color: var(--ink-soft); }
+.stage-wrap { grid-column: 4 / 13; display: grid; gap: var(--s-4); }
+.stage-top { display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); }
+.stage { position: relative; height: 34rem; background: var(--counter-deep); border-radius: var(--r-soft); overflow: hidden; }
+.stage .chit { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(var(--tilt)); --tilt: -2deg; }
+.stage .win { position: absolute; inset: var(--s-5); }
+.stage .win.tk { display: flex; flex-direction: column; }
+.stage .win .tk-body { flex: 1; }
+
+/* 50%: the fold */
+.fold-stage .chit-fold { position: absolute; left: 6%; top: 50%; width: var(--chit-w); transform: translateY(-50%) rotate(-3deg); perspective: 900px; }
+.fold-top { min-height: calc(var(--chit-h) * 0.5); padding: var(--s-5) var(--s-5) var(--s-2); border-radius: var(--r-paper) var(--r-paper) 0 0; display: flex; flex-direction: column; gap: var(--s-3); }
+.fold-bot { height: calc(var(--chit-h) * 0.5); transform-origin: top center; transform: rotateX(64deg); border-radius: 0 0 var(--r-paper) var(--r-paper); background: linear-gradient(180deg, color-mix(in oklch, var(--shade) 16%, transparent), color-mix(in oklch, var(--shade) 4%, transparent)), var(--grain), var(--paper); padding: 0 var(--s-5); }
+.fold-bot .r { height: 2.125rem; border-bottom: var(--hair) solid var(--print-hair); }
+.fold-stage .sheet.fold-top { box-shadow: var(--shadow-lift); }
+.fold-stage .win { left: 46%; right: var(--s-5); top: var(--s-5); bottom: var(--s-5); inset: var(--s-5) var(--s-5) var(--s-5) 46%; opacity: 1; }
+.fold-stage .tk-panel { border-left: 0; height: 100%; }
+.slot { height: 2rem; border: var(--hair) dashed var(--tk-line); border-radius: 0.5rem; }
+.flight { white-space: nowrap; position: absolute; z-index: 5; display: inline-flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); background: var(--grain), var(--paper); border-radius: var(--r-paper); box-shadow: var(--shadow-lift); transform: rotate(var(--ft, 0deg)); }
+.flight.mid { background: var(--tk-card); border-radius: 0.375rem; font: 500 var(--o-ui)/1 var(--f-sans); color: var(--tk-ink); }
+.flight.mid { display: grid; }
+.flight.mid > * { grid-area: 1 / 1; }
+.flight.mid .hand { font-size: var(--o-ui-l); opacity: 0.3; transform: translateY(-2px) rotate(-1.5deg); }
+.flight.mid span.sw { position: relative; }
+.flight.landed { box-shadow: none; background: transparent; }
+.paths { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; color: var(--carbon); }
+
+/* ======================================================================
+   4 ARUS PAIR
+   ====================================================================== */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-5); }
+.pair .stage { height: 40rem; display: grid; place-items: center; }
+.pair .book { --tilt: -1.5deg; }
+.pair-cap { display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); margin-bottom: var(--s-3); }
+.pair-cap .h3 span { color: var(--ink-soft); font-weight: 400; }
+
+/* ======================================================================
+   5 THE REST
+   ====================================================================== */
+.lab { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: var(--stroke) solid var(--ink); border-bottom: var(--hair) solid var(--rule); }
+.lab a { display: grid; grid-template-rows: auto auto 1fr; gap: var(--s-2); padding: var(--s-5) var(--s-5) var(--s-5) 0; text-decoration: none; min-height: 17rem; }
+.lab a + a { border-left: var(--hair) solid var(--rule); padding-left: var(--s-5); }
+.lab svg { width: 100%; height: 7.5rem; margin-bottom: var(--s-3); }
+.lab b { font: 600 var(--t-h3)/1.2 var(--f-sans); letter-spacing: -0.01em; }
+.lab p { font-size: var(--t-body-sm); color: var(--ink-soft); line-height: 1.45; }
+.rest-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-7) var(--s-5); margin-top: var(--s-9); }
+.about { grid-column: 1 / 8; }
+.about .lead { font: 500 var(--t-h3)/1.35 var(--f-sans); letter-spacing: -0.01em; max-width: 34ch; margin-bottom: var(--s-6); }
+.reg { width: 100%; border-collapse: collapse; }
+.reg caption { text-align: left; font: 600 var(--t-label)/1 var(--f-print); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); padding-bottom: var(--s-2); }
+.reg th { font: 600 var(--t-label)/1 var(--f-print); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); text-align: left; padding: var(--s-2) var(--s-3) var(--s-2) 0; border-top: var(--stroke) solid var(--ink); border-bottom: var(--hair) solid var(--ink); }
+.reg td { padding: var(--s-3) var(--s-3) var(--s-3) 0; border-bottom: var(--hair) solid var(--rule); vertical-align: baseline; }
+.reg td.d { font: 400 var(--t-mono)/1.4 var(--f-mono); color: var(--ink-soft); white-space: nowrap; }
+.reg td b { font-weight: 600; }
+.reg + .reg { margin-top: var(--s-6); }
+.contact { grid-column: 9 / 13; }
+.contact a { display: flex; justify-content: space-between; align-items: center; min-height: 4rem; border-bottom: var(--hair) solid var(--rule); text-decoration: none; font: 600 var(--t-h3)/1 var(--f-sans); letter-spacing: -0.01em; }
+.contact li:first-child a { border-top: var(--stroke) solid var(--ink); }
+.contact svg { width: 1.25rem; height: 1.25rem; color: var(--ink-soft); }
+.contact a span { font: 400 var(--t-body-sm)/1 var(--f-sans); color: var(--ink-soft); letter-spacing: 0; margin-left: auto; margin-right: var(--s-3); }
+.archive { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); align-items: baseline; padding-top: var(--s-4); border-top: var(--hair) solid var(--rule); font-size: var(--t-body-sm); color: var(--ink-soft); }
+.archive .k { font: 600 var(--t-label)/1 var(--f-print); text-transform: uppercase; letter-spacing: 0.08em; }
+.archive b { color: var(--ink); font-weight: 500; }
+
+/* ======================================================================
+   6 COMPONENTS
+   ====================================================================== */
+.states { width: 100%; border-collapse: collapse; }
+.states th { font: 600 var(--t-label)/1.2 var(--f-print); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); text-align: left; padding: var(--s-2) var(--s-4) var(--s-2) 0; border-bottom: var(--stroke) solid var(--ink); }
+.states td { padding: var(--s-5) var(--s-4) var(--s-5) 0; border-bottom: var(--hair) solid var(--rule); vertical-align: middle; }
+.states td:first-child { font: 600 var(--t-body-sm)/1.3 var(--f-sans); width: 11rem; }
+.states .track-demo { width: 9rem; }
+.states .track-demo .track { --p: 0.4; }
+.recipes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-5); margin-top: var(--s-8); }
+.recipe { background: var(--counter-deep); border-radius: var(--r-soft); padding: var(--s-6); display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: var(--s-6); align-items: start; }
+.recipe h3 { grid-column: 1 / -1; }
+.recipe ol { display: grid; gap: var(--s-3); counter-reset: n; font-size: var(--t-body-sm); line-height: 1.45; }
+.recipe li { display: grid; grid-template-columns: 1.5rem 1fr; gap: var(--s-2); }
+.recipe li::before { counter-increment: n; content: counter(n, upper-alpha); font: 600 var(--t-label)/1.45 var(--f-print); color: var(--numbering); }
+.recipe li b { font-weight: 600; }
+.demo-sheet { width: 15rem; padding: var(--s-5); display: grid; gap: var(--s-3); --tilt: -1.5deg; overflow: hidden; }
+.demo-sheet .crease { position: absolute; left: 0; right: 0; top: 58%; height: var(--s-4); background: linear-gradient(180deg, transparent, color-mix(in oklch, var(--shade) 8%, transparent) 46%, color-mix(in oklch, var(--paper-edge) 90%, transparent) 54%, transparent); }
+.demo-win { width: 17rem; }
+.demo-win .body { background: var(--tk-card); padding: var(--s-4); display: grid; gap: var(--s-2); }
+.demo-win .body div { display: flex; justify-content: space-between; }
+.demo-win .body .sub { color: var(--tk-soft); }
+
+/* ======================================================================
+   7 CASE STUDY
+   ====================================================================== */
+.cs-head { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-5); align-items: start; }
+.cs-title { grid-column: 1 / 7; padding-top: var(--s-6); }
+.cs-title .back { margin-bottom: var(--s-6); display: inline-flex; }
+.cs-title h2 { font: 600 var(--t-display)/0.95 var(--f-sans); letter-spacing: -0.04em; }
+.cs-title .tag { margin-top: var(--s-4); font: 500 var(--t-h3)/1.3 var(--f-sans); color: var(--ink-soft); }
+.cs-art { grid-column: 7 / 13; position: relative; }
+.cs-art figure { margin-left: var(--s-6); }
+.cs-art img { border-radius: var(--r-soft); border: var(--hair) solid var(--rule); box-shadow: var(--shadow-rest); }
+.cs-art figcaption { margin-top: var(--s-2); }
+.cs-art .chit { position: absolute; left: calc(var(--s-6) * -1); top: 7rem; --tilt: -6deg; z-index: 2; box-shadow: var(--shadow-lift); min-height: 0; width: 15.5rem; padding: var(--s-4); gap: var(--s-2); }
+.cs-meta { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-5); margin-top: var(--s-8); }
+.cs-meta .ofield .v { font-size: var(--t-body-sm); }
+.reading { margin-top: var(--s-8); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-5); }
+.reading .prose { grid-column: 4 / 11; max-width: var(--measure); display: grid; gap: var(--s-5); text-wrap: pretty; }
+.reading .side { grid-column: 1 / 4; }
+.prose em { font-style: normal; font-weight: 600; }
+
+/* ======================================================================
+   8 404
+   ====================================================================== */
+.nf { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-5); align-items: center; padding-block: var(--s-8); }
+.nf-copy { grid-column: 1 / 7; display: grid; gap: var(--s-5); justify-items: start; }
+.nf-copy h2 { font: 600 var(--t-h1)/1.02 var(--f-sans); letter-spacing: -0.03em; text-wrap: balance; }
+.nf-copy p { max-width: 40ch; color: var(--ink-soft); }
+.nf-paper { grid-column: 8 / 12; justify-self: center; }
+.nf-paper .chit { --tilt: 3deg; }
+.nf-paper .hand.note { position: absolute; right: -2.5rem; bottom: 6rem; transform: rotate(-8deg); font-size: var(--o-hand); }
+
+.foot { padding-block: var(--s-7); color: var(--ink-soft); font-size: var(--t-body-sm); border-top: var(--hair) solid var(--rule); }
+
+/* ======================================================================
+   PHONE (390): sections 2 to 5 recompose
+   ====================================================================== */
+@media (max-width: 640px) {
+  :root { --counter-zoom: 0.56; }
+  .doc-head { grid-template-columns: minmax(0, 1fr); }
+  .doc-head h1, .doc-head p { grid-column: 1; }
+  .spec { padding-block: var(--s-8); }
+  .tok-grid { grid-template-columns: minmax(0, 1fr); }
+  .tok-space, .tok-radii, .tok-motion { grid-column: 1; }
+  .colorcols { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+  .formtable .job { display: none; }
+  .type-row { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
+
+  .site-nav ul { display: none; }
+  .menu-btn { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--hit); padding-inline: var(--s-4); border: var(--hair) solid var(--ink); border-radius: var(--r-soft); background: transparent; font: 500 var(--t-body-sm)/1 var(--f-sans); color: var(--ink); }
+  .hero { grid-template-columns: minmax(0, 1fr); padding-block: var(--s-6) var(--s-8); min-height: 0; }
+  .statement { grid-column: 1; }
+  .owner { grid-column: 1; grid-row: 3; margin-top: var(--s-7); }
+  .cluster { grid-column: 1; grid-row: 2; min-height: 44rem; margin-top: var(--s-6); margin-inline: calc(var(--gutter) * -1 / var(--counter-zoom)); }
+  .cluster .book { right: -6rem; top: 1rem; }
+  .cluster .chit { left: 1.5rem; top: 0; }
+  .cluster .banner { left: -1rem; top: 26rem; }
+  .cluster .env { right: 1rem; top: 23rem; }
+  .index { grid-column: 1; grid-row: 4; }
+  .index li a { grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: var(--s-1) var(--s-4); padding-block: var(--s-3); }
+  .index li a span { grid-row: 2; }
+  .index li a svg { grid-row: 1 / 3; grid-column: 2; }
+
+  .still { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+  .still-copy, .stage-wrap { grid-column: 1; }
+  .still-copy p.cap { display: none; }
+  .still-at { margin-top: 0; }
+  .stage-top { flex-wrap: wrap; }
+  .stage { height: 32rem; }
+  .stage .chit { --tilt: -2deg; }
+  .stage .win.tk .tk-menu, .stage .win.tk .win-bar .crumb { display: none; }
+  .stage .win.tk { inset: var(--s-3); }
+  .tk-body { grid-template-columns: minmax(0, 1fr); }
+  .tk-panel { border-left: 0; }
+  .fold-stage .chit-fold { left: 50%; top: var(--s-4); transform: translateX(-50%) rotate(-3deg) scale(0.78); transform-origin: top center; }
+  .fold-stage .win { inset: 52% var(--s-3) var(--s-3) var(--s-3); }
+  .fold-stage .win .slot:nth-child(n+3) { display: none; }
+  .flight-a { left: 4% !important; top: 41% !important; }
+  .flight-b { left: 28% !important; top: 34% !important; }
+  .flight-c { left: 52% !important; top: 47% !important; }
+  .paths { display: none; }
+  .progress { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "track readout" "ends ends"; }
+  .progress .end { display: none; }
+  .pair { grid-template-columns: minmax(0, 1fr); gap: var(--s-7); }
+  .pair .stage { height: auto; padding: var(--s-6) 0; overflow: hidden; }
+  .pair .book { zoom: 0.74; }
+  .ar { width: min(21rem, calc(100% - var(--s-5))); }
+
+  .lab { grid-template-columns: 1fr 1fr; }
+  .lab a { min-height: 0; padding: var(--s-4) var(--s-3) var(--s-4) 0; }
+  .lab a + a { padding-left: var(--s-3); }
+  .lab a:nth-child(3) { border-left: 0; padding-left: 0; }
+  .lab a:nth-child(n+3) { border-top: var(--hair) solid var(--rule); }
+  .lab svg { height: 5rem; }
+  .rest-grid { grid-template-columns: minmax(0, 1fr); margin-top: var(--s-8); }
+  .about, .contact, .archive { grid-column: 1; }
+  .reg .hide-s { display: none; }
+
+  .states thead { display: none; }
+  .states tr { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); padding-block: var(--s-4); border-bottom: var(--hair) solid var(--rule); }
+  .states td { border: 0; padding: 0; }
+  .states td:first-child { grid-column: 1 / -1; width: auto; }
+  .recipes { grid-template-columns: minmax(0, 1fr); }
+  .recipe { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .recipe ol { justify-self: stretch; }
+  .cs-head, .reading, .nf { grid-template-columns: minmax(0, 1fr); }
+  .cs-title, .cs-art, .reading .prose, .reading .side, .nf-copy, .nf-paper { grid-column: 1; }
+  .cs-art { min-height: 26rem; margin-top: var(--s-6); }
+  .cs-art .chit { left: var(--s-2); top: 8rem; }
+  .cs-meta { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .formtable td, .formtable th { padding-right: var(--s-2); }
+  .formtable td.mono { white-space: nowrap; }
+  .nf-paper { margin-top: var(--s-6); }
+  .nf-paper .hand.note { right: -0.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h11M11 5.5 15.5 10 11 14.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 20 20"><path d="M16 10H5M9 5.5 4.5 10 9 14.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-out" viewBox="0 0 20 20"><path d="M7 13 14 6M8 6h6v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M3.5 13.2c1.6 1.1 3.2 2.7 4.6 5 2.4-5.6 6.4-10.6 12.4-15.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-left" viewBox="0 0 20 20"><path d="M12 5 7 10l5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-right" viewBox="0 0 20 20"><path d="m8 5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bowl" viewBox="0 0 20 20"><path d="M3 9h14a7 7 0 0 1-14 0ZM7 6c0-1 1-1 1-2M10 6c0-1 1-1 1-2M13 6c0-1 1-1 1-2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 20 20"><path d="M3 13c3 0 3-6 7-6s4 6 7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="wrap doc-head">
+  <h1>Forms: the paper is printed and filled in by hand; the software is set clean.</h1>
+  <p>Art direction study for the portfolio of Muhamad Fariz Warman. One counter, two type worlds. Everything on this page draws from the tokens in section 1.</p>
+</header>
+
+<!-- ============================ 1 TOKENS ============================ -->
+<section class="spec" aria-labelledby="l1">
+<div class="wrap">
+  <p class="spec-label" id="l1"><b>1</b> Tokens</p>
+  <div class="tok-grid">
+    <div class="tok-colors colorcols">
+      <table class="formtable">
+        <thead><tr><th></th><th>Counter and paper</th><th class="job">Job</th><th>OKLCH</th><th class="r">Contrast</th></tr></thead>
+        <tbody>
+          <tr><td><span class="chip" style="background:var(--counter)"></span></td><td>counter</td><td class="job">Site ground, the laminate</td><td class="mono">91.5% .022 172</td><td class="r">ground</td></tr>
+          <tr><td><span class="chip" style="background:var(--counter-deep)"></span></td><td>counter-deep</td><td class="job">Stage wells, switch track</td><td class="mono">87.5% .026 172</td><td class="r">ground</td></tr>
+          <tr><td><span class="chip" style="background:var(--ink)"></span></td><td>ink</td><td class="job">Site text</td><td class="mono">23% .030 200</td><td class="r">13.13 on counter</td></tr>
+          <tr><td><span class="chip" style="background:var(--ink-soft)"></span></td><td>ink-soft</td><td class="job">Secondary text, labels</td><td class="mono">42% .030 195</td><td class="r">6.53 / 5.78 deep</td></tr>
+          <tr><td><span class="chip" style="background:var(--paper)"></span></td><td>paper</td><td class="job">HVS sheet stock</td><td class="mono">98.3% .006 95</td><td class="r">ground</td></tr>
+          <tr><td><span class="chip" style="background:var(--paper-yellow)"></span></td><td>paper-yellow</td><td class="job">The shop banner stock</td><td class="mono">95% .055 98</td><td class="r">ground</td></tr>
+          <tr><td><span class="chip" style="background:var(--manila)"></span></td><td>manila</td><td class="job">The lab envelope</td><td class="mono">86% .060 78</td><td class="r">ground</td></tr>
+          <tr><td><span class="chip" style="background:var(--print)"></span></td><td>print</td><td class="job">The print shop's one spot ink</td><td class="mono">30% .035 165</td><td class="r">12.79 paper / 8.74 manila</td></tr>
+          <tr><td><span class="chip" style="background:var(--carbon)"></span></td><td><b>carbon</b> (accent)</td><td class="job">The hand: handwriting, and whatever the visitor moves</td><td class="mono">43% .160 264</td><td class="r">8.00 paper / 6.58 counter</td></tr>
+          <tr><td><span class="chip" style="background:var(--numbering)"></span></td><td><b>numbering</b></td><td class="job">Serial numbers on paper. Nothing else.</td><td class="mono">47% .190 25</td><td class="r">7.19 paper / 4.91 manila</td></tr>
+        </tbody>
+      </table>
+      <table class="formtable">
+        <thead><tr><th></th><th>Software (products keep theirs)</th><th class="job">Job</th><th>OKLCH</th><th class="r">Contrast</th></tr></thead>
+        <tbody>
+          <tr><td><span class="chip" style="background:var(--tk-ground)"></span></td><td>tk-ground</td><td class="job">Takar app ground</td><td class="mono">95.5% .010 250</td><td class="r">ground</td></tr>
+          <tr><td><span class="chip" style="background:var(--tk-card)"></span></td><td>tk-card</td><td class="job">Takar cards and panel</td><td class="mono">99.5% .002 250</td><td class="r">ground</td></tr>
+          <tr><td><span class="chip" style="background:var(--tk-ink)"></span></td><td>tk-ink</td><td class="job">Takar text</td><td class="mono">20% .010 260</td><td class="r">17.85 on card</td></tr>
+          <tr><td><span class="chip" style="background:var(--tk-soft)"></span></td><td>tk-soft</td><td class="job">Takar secondary</td><td class="mono">48% .012 260</td><td class="r">6.44 card / 5.74 ground</td></tr>
+          <tr><td><span class="chip" style="background:var(--tk-primary)"></span></td><td>tk-primary</td><td class="job">Black primary button</td><td class="mono">18% .010 260</td><td class="r">18.02 with tk-on</td></tr>
+          <tr><td><span class="chip" style="background:var(--ar-ground)"></span></td><td>ar-ground</td><td class="job">Arus app ground</td><td class="mono">20% .030 165</td><td class="r">15.61 with ar-ink</td></tr>
+          <tr><td><span class="chip" style="background:var(--ar-panel)"></span></td><td>ar-panel</td><td class="job">Arus panels</td><td class="mono">25% .035 165</td><td class="r">13.73 ink / 6.94 soft</td></tr>
+          <tr><td><span class="chip" style="background:var(--ar-mint)"></span></td><td>ar-mint</td><td class="job">Arus accent, money in</td><td class="mono">85% .120 165</td><td class="r">10.49 on panel</td></tr>
+          <tr><td><span class="chip" style="background:var(--rule)"></span></td><td>rule</td><td class="job">Hairlines on the counter</td><td class="mono">76% .030 178</td><td class="r">non-text</td></tr>
+          <tr><td><span class="chip" style="background:var(--shade)"></span></td><td>shade</td><td class="job">The one shadow colour</td><td class="mono">26% .035 180</td><td class="r">mixed 7 to 32%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="types">
+      <p class="tok-h">Type roles. Geist is software and the site's voice. Barlow Condensed is what a print shop set on the paper. Kalam is what a person wrote on it.</p>
+      <div class="type-row"><span class="k">Display</span><span class="ty-display">Paperwork, replaced</span><span class="v">Geist 600 · clamp(2.75rem, 1.2rem + 5.6vw, 6rem) · -0.035em</span></div>
+      <div class="type-row"><span class="k">h1</span><span class="ty-h1">Takar, every gram recorded</span><span class="v">Geist 600 · clamp(2.25rem, 1.5rem + 2.6vw, 3.75rem)</span></div>
+      <div class="type-row"><span class="k">h2</span><span class="ty-h2">The chit becomes the order panel</span><span class="v">Geist 600 · clamp(1.75rem, 1.35rem + 1.4vw, 2.5rem)</span></div>
+      <div class="type-row"><span class="k">h3</span><span class="ty-h3">Kitchen and bar station tickets</span><span class="v">Geist 600 · clamp(1.25rem, 1.1rem + 0.55vw, 1.5rem)</span></div>
+      <div class="type-row"><span class="k">Body</span><span class="ty-body">Every action is written to the device first and synced later, so a dead connection is a delay, not a stopped queue.</span><span class="v">Geist 400 · clamp(1rem, 0.95rem + 0.2vw, 1.125rem) / 1.6 · 58ch, about 70 characters</span></div>
+      <div class="type-row"><span class="k">Body-sm</span><span class="ty-body-sm">Captions, meta and interface text. Never paragraphs.</span><span class="v">Geist 400 · clamp(0.875rem, 0.85rem + 0.1vw, 0.9375rem)</span></div>
+      <div class="type-row"><span class="k">Label</span><span class="ty-label">Tanggal · Keterangan · Masuk · Keluar · Saldo</span><span class="v">Barlow Cond. 600 caps +0.08em · clamp(0.8125rem, 0.78rem + 0.12vw, 0.875rem)</span></div>
+      <div class="type-row"><span class="k">Mono</span><span class="ty-mono">progress 0.50 · 640ms</span><span class="v">Geist Mono 400 · clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem) · data only</span></div>
+      <div class="type-row"><span class="k">Hand</span><span class="ty-hand">2 Ayam bakar madu, Rp101.000</span><span class="v">Kalam 400 · clamp(1.25rem, 1.12rem + 0.5vw, 1.5rem) · carbon only</span></div>
+    </div>
+
+    <div class="tok-space">
+      <p class="tok-h">Spacing, 4px base</p>
+      <div class="sp-row"><span>s-1</span><i style="width:var(--s-1)"></i><span>0.25rem</span></div>
+      <div class="sp-row"><span>s-2</span><i style="width:var(--s-2)"></i><span>0.5rem</span></div>
+      <div class="sp-row"><span>s-3</span><i style="width:var(--s-3)"></i><span>0.75rem</span></div>
+      <div class="sp-row"><span>s-4</span><i style="width:var(--s-4)"></i><span>1rem</span></div>
+      <div class="sp-row"><span>s-5</span><i style="width:var(--s-5)"></i><span>1.5rem</span></div>
+      <div class="sp-row"><span>s-6</span><i style="width:var(--s-6)"></i><span>2rem</span></div>
+      <div class="sp-row"><span>s-7</span><i style="width:var(--s-7)"></i><span>3rem</span></div>
+      <div class="sp-row"><span>s-8</span><i style="width:var(--s-8)"></i><span>4rem</span></div>
+      <div class="sp-row"><span>s-9</span><i style="width:var(--s-9)"></i><span>6rem</span></div>
+      <div class="sp-row"><span>s-10</span><i style="width:var(--s-10)"></i><span>4 to 8rem</span></div>
+    </div>
+
+    <div class="tok-radii">
+      <p class="tok-h">Radii and shadow</p>
+      <div class="radii">
+        <figure><div class="sheet r1"></div><figcaption class="cap">r-paper 1.5px: cut</figcaption></figure>
+        <figure><div class="r2"></div><figcaption class="cap">r-soft 10px: moulded</figcaption></figure>
+      </div>
+      <div class="shadows">
+        <figure><div style="box-shadow:var(--shadow-rest)"></div><figcaption class="cap">shadow-rest</figcaption></figure>
+        <figure><div style="box-shadow:var(--shadow-lift)"></div><figcaption class="cap">shadow-lift</figcaption></figure>
+      </div>
+      <p class="cap" style="margin-top:var(--s-4)">One light, above and a little left. A contact shadow plus one soft cast, always offset down, always the shade colour. Lift only while something is held or in flight.</p>
+    </div>
+
+    <div class="tok-motion motion">
+      <p class="tok-h">Motion</p>
+      <h4 class="p">Paper</h4>
+      <dl>
+        <dt>ease</dt><dd>cubic-bezier(.16,.84,.3,1)</dd>
+        <dt>lift, travel</dt><dd>640ms</dd>
+        <dt>fold</dt><dd>900ms</dd>
+        <dt>settle</dt><dd>220ms, no overshoot</dd>
+      </dl>
+      <svg viewBox="0 0 200 60" aria-hidden="true"><path d="M2 58C35 6 70 3 198 2" fill="none" stroke="var(--carbon)" stroke-width="2"/><path d="M2 58H198" stroke="var(--rule)"/></svg>
+      <h4>Software</h4>
+      <dl>
+        <dt>ease</dt><dd>steps(3, jump-end)</dd>
+        <dt>ui ease</dt><dd>cubic-bezier(.2,0,0,1)</dd>
+        <dt>state</dt><dd>120ms</dd>
+        <dt>panel</dt><dd>200ms</dd>
+      </dl>
+      <svg viewBox="0 0 200 60" aria-hidden="true"><path d="M2 58H68V38H134V18H198V2" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M2 58H198" stroke="var(--rule)"/></svg>
+      <p>Paper has weight and lands once. Software arrives in exact steps. Reduced motion: no travel, two stills and the switch.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ============================ 2 HERO ============================ -->
+<section class="spec" aria-labelledby="l2" style="padding-bottom:0">
+<div class="wrap"><p class="spec-label" id="l2"><b>2</b> Home hero</p></div>
+<div class="site">
+  <div class="wrap">
+    <nav class="site-nav" aria-label="Main">
+      <a class="wordmark" href="#">Fariz Warman</a>
+      <ul>
+        <li><a class="nav-item" href="#" aria-current="page"><i><svg aria-hidden="true"><use href="#i-check"/></svg></i>Work</a></li>
+        <li><a class="nav-item" href="#"><i></i>Lab</a></li>
+        <li><a class="nav-item" href="#"><i></i>About</a></li>
+        <li><a class="nav-item" href="#"><i></i>Contact</a></li>
+      </ul>
+      <button class="menu-btn" type="button" aria-expanded="false">Menu</button>
+    </nav>
+    <div class="hero">
+      <h2 class="statement">I build the software that replaces the paperwork.</h2>
+      <dl class="owner">
+        <div class="ofield wide"><dt class="k">Name</dt><dd class="v">Muhamad Fariz Warman</dd></div>
+        <div class="ofield"><dt class="k">Title</dt><dd class="v">Front-end engineer<small>web &amp; motion</small></dd></div>
+        <div class="ofield"><dt class="k">City</dt><dd class="v">Jakarta<small>Front End Engineer at Pensieve</small></dd></div>
+      </dl>
+      <div class="cluster" aria-hidden="true">
+        <div class="sheet book">
+          <div class="book-head"><span class="print-title">Buku Kas</span><span class="print">Bulan <span class="hand" style="margin-left:var(--s-2)">November</span></span></div>
+          <table class="ledger">
+            <colgroup><col class="c-date"><col class="c-desc"><col class="c-amt"><col class="c-amt"><col class="c-amt"></colgroup>
+            <thead><tr><th>Tgl.</th><th>Keterangan</th><th>Masuk</th><th>Keluar</th><th>Saldo</th></tr></thead>
+            <tbody>
+              <tr><td><span class="hand s">1/11</span></td><td><span class="hand">Gaji</span></td><td class="amt"><span class="hand s">6.500.000</span></td><td></td><td class="amt"><span class="hand s">6.500.000</span></td></tr>
+              <tr><td><span class="hand s">2/11</span></td><td><span class="hand">Belanja pasar</span></td><td></td><td class="amt"><span class="hand s">185.000</span></td><td class="amt"><span class="hand s">6.315.000</span></td></tr>
+              <tr><td><span class="hand s">3/11</span></td><td><span class="hand">Token listrik</span></td><td></td><td class="amt"><span class="hand s">200.000</span></td><td class="amt"><span class="hand s">6.115.000</span></td></tr>
+              <tr><td><span class="hand s">5/11</span></td><td><span class="hand">Uang sekolah</span></td><td></td><td class="amt"><span class="hand s">450.000</span></td><td class="amt"><span class="hand s">5.665.000</span></td></tr>
+              <tr><td><span class="hand s">7/11</span></td><td><span class="hand">Jual kue</span></td><td class="amt"><span class="hand s">120.000</span></td><td></td><td class="amt"><span class="hand s">5.785.000</span></td></tr>
+              <tr><td><span class="hand s">8/11</span></td><td><span class="hand">Bensin</span></td><td></td><td class="amt"><span class="hand s">50.000</span></td><td class="amt"><span class="hand s">5.735.000</span></td></tr>
+              <tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="sheet chit">
+          <div class="glue"></div>
+          <div class="chit-head"><span class="print-title">Bon Pesanan</span><span class="no">0417</span></div>
+          <div class="chit-meta">
+            <div class="field"><span class="print">Tgl.</span><span class="hand">2/12</span></div>
+            <div class="field"><span class="print">Meja</span><span class="hand" style="font-size:var(--o-hand-l)">4</span></div>
+          </div>
+          <div class="tickrow">
+            <span class="tick print"><i><svg aria-hidden="true"><use href="#i-check"/></svg></i>Makan di sini</span>
+            <span class="tick print"><i></i>Bungkus</span>
+          </div>
+          <div class="lines">
+            <div class="colhead print"><span>Jml</span><span>Pesanan</span></div>
+            <div class="row"><span class="hand">2</span><span class="hand">Ayam bakar madu</span></div>
+            <div class="row"><span class="hand">1</span><span class="hand">Nasi goreng kampung</span></div>
+            <div class="row"><span class="hand">2</span><span class="hand">Es teh manis</span></div>
+            <div class="row"></div>
+          </div>
+          <div class="chit-total"><span class="print">Jumlah</span><span class="hand">Rp101.000</span></div>
+        </div>
+        <div class="sheet banner">
+          <div class="fold"></div>
+          <div><p class="print-title">Kopi Sudut</p><p class="line" style="margin-top:var(--s-2)">Coffee, but slower</p></div>
+          <p class="print">Specialty coffee · Bogor · since 2019</p>
+        </div>
+        <div class="sheet env">
+          <div class="prints"><span style="--bx:10%;--pt:-4deg"></span><span style="--bx:40%;--py:-0.5rem"></span><span style="--bx:62%;--pt:3deg"></span></div>
+          <div class="env-flap"></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="print-title" style="font-size:var(--o-print-l)">Cuci Cetak</span><span class="no">2291</span></div>
+          <div class="field"><span class="print">Tgl.</span><span class="hand">2/12</span></div>
+          <p class="print" style="margin-top:var(--s-1)">Hasil warna</p>
+          <div class="ticks">
+            <span class="tick print"><i><svg aria-hidden="true"><use href="#i-check"/></svg></i>Analog Gold</span>
+            <span class="tick print"><i></i>Faded Print</span>
+            <span class="tick print"><i></i>Disposable</span>
+            <span class="tick print"><i></i>Washed 90s</span>
+            <span class="tick print"><i></i>Cinema Gold</span>
+          </div>
+        </div>
+      </div>
+      <ul class="index" aria-label="The papers on the counter">
+        <li><a href="#l3"><b>Takar</b><span>The kitchen order chit</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+        <li><a href="#l4"><b>Arus</b><span>The family cash book</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+        <li><a href="#"><b>SiteOS</b><span>The shop's printed banner</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+        <li><a href="#"><b>Pixy</b><span>The photo lab envelope</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+      </ul>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ============================ 3 THE TURN ============================ -->
+<section class="spec" aria-labelledby="l3">
+<div class="wrap">
+  <p class="spec-label" id="l3"><b>3</b> The turn, Takar, three stills of one sticky stage</p>
+
+  <!-- 0 -->
+  <article class="still">
+    <div class="still-copy">
+      <h3 class="h2">Takar</h3>
+      <p class="tag">Setiap gram tercatat</p>
+      <p class="cap">The till, the kitchen tickets and the stock ledger for one cafe or restaurant, written to the device first.</p>
+      <p class="still-at">0.00 · the chit</p>
+    </div>
+    <div class="stage-wrap">
+      <div class="stage-top">
+        <div class="switch" role="radiogroup" aria-label="Show" style="--p:0"><span class="thumb"></span><button class="sp" role="radio" aria-checked="true">Paper</button><button class="ss" role="radio" aria-checked="false">Software</button></div>
+        <span class="cap">Scroll, drag the handle, or use the arrow keys</span>
+      </div>
+      <div class="stage">
+        <div class="sheet chit">
+          <div class="glue"></div>
+          <div class="chit-head"><span class="print-title">Bon Pesanan</span><span class="no">0417</span></div>
+          <div class="chit-meta">
+            <div class="field"><span class="print">Tgl.</span><span class="hand">2/12</span></div>
+            <div class="field"><span class="print">Meja</span><span class="hand" style="font-size:var(--o-hand-l)">4</span></div>
+          </div>
+          <div class="tickrow">
+            <span class="tick print"><i><svg aria-hidden="true"><use href="#i-check"/></svg></i>Makan di sini</span>
+            <span class="tick print"><i></i>Bungkus</span>
+          </div>
+          <div class="lines">
+            <div class="colhead print"><span>Jml</span><span>Pesanan</span></div>
+            <div class="row"><span class="hand">2</span><span class="hand">Ayam bakar madu</span></div>
+            <div class="row"><span class="hand">1</span><span class="hand">Nasi goreng kampung</span></div>
+            <div class="row"><span class="hand">2</span><span class="hand">Es teh manis</span></div>
+            <div class="row"></div>
+          </div>
+          <div class="chit-total"><span class="print">Jumlah</span><span class="hand">Rp101.000</span></div>
+        </div>
+      </div>
+      <div class="progress" style="--p:0">
+        <span class="end">Bon</span>
+        <div class="track"><span class="fill"></span><span class="mk" style="--at:0"></span><span class="mk" style="--at:.5"></span><span class="mk" style="--at:1"></span><button class="handle" role="slider" aria-label="Turn" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></button></div>
+        <span class="end sw">Takar</span>
+        <output class="readout">0%</output>
+      </div>
+    </div>
+  </article>
+
+  <!-- 50 -->
+  <article class="still">
+    <div class="still-copy">
+      <h3 class="h2">Takar</h3>
+      <p class="tag">Setiap gram tercatat</p>
+      <p class="cap">Fields lift with paper weight and land on software time. The sheet folds away behind them.</p>
+      <p class="still-at">0.50 · in flight</p>
+    </div>
+    <div class="stage-wrap">
+      <div class="stage-top">
+        <div class="switch" role="radiogroup" aria-label="Show" style="--p:.5"><span class="thumb"></span><button class="sp" role="radio" aria-checked="false">Paper</button><button class="ss" role="radio" aria-checked="false">Software</button></div>
+        <span class="cap">Scroll, drag the handle, or use the arrow keys</span>
+      </div>
+      <div class="stage fold-stage">
+        <div class="chit-fold">
+          <div class="sheet fold-top">
+            <div class="glue"></div>
+            <div class="chit-head"><span class="print-title">Bon Pesanan</span><span class="no">0417</span></div>
+            <div class="chit-meta">
+              <div class="field"><span class="print">Tgl.</span><span class="hand">2/12</span></div>
+              <div class="field"><span class="print">Meja</span><span class="hand ghost" aria-hidden="true" style="font-size:var(--o-hand-l)">4</span></div>
+            </div>
+            <div class="tickrow">
+              <span class="tick print"><i><svg aria-hidden="true" class="ghost"><use href="#i-check"/></svg></i>Makan di sini</span>
+              <span class="tick print"><i></i>Bungkus</span>
+            </div>
+            <div class="lines"><div class="colhead print"><span>Jml</span><span>Pesanan</span></div></div>
+          </div>
+          <div class="fold-bot"><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div></div>
+        </div>
+        <svg class="paths" viewBox="0 0 900 544" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M210 330 C 300 250, 380 250, 470 205" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="1.25"/>
+          <path d="M215 365 C 330 330, 420 300, 560 268" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="1.25"/>
+          <path d="M215 400 C 330 420, 470 380, 600 330" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="1.25"/>
+        </svg>
+        <span class="flight flight-a" style="left:31%;top:44%;--ft:-6deg"><span class="hand">2</span><span class="hand">Ayam bakar madu</span></span>
+        <span class="flight mid flight-b" style="left:47%;top:51%;--ft:-2deg"><span class="hand" aria-hidden="true">1 Nasi goreng kampung</span><span class="sw">1 × Nasi goreng kampung</span></span>
+        <span class="flight flight-c" style="left:40%;top:66%;--ft:4deg"><span class="hand">2</span><span class="hand">Es teh manis</span></span>
+        <div class="win">
+          <div class="tk-panel">
+            <h4>Pesanan baru</h4>
+            <div class="tk-input"><span>Meja</span><b>4</b></div>
+            <div class="seg"><span class="on">Makan di sini</span><span>Bungkus</span></div>
+            <div class="slot"></div><div class="slot"></div><div class="slot"></div>
+            <div class="tk-sum"><div class="sub"><span>Subtotal</span><span>Rp0</span></div><div class="tot"><span>Total</span><b>Rp0</b></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="progress" style="--p:.5">
+        <span class="end">Bon</span>
+        <div class="track"><span class="fill"></span><span class="mk" style="--at:0"></span><span class="mk" style="--at:.5"></span><span class="mk" style="--at:1"></span><button class="handle is-active" role="slider" aria-label="Turn" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button></div>
+        <span class="end sw">Takar</span>
+        <output class="readout">50%</output>
+      </div>
+    </div>
+  </article>
+
+  <!-- 100 -->
+  <article class="still">
+    <div class="still-copy">
+      <h3 class="h2">Takar</h3>
+      <p class="tag">Setiap gram tercatat</p>
+      <p class="cap">The same order, now a record the till, the kitchen and the stock ledger all read.</p>
+      <p class="still-at">1.00 · the order panel</p>
+    </div>
+    <div class="stage-wrap">
+      <div class="stage-top">
+        <div class="switch" role="radiogroup" aria-label="Show" style="--p:1"><span class="thumb"></span><button class="sp" role="radio" aria-checked="false">Paper</button><button class="ss" role="radio" aria-checked="true">Software</button></div>
+        <a class="link" href="#l7" style="font-size:var(--t-body-sm)">Read the case study</a>
+      </div>
+      <div class="stage">
+        <div class="win tk">
+          <div class="win-bar"><span class="mark"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#i-bowl"/></svg></span><b>Takar</b><span class="crumb">Ziggy Lounge / Kasir</span><span class="end"><span class="dot"></span>Tersimpan di perangkat</span></div>
+          <div class="tk-body">
+            <div class="tk-menu">
+              <h4>Menu</h4>
+              <div class="tk-item"><span>Ayam bakar madu<small>Rp32.000</small></span><span class="q">2</span><span class="tk-add"><svg viewBox="0 0 20 20"><use href="#i-plus"/></svg></span></div>
+              <div class="tk-item"><span>Ayam penyet sambal ijo<small>Rp30.000</small></span><span class="q zero">0</span><span class="tk-add"><svg viewBox="0 0 20 20"><use href="#i-plus"/></svg></span></div>
+              <div class="tk-item"><span>Nasi goreng kampung<small>Rp25.000</small></span><span class="q">1</span><span class="tk-add"><svg viewBox="0 0 20 20"><use href="#i-plus"/></svg></span></div>
+              <div class="tk-item"><span>Es teh manis<small>Rp6.000</small></span><span class="q">2</span><span class="tk-add"><svg viewBox="0 0 20 20"><use href="#i-plus"/></svg></span></div>
+              <div class="tk-item"><span>Air mineral<small>Rp5.000</small></span><span class="q zero">0</span><span class="tk-add"><svg viewBox="0 0 20 20"><use href="#i-plus"/></svg></span></div>
+            </div>
+            <div class="tk-panel">
+              <h4>Pesanan baru</h4>
+              <div class="tk-input"><span>Meja</span><b>4</b></div>
+              <div class="seg"><span class="on">Makan di sini</span><span>Bungkus</span></div>
+              <div class="tk-lines">
+                <div class="tk-line"><span class="x">2×</span><span>Ayam bakar madu</span><span>Rp64.000</span></div>
+                <div class="tk-line"><span class="x">1×</span><span>Nasi goreng kampung</span><span>Rp25.000</span></div>
+                <div class="tk-line"><span class="x">2×</span><span>Es teh manis</span><span>Rp12.000</span></div>
+              </div>
+              <div class="tk-sum">
+                <div class="sub"><span>Subtotal</span><span>Rp101.000</span></div>
+                <div class="tot"><span>Total</span><b>Rp101.000</b></div>
+                <span class="tk-btn">Buka sif untuk melayani</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="progress" style="--p:1">
+        <span class="end">Bon</span>
+        <div class="track"><span class="fill"></span><span class="mk" style="--at:0"></span><span class="mk" style="--at:.5"></span><span class="mk" style="--at:1"></span><button class="handle" role="slider" aria-label="Turn" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></button></div>
+        <span class="end sw">Takar</span>
+        <output class="readout">100%</output>
+      </div>
+    </div>
+  </article>
+</div>
+</section>
+
+<!-- ============================ 4 ARUS ============================ -->
+<section class="spec" aria-labelledby="l4">
+<div class="wrap">
+  <p class="spec-label" id="l4"><b>4</b> A second pair, Arus</p>
+  <div class="pair">
+    <div>
+      <div class="pair-cap"><p class="h3">Arus <span>as paper</span></p><div class="switch" role="radiogroup" aria-label="Show" style="--p:0"><span class="thumb"></span><button class="sp" role="radio" aria-checked="true">Paper</button><button class="ss" role="radio" aria-checked="false">Software</button></div></div>
+      <div class="stage">
+        <div class="sheet book">
+          <div class="book-head"><span class="print-title">Buku Kas</span><span class="print">Bulan <span class="hand" style="margin-left:var(--s-2)">November</span></span></div>
+          <table class="ledger">
+            <colgroup><col class="c-date"><col class="c-desc"><col class="c-amt"><col class="c-amt"><col class="c-amt"></colgroup>
+            <thead><tr><th>Tanggal</th><th>Keterangan</th><th>Masuk</th><th>Keluar</th><th>Saldo</th></tr></thead>
+            <tbody>
+              <tr><td><span class="hand s">1/11</span></td><td><span class="hand">Gaji</span></td><td class="amt"><span class="hand s">6.500.000</span></td><td></td><td class="amt"><span class="hand s">6.500.000</span></td></tr>
+              <tr><td><span class="hand s">2/11</span></td><td><span class="hand">Belanja pasar</span></td><td></td><td class="amt"><span class="hand s">185.000</span></td><td class="amt"><span class="hand s">6.315.000</span></td></tr>
+              <tr><td><span class="hand s">3/11</span></td><td><span class="hand">Token listrik</span></td><td></td><td class="amt"><span class="hand s">200.000</span></td><td class="amt"><span class="hand s">6.115.000</span></td></tr>
+              <tr><td><span class="hand s">5/11</span></td><td><span class="hand">Uang sekolah</span></td><td></td><td class="amt"><span class="hand s">450.000</span></td><td class="amt"><span class="hand s">5.665.000</span></td></tr>
+              <tr><td><span class="hand s">7/11</span></td><td><span class="hand">Jual kue</span></td><td class="amt"><span class="hand s">120.000</span></td><td></td><td class="amt"><span class="hand s">5.785.000</span></td></tr>
+              <tr><td><span class="hand s">8/11</span></td><td><span class="hand">Bensin</span></td><td></td><td class="amt"><span class="hand s">50.000</span></td><td class="amt"><span class="hand s">5.735.000</span></td></tr>
+              <tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="pair-cap"><p class="h3">Arus <span>as software</span></p><div class="switch" role="radiogroup" aria-label="Show" style="--p:1"><span class="thumb"></span><button class="sp" role="radio" aria-checked="false">Paper</button><button class="ss" role="radio" aria-checked="true">Software</button></div></div>
+      <div class="stage">
+        <div class="ar">
+          <div class="ar-top"><span class="logo"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#i-flow"/></svg></span><b>Arus</b><span class="m">Household · November</span></div>
+          <div class="ar-bal"><small>Balance, all accounts</small><p>Rp5.735.000</p></div>
+          <div class="ar-acc"><div><small>Cash</small><b>Rp735.000</b></div><div><small>Bank</small><b>Rp4.600.000</b></div><div><small>E-wallet</small><b>Rp400.000</b></div></div>
+          <div class="ar-list">
+            <h5>Transactions</h5>
+            <div class="ar-row"><span>Bensin<br><small>8 Nov · Cash</small></span><span><span class="amt" style="display:block">−50.000</span><span class="bal" style="display:block">5.735.000</span></span></div>
+            <div class="ar-row"><span>Jual kue<br><small>7 Nov · E-wallet</small></span><span><span class="amt in" style="display:block">+120.000</span><span class="bal" style="display:block">5.785.000</span></span></div>
+            <div class="ar-row"><span>Uang sekolah<br><small>5 Nov · Bank</small></span><span><span class="amt" style="display:block">−450.000</span><span class="bal" style="display:block">5.665.000</span></span></div>
+            <div class="ar-row"><span>Token listrik<br><small>3 Nov · E-wallet</small></span><span><span class="amt" style="display:block">−200.000</span><span class="bal" style="display:block">6.115.000</span></span></div>
+          </div>
+          <div class="ar-budget"><div><span>Groceries budget</span><b>185.000 of 1.500.000</b></div><div class="ar-bar"><i></i></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ============================ 5 THE REST ============================ -->
+<section class="spec" aria-labelledby="l5">
+<div class="wrap">
+  <p class="spec-label" id="l5"><b>5</b> The rest: Lab, About, Contact, archive</p>
+  <nav class="lab" aria-label="Lab studies">
+    <a href="#">
+      <svg viewBox="0 0 240 120" aria-hidden="true"><path d="M10 110H230M10 110V10" stroke="var(--rule)"/><path d="M10 110C60 20 110 12 230 10" fill="none" stroke="var(--carbon)" stroke-width="2"/><path d="M10 110H66V77H122V43H178V10H230" fill="none" stroke="var(--ink)" stroke-width="1.5"/></svg>
+      <b>Easing</b><p>The paper curve beside the software steps, scrubbed together.</p>
+    </a>
+    <a href="#">
+      <svg viewBox="0 0 240 120" aria-hidden="true"><path d="M10 40H230M10 70H230M10 100H230" stroke="var(--rule)"/><g fill="var(--ink)"><path d="M40 34l6 6-6 6-6-6z"/><path d="M120 34l6 6-6 6-6-6z"/><path d="M80 64l6 6-6 6-6-6z"/><path d="M190 64l6 6-6 6-6-6z"/><path d="M150 94l6 6-6 6-6-6z"/></g><path d="M104 14V112" stroke="var(--carbon)" stroke-width="2"/><circle cx="104" cy="14" r="5" fill="var(--carbon)"/></svg>
+      <b>Keyframes</b><p>A small hand-written sampler, one value from 0 to 1.</p>
+    </a>
+    <a href="#">
+      <svg viewBox="0 0 240 120" aria-hidden="true"><path d="M70 20H170V62H70z" fill="var(--paper)" stroke="var(--print-hair)"/><path d="M70 62H170L160 100H80z" fill="var(--counter-deep)" stroke="var(--print-hair)"/><path d="M84 34H150M84 46H140" stroke="var(--carbon)" stroke-width="2" stroke-linecap="round"/></svg>
+      <b>Paper</b><p>A sheet that folds with weight and settles without a bounce.</p>
+    </a>
+    <a href="#">
+      <svg viewBox="0 0 240 120" aria-hidden="true"><g fill="var(--paper)" stroke="var(--ink)" stroke-width="1.25"><rect x="20" y="46" width="40" height="28" rx="3"/><rect x="72" y="46" width="40" height="28" rx="3"/><rect x="124" y="46" width="40" height="28" rx="3"/></g><path d="M180 36V84H226V36" fill="none" stroke="var(--ink)" stroke-width="1.5"/><path d="M168 60h-0" stroke="var(--carbon)"/><path d="M60 98H200" stroke="var(--carbon)" stroke-width="2" stroke-dasharray="40 200"/></svg>
+      <b>Outbox</b><p>Actions queue on the device and leave when the line comes back.</p>
+    </a>
+  </nav>
+
+  <div class="rest-grid">
+    <div class="about" id="about">
+      <h3 class="h2" style="margin-bottom:var(--s-5)">About</h3>
+      <p class="lead">Front-end engineer in Jakarta, working on web and motion.</p>
+      <table class="reg">
+        <caption>Work</caption>
+        <thead><tr><th>Period</th><th>Role</th><th class="hide-s">Where</th></tr></thead>
+        <tbody>
+          <tr><td class="d">Mar 2026 to now</td><td><b>Front End Engineer</b>, Pensieve</td><td class="hide-s">South Jakarta</td></tr>
+          <tr><td class="d">Nov 2024 to Mar 2026</td><td><b>Frontend Developer</b>, K3MART</td><td class="hide-s">Tangerang</td></tr>
+          <tr><td class="d">Oct 2024</td><td><b>Intern Fullstack Developer</b>, DMS</td><td class="hide-s">Jakarta</td></tr>
+        </tbody>
+      </table>
+      <table class="reg">
+        <caption>Schools</caption>
+        <thead><tr><th>School</th><th>Study</th></tr></thead>
+        <tbody>
+          <tr><td><b>Purwadhika</b></td><td>Full-Stack Web Development</td></tr>
+          <tr><td><b>University of Al Azhar Indonesia</b></td><td>International Relations</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="contact">
+      <h3 class="h2" style="margin-bottom:var(--s-5)">Contact</h3>
+      <ul>
+        <li><a href="#">Email<span>Write</span><svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
+        <li><a href="#">GitHub<span>Code</span><svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
+        <li><a href="#">LinkedIn<span>Profile</span><svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
+        <li><a href="#">WhatsApp<span>Message</span><svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
+      </ul>
+    </div>
+    <p class="archive"><span class="k">Archive</span><span><b>3D Soda Can</b>, a follow-along of a public course</span><span><b>Pokédex</b>, a take-home exercise</span></p>
+  </div>
+</div>
+</section>
+
+<!-- ============================ 6 COMPONENTS ============================ -->
+<section class="spec" aria-labelledby="l6">
+<div class="wrap">
+  <p class="spec-label" id="l6"><b>6</b> Components</p>
+  <table class="states">
+    <thead><tr><th>Component</th><th>Rest</th><th>Hover</th><th>Focus-visible</th><th>Active</th></tr></thead>
+    <tbody>
+      <tr><td>Text link</td>
+        <td><a class="link" href="#">Read the case study</a></td>
+        <td><a class="link is-hover" href="#">Read the case study</a></td>
+        <td><a class="link is-focus" href="#">Read the case study</a></td>
+        <td><a class="link is-active" href="#">Read the case study</a></td></tr>
+      <tr><td>Button</td>
+        <td><a class="btn" href="#">Open the demo<svg aria-hidden="true"><use href="#i-out"/></svg></a></td>
+        <td><a class="btn is-hover" href="#">Open the demo<svg aria-hidden="true"><use href="#i-out"/></svg></a></td>
+        <td><a class="btn is-focus" href="#">Open the demo<svg aria-hidden="true"><use href="#i-out"/></svg></a></td>
+        <td><a class="btn is-active" href="#">Open the demo<svg aria-hidden="true"><use href="#i-out"/></svg></a></td></tr>
+      <tr><td>Navigation item<br><span class="cap">current page is ticked by hand</span></td>
+        <td><a class="nav-item" href="#"><i></i>Lab</a> <a class="nav-item" href="#"><i><svg aria-hidden="true"><use href="#i-check"/></svg></i>Work</a></td>
+        <td><a class="nav-item is-hover" href="#"><i></i>Lab</a></td>
+        <td><a class="nav-item is-focus" href="#"><i></i>Lab</a></td>
+        <td><a class="nav-item is-active" href="#"><i></i>Lab</a></td></tr>
+      <tr><td>Progress handle<br><span class="cap">44px target, arrows step 5%</span></td>
+        <td><div class="track-demo"><div class="track" style="--p:.4"><span class="fill"></span><button class="handle" aria-label="Turn"></button></div></div></td>
+        <td><div class="track-demo"><div class="track" style="--p:.4"><span class="fill"></span><button class="handle is-hover" aria-label="Turn"></button></div></div></td>
+        <td><div class="track-demo"><div class="track" style="--p:.4"><span class="fill"></span><button class="handle is-focus" aria-label="Turn"></button></div></div></td>
+        <td><div class="track-demo"><div class="track" style="--p:.4"><span class="fill"></span><button class="handle is-active" aria-label="Turn"></button></div></div></td></tr>
+      <tr><td>Paper / Software switch<br><span class="cap">each side in its own type</span></td>
+        <td><div class="switch" style="--p:0"><span class="thumb"></span><button class="sp" aria-checked="true">Paper</button><button class="ss" aria-checked="false">Software</button></div></td>
+        <td><div class="switch is-hover" style="--p:0"><span class="thumb"></span><button class="sp" aria-checked="true">Paper</button><button class="ss" aria-checked="false">Software</button></div></td>
+        <td><div class="switch is-focus" style="--p:0"><span class="thumb"></span><button class="sp" aria-checked="true">Paper</button><button class="ss" aria-checked="false">Software</button></div></td>
+        <td><div class="switch is-active" style="--p:1"><span class="thumb"></span><button class="sp" aria-checked="false">Paper</button><button class="ss" aria-checked="true">Software</button></div></td></tr>
+    </tbody>
+  </table>
+
+  <div class="recipes">
+    <div class="recipe">
+      <h3 class="h3">A sheet of paper</h3>
+      <div class="sheet demo-sheet">
+        <div class="crease"></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="print-title">Kartu Stok</span><span class="no">0088</span></div>
+        <div class="field"><span class="print">Barang</span><span class="hand">Ayam</span></div>
+        <div class="field"><span class="print">Tgl.</span><span class="hand">2/12</span></div>
+        <div class="field"><span class="print">Sisa</span><span class="hand">4,2 kg</span></div>
+      </div>
+      <ol>
+        <li><span><b>Edge.</b> Radius 1.5px, cut not moulded. A 1px lighter inset at the top, a 7% shade inset at the bottom.</span></li>
+        <li><span><b>Grain.</b> Fractal noise at 3.5% alpha, on paper only, never on the counter or on software.</span></li>
+        <li><span><b>Shadow.</b> shadow-rest lying down, shadow-lift while held. Rotation between -6 and 6 degrees; nothing on paper sits square.</span></li>
+        <li><span><b>Fold line.</b> A 16px band: shade 8% falling into paper-edge 90%, across the sheet.</span></li>
+        <li><span><b>Print.</b> Barlow Condensed caps in the one spot ink, rules at 30%. Numbers in numbering red, letterspaced.</span></li>
+        <li><span><b>Hand.</b> Kalam in carbon, baseline 3px above the rule, each line turned 0.6 to 1 degree.</span></li>
+      </ol>
+    </div>
+    <div class="recipe">
+      <h3 class="h3">A software window</h3>
+      <div class="win demo-win">
+        <div class="win-bar"><span class="mark"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#i-bowl"/></svg></span><b>Takar</b></div>
+        <div class="body"><div class="sub"><span>Subtotal</span><span>Rp101.000</span></div><div><b>Total</b><b>Rp101.000</b></div><span class="tk-btn">Buka sif untuk melayani</span></div>
+      </div>
+      <ol>
+        <li><span><b>Edge.</b> Radius 10px, a 1px hairline in the product's own line colour. Square to the page, never rotated.</span></li>
+        <li><span><b>Surface.</b> Flat product colour, no grain, no gradient.</span></li>
+        <li><span><b>Shadow.</b> The same shadow-rest as paper, so both lie on one counter under one light.</span></li>
+        <li><span><b>Type.</b> Geist, tabular numerals, the product's real labels in its own language.</span></li>
+        <li><span><b>Motion.</b> Arrives in steps(3) over 200ms. Nothing in software drifts.</span></li>
+      </ol>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ============================ 7 CASE STUDY ============================ -->
+<section class="spec" aria-labelledby="l7" id="cs">
+<div class="wrap">
+  <p class="spec-label" id="l7"><b>7</b> Case study header, Takar</p>
+  <header class="cs-head">
+    <div class="cs-title">
+      <a class="link back" href="#" style="font-size:var(--t-body-sm);align-items:center;gap:var(--s-2)"><svg width="16" height="16" aria-hidden="true"><use href="#i-back"/></svg>Back to the counter</a>
+      <h2>Takar</h2>
+      <p class="tag">Setiap gram tercatat. Every gram recorded.</p>
+    </div>
+    <div class="cs-art">
+      <figure>
+        <img src="file:///Users/FarizsMBP/Documents/portfolio/portfolio/public/assets/images/possum.png" alt="The cashier screen under the earlier name Meja: menu cards on the left, the order panel on the right with Makan di sini and Bungkus, Subtotal and Total." width="960" height="540">
+        <figcaption class="cap">The till under its earlier name, Meja.</figcaption>
+      </figure>
+      <div class="sheet chit" aria-hidden="true">
+        <div class="glue"></div>
+        <div class="chit-head"><span class="print-title">Bon</span><span class="no">0417</span></div>
+        <div class="field"><span class="print">Meja</span><span class="hand">4</span></div>
+        <div class="lines"><div class="row"><span class="hand">2</span><span class="hand">Ayam bakar madu</span></div><div class="row"><span class="hand">2</span><span class="hand">Es teh manis</span></div></div>
+      </div>
+    </div>
+    <dl class="cs-meta">
+      <div class="ofield"><dt class="k">For</dt><dd class="v">One cafe or restaurant</dd></div>
+      <div class="ofield"><dt class="k">Replaces</dt><dd class="v">The kitchen chit and the stock card</dd></div>
+      <div class="ofield"><dt class="k">Pilot</dt><dd class="v">Ziggy Lounge</dd></div>
+      <div class="ofield"><dt class="k">Interface</dt><dd class="v">Indonesian</dd></div>
+      <div class="ofield"><dt class="k">Demo</dt><dd class="v"><a class="link" href="https://possum.farizz-a.workers.dev/">possum.farizz-a.workers.dev</a></dd></div>
+    </dl>
+  </header>
+  <div class="reading">
+    <aside class="side"><p class="cap">Earlier name: Meja.</p></aside>
+    <div class="prose">
+      <p>Takar is a local-first system for one cafe or restaurant. It brings the cashier till, the kitchen and bar station tickets and a recipe-level stock ledger into one place, with an interface in Indonesian. Its line is <em>Setiap gram tercatat</em>: every gram recorded.</p>
+      <p>Every action is written to the device first and synced later, so a dead connection is a delay, not a stopped queue. Before this, the same job was done on paper, by the handwritten kitchen order chit and the stock card. The pilot and demo restaurant is Ziggy Lounge, where the chit on this page turns into the order panel.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ============================ 8 404 ============================ -->
+<section class="spec" aria-labelledby="l8">
+<div class="wrap">
+  <p class="spec-label" id="l8"><b>8</b> The 404</p>
+  <div class="nf">
+    <div class="nf-copy">
+      <h2>Nothing was ever filed under this address.</h2>
+      <p>The form is printed, numbered and blank. The pages that exist are all on the counter.</p>
+      <a class="btn" href="#"><svg aria-hidden="true"><use href="#i-back"/></svg>Back to the counter</a>
+    </div>
+    <div class="nf-paper" aria-hidden="true">
+      <div class="sheet chit">
+        <div class="glue"></div>
+        <div class="chit-head"><span class="print-title">Bon Pesanan</span><span class="no">0404</span></div>
+        <div class="chit-meta">
+          <div class="field"><span class="print">Tgl.</span></div>
+          <div class="field"><span class="print">Meja</span></div>
+        </div>
+        <div class="tickrow"><span class="tick print"><i></i>Makan di sini</span><span class="tick print"><i></i>Bungkus</span></div>
+        <div class="lines"><div class="colhead print"><span>Jml</span><span>Pesanan</span></div><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div></div>
+        <div class="chit-total"><span class="print">Jumlah</span></div>
+        <span class="hand note">kosong?</span>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<footer class="wrap foot">Forms study. Fonts: Geist, Geist Mono, Barlow Condensed, Kalam (all SIL OFL). Committed to one light look.</footer>
+</body>
+</html>

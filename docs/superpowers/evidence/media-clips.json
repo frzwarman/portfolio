@@ -1,0 +1,76 @@
+{
+ "clips": [
+  {
+   "slug": "takar",
+   "flow": "order",
+   "files": [
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/public/media/takar/order.h264.mp4",
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/public/media/takar/order.av1.mp4"
+   ],
+   "poster": "/Users/FarizsMBP/Documents/portfolio/portfolio/public/media/takar/order.jpg",
+   "seconds": 17.63,
+   "bytes_h264": 639642,
+   "bytes_av1": 672400,
+   "alt": "In the Takar local demo, a cashier opens the shift, adds Ayam bakar madu with an extra egg and an Es teh manis, sends the order to the kitchen and bar, takes Rp50.000 in cash with Rp7.000 change, and the Ziggy Lounge (demo) receipt preview appears.",
+   "quality_note": "Clean and sharp at 1280x800, with no login wall and no private data. Every state is real UI. The recorder sends frames in bursts and tool calls add 2 to 5 s of idle between actions, so I retimed it from the raw frames: animation frames keep their real spacing, idle holds are capped at about 1.2 s, and the receipt is held at the end. It is not sped up. For about 0.3 s at the start of the cashier screen the menu photos show as grey tiles while they load. The live app now has a lime accent and food photos, which differs from the near-monochrome look described in the brief."
+  },
+  {
+   "slug": "takar",
+   "flow": "station",
+   "files": [
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/public/media/takar/station.h264.mp4",
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/public/media/takar/station.av1.mp4"
+   ],
+   "poster": "/Users/FarizsMBP/Documents/portfolio/portfolio/public/media/takar/station.jpg",
+   "seconds": 10.43,
+   "bytes_h264": 156608,
+   "bytes_av1": 142964,
+   "alt": "On the Takar kitchen station screen, a ticket for Pager 2 (2x Nasi goreng kampung, 1x Soto ayam) is switched to dark mode, its printable kitchen-ticket preview is opened and closed, it is marked Siap, and Urungkan brings it back.",
+   "quality_note": "Sharp, retimed the same way as the order clip, with holds of about 1 to 1.8 s. The light-to-dark switch is instant because that is how the app does it. This is the third take: the first two came out 902 px wide with the right side cut off, and on the second the undo click also missed its 4-second window. I skipped the late-ticket state because the ticket was only 0 minutes old. Poster is the dark station with the ticket."
+  },
+  {
+   "slug": "pixy",
+   "flow": "looks",
+   "files": [
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/public/media/pixy/looks.h264.mp4",
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/public/media/pixy/looks.av1.mp4"
+   ],
+   "poster": "/Users/FarizsMBP/Documents/portfolio/portfolio/public/media/pixy/looks.jpg",
+   "seconds": 14.93,
+   "bytes_h264": 481317,
+   "bytes_av1": 350220,
+   "alt": "Pixy opens its sample sunset photo from the home page, the look thumbnails render, and the Film looks Analog Gold, Cool Negative, Disposable and Washed 90s are applied in turn before the Intensity slider is stepped down from 100 to 40.",
+   "quality_note": "Smooth, sharp, real GPU output. Retimed by capping idle holds. The thumbnails filling in reads as roughly one jump, not a visible one-by-one stagger. I moved the Intensity slider with PageDown, so it steps in 10s rather than gliding. I left out the press-and-hold compare because the browser tools cannot hold a press. Poster is the Disposable look."
+  },
+  {
+   "slug": "pixy",
+   "flow": "light",
+   "files": [
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/public/media/pixy/light.h264.mp4",
+    "/Users/FarizsMBP/Documents/portfolio/portfolio/public/media/pixy/light.av1.mp4"
+   ],
+   "poster": "/Users/FarizsMBP/Documents/portfolio/portfolio/public/media/pixy/light.jpg",
+   "seconds": 11.47,
+   "bytes_h264": 383977,
+   "bytes_av1": 327144,
+   "alt": "In the Pixy editor, the Light panel is opened and Exposure is raised step by step to +0.50, then Shadows to +40, while the photo brightens and the histogram above the sliders shifts.",
+   "quality_note": "Sharp. The change is subtle, because it is a gentle exposure lift on a dark photo. The sliders were stepped with PageUp (0.10 per step for exposure, 10 for shadows), so they move in visible steps of about 0.4 s each rather than one continuous drag. I left out Curves (it needs a point drag) and Cmd+Z undo. Two earlier takes were discarded: one rendered the photo tiny in a corner, and one came out 902 px wide."
+  }
+ ],
+ "not_recorded": [
+  "SiteOS, all four flows: the live URL redirects to a sign-in screen (\"Accounts are created by a site owner. No public sign-up.\"). Every flow in siteos.json is needs_login: true, and the evidence records no public renderer URL, so there was nothing to record without signing in. I did not guess any URLs.",
+  "Arus: excluded by the task because it needs sign-in.",
+  "Takar, selling offline and draining the queue: needs a real signed-in restaurant and a paired device; the demo skips sync.",
+  "Takar, manager PIN on a void: no login needed, but the evidence says the tap path is unverified, so I did not choose it.",
+  "Pixy, Curves and the press-and-hold compare: the tools can neither hold a press nor drag a curve point reliably.",
+  "Pixy, crop and straighten, and tiled export: not chosen. Tiled export only shows with a photo larger than 4096 px, and the sample is 1920 px. Export also ends in a file save."
+ ],
+ "concerns": [
+  "Pacing is edited. The raw screencasts run 20 to 33 s, mostly idle time while tool calls ran, and the recorder delivers frames in bursts. Each final clip was rebuilt from the real raw frames: animation frames keep their natural spacing, idle holds are capped at about 1 to 1.5 s, and the end state is held. Nothing is sped up or invented. The script is /private/tmp/claude-501/-Users-FarizsMBP-Documents-portfolio-portfolio/a10051d5-62b8-4bbd-b9fa-b6d986150f72/scratchpad/retime.py. The raw captures are unedited in /Users/FarizsMBP/Documents/portfolio/portfolio/docs/superpowers/capture/ (takar-order.mp4, takar-station.mp4, pixy-looks.mp4, pixy-light.mp4). Rejected takes were overwritten.",
+  "AV1 was encoded at crf 40, not the specified 34. At crf 34 the takar order AV1 came out larger than the H.264 (870 KB vs 640 KB), so I raised it for all four clips. Even at crf 40, takar/order.av1.mp4 (672 KB) is still a little larger than its H.264 (640 KB), because x264 handles these long static holds very well. For that clip the site may want to serve H.264 only. Every file is well under 1.5 MB.",
+  "Recorder quirk: any tab that used navigate_page recorded at 902x800 with the right side cropped, even though the viewport was set to 1280x800. Tabs opened directly with new_page, then reached by in-app clicks, recorded correctly. All final clips are 1280x800.",
+  "Asset origin: the Pixy clips show the product's bundled sample photo, and the Takar clips show the demo's menu food photos. The brief requires every asset to be original, and I could not confirm who made either set or how they are licensed.",
+  "The live Takar UI uses a lime accent and menu photos, unlike the near-monochrome look in BRIEF.md. The clips show it as it is now.",
+  "No sign-in was attempted, no real data was typed, and nothing was published or paid. The only data written was demo data in the browser's local storage: Takar demo orders #001 and #002 with a cash payment recorded in the demo, and the Pixy sample project. Nothing under src/ was changed."
+ ]
+}

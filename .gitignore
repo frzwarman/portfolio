@@ -34,3 +34,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# design sources and tool state, kept out of git
+/design/blender/
+*.blend
+*.blend1
+.omc/

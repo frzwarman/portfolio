@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Struk study</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..100,300..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@60..140,400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400&display=swap">
+<style>
+/* Layout: a shop counter with papers on it. Prose sits on the counter; anything you can touch is a piece of paper or a machine. */
+:root {
+  --counter: oklch(93.5% 0.012 285);
+  --counter-deep: oklch(89.5% 0.018 285);
+  --ink: oklch(24% 0.05 278);
+  --ink-soft: oklch(43% 0.035 278);
+  --rule: oklch(79% 0.022 282);
+  --accent: oklch(39% 0.17 272);
+  --stamp-ink: oklch(52% 0.21 27);
+  --shadow: oklch(25% 0.06 280 / 0.22);
+  --machine: oklch(27% 0.035 278);
+  --machine-edge: oklch(40% 0.04 278);
+
+  /* objects keep their own colours in both themes */
+  --paper: oklch(98.6% 0.004 250);
+  --paper-ink: oklch(23% 0.03 275);
+  --paper-soft: oklch(41% 0.02 275);
+  --paper-rule: oklch(84% 0.012 270);
+  --carbon: oklch(39% 0.17 272);
+  --carbon-line: oklch(39% 0.17 272 / 0.28);
+  --stamp: oklch(53% 0.21 27);
+  --nota-pink: oklch(89% 0.055 5);
+  --nota-yellow: oklch(94% 0.085 100);
+  --machine-ink: oklch(86% 0.02 280);
+  --machine-slot: oklch(12% 0.02 278);
+  --led: oklch(80% 0.19 150);
+  --b-bg: oklch(40% 0.13 252);
+  --b-deep: oklch(33% 0.12 252);
+  --b-ink: oklch(97% 0.01 240);
+  --b-grid: oklch(97% 0.01 240 / 0.09);
+  --b-warn: oklch(86% 0.15 88);
+  --b-ok: oklch(88% 0.15 160);
+  --c-bg: oklch(66% 0.2 36);
+  --c-ink: oklch(17% 0.03 30);
+  --c-paper: oklch(97% 0.012 85);
+
+  --f-display: "Big Shoulders Display", "Arial Narrow", "Helvetica Neue Condensed", Impact, sans-serif;
+  --f-body: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --f-mono: "Martian Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --counter: oklch(20% 0.055 277);
+    --counter-deep: oklch(24.5% 0.065 277);
+    --ink: oklch(93% 0.015 280);
+    --ink-soft: oklch(76% 0.03 280);
+    --rule: oklch(37% 0.06 277);
+    --accent: oklch(79% 0.11 272);
+    --stamp-ink: oklch(73% 0.17 27);
+    --shadow: oklch(8% 0.04 280 / 0.55);
+    --machine: oklch(31% 0.05 278);
+    --machine-edge: oklch(46% 0.06 278);
+    --paper: oklch(95.5% 0.006 250);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --counter: oklch(20% 0.055 277);
+  --counter-deep: oklch(24.5% 0.065 277);
+  --ink: oklch(93% 0.015 280);
+  --ink-soft: oklch(76% 0.03 280);
+  --rule: oklch(37% 0.06 277);
+  --accent: oklch(79% 0.11 272);
+  --stamp-ink: oklch(73% 0.17 27);
+  --shadow: oklch(8% 0.04 280 / 0.55);
+  --machine: oklch(31% 0.05 278);
+  --machine-edge: oklch(46% 0.06 278);
+  --paper: oklch(95.5% 0.006 250);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--counter); color: var(--ink); font: 400 1.0625rem/1.55 var(--f-body); -webkit-font-smoothing: antialiased; }
+p, h1, h2, h3, ol, ul, dl, dd, figure { margin: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.label { font: 500 0.6875rem/1.35 var(--f-mono); font-stretch: 87%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
+.cap { margin-top: 0.7rem; font-size: 0.8125rem; line-height: 1.45; color: var(--ink-soft); }
+.btn { min-height: 44px; padding: 0 0.95rem; border: 1.5px solid var(--ink); border-radius: 3px; background: transparent; color: var(--ink); font: 600 0.72rem/1 var(--f-mono); font-stretch: 87%; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; touch-action: manipulation; transition: background-color 120ms, color 120ms, border-color 120ms, transform 120ms; }
+.btn:active { transform: translateY(1px); }
+.btn--solid { background: var(--ink); color: var(--counter); }
+@media (hover: hover) { .btn:hover { background: var(--ink); color: var(--counter); } .btn--solid:hover { background: var(--accent); border-color: var(--accent); } }
+/* harness only: the study sits in a column like this on the real page */
+.harness { max-width: 36rem; margin: 0 auto; padding: 24px 16px 48px; }
+</style>
+<style>
+#study-paper { width: 100%; container-type: inline-size; }
+#study-paper .sp-head { display: flex; justify-content: space-between; gap: 12px; }
+#study-paper .sp-stage { position: relative; aspect-ratio: 1 / 1; touch-action: pan-y; }
+#study-paper .sp-stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+#study-paper.is-dragging canvas { cursor: grabbing; }
+#study-paper.is-still canvas { cursor: default; }
+#study-paper .sp-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; }
+#study-paper .sp-foot .cap { margin: 0; max-width: 36ch; }
+#study-paper .sp-lift { flex: none; min-width: 9.75rem; }
+#study-paper .sp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* fallback: the same chit drawn flat in CSS, in the canvas drawing's units (1u = 1/1000 of the sheet width) */
+#study-paper .sp-fallback { display: none; position: absolute; inset: 0; place-items: center; }
+#study-paper.is-flat canvas, #study-paper.is-flat .sp-lift { display: none; }
+#study-paper.is-flat .sp-fallback { display: grid; }
+#study-paper .sp-sheet {
+  --u: 0.054cqi;
+  --line: linear-gradient(var(--paper-rule), var(--paper-rule));
+  position: relative; width: calc(1000 * var(--u)); aspect-ratio: 1000 / 1200;
+  padding: calc(52 * var(--u)) calc(50 * var(--u)) 0;
+  background:
+    var(--line) calc(150 * var(--u)) calc(300 * var(--u)) / calc(2 * var(--u)) calc(860 * var(--u)),
+    var(--line) calc(50 * var(--u)) calc(780 * var(--u)) / calc(900 * var(--u)) calc(2 * var(--u)),
+    var(--line) calc(50 * var(--u)) calc(900 * var(--u)) / calc(900 * var(--u)) calc(2 * var(--u)),
+    var(--line) calc(50 * var(--u)) calc(1020 * var(--u)) / calc(900 * var(--u)) calc(2 * var(--u)),
+    var(--line) calc(50 * var(--u)) calc(1140 * var(--u)) / calc(900 * var(--u)) calc(2 * var(--u)),
+    var(--paper);
+  background-repeat: no-repeat;
+  color: var(--carbon); font-family: "Kalam", "Bradley Hand", cursive; line-height: 1;
+  transform: rotate(-3deg);
+  box-shadow: calc(5 * var(--u)) calc(8 * var(--u)) calc(6 * var(--u)) var(--shadow), calc(24 * var(--u)) calc(40 * var(--u)) calc(90 * var(--u)) calc(-20 * var(--u)) var(--shadow);
+}
+#study-paper .sp-no { display: block; height: calc(30 * var(--u)); text-align: right; font: 500 calc(24 * var(--u)) / 1 var(--f-body); color: var(--paper-soft); }
+#study-paper .sp-no b { font-weight: 600; font-size: calc(30 * var(--u)); color: var(--stamp); }
+#study-paper .sp-hd { display: flex; justify-content: space-between; align-items: flex-end; height: calc(220 * var(--u)); padding: 0 calc(30 * var(--u)) calc(66 * var(--u)) calc(20 * var(--u)); border-bottom: calc(4 * var(--u)) solid var(--paper-rule); }
+#study-paper .sp-meja { font-size: calc(100 * var(--u)); transform: rotate(-2deg); }
+#study-paper .sp-mode { font-size: calc(56 * var(--u)); padding-bottom: calc(6 * var(--u)); border-bottom: calc(4 * var(--u)) solid currentColor; }
+#study-paper .sp-rows { list-style: none; padding: 0; font-size: calc(64 * var(--u)); }
+#study-paper .sp-rows li { display: flex; align-items: flex-end; height: calc(120 * var(--u)); padding-bottom: calc(14 * var(--u)); border-bottom: calc(2 * var(--u)) solid var(--paper-rule); }
+#study-paper .sp-rows span { width: calc(100 * var(--u)); margin-right: calc(36 * var(--u)); text-align: center; }
+#study-paper .sp-total { margin: calc(34 * var(--u)) calc(12 * var(--u)) 0 calc(130 * var(--u)); padding-top: calc(12 * var(--u)); border-top: calc(4.5 * var(--u)) solid currentColor; text-align: right; font-size: calc(82 * var(--u)); }
+
+@container (max-width: 400px) {
+  #study-paper .sp-foot { flex-wrap: wrap; }
+}
+</style>
+<script>
+/* harness only: ?theme=dark or ?theme=light forces the page theme for screenshots */
+(function () { var t = new URLSearchParams(location.search).get('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); })();
+</script>
+</head>
+<body>
+<div class="harness">
+<!-- FRAGMENT START -->
+<figure id="study-paper">
+  <div class="sp-head">
+    <span class="label">Takar · the paper it replaces</span>
+    <span class="label" aria-hidden="true">Bon</span>
+  </div>
+  <div class="sp-stage">
+    <canvas aria-hidden="true"></canvas>
+    <div class="sp-fallback" aria-hidden="true">
+      <div class="sp-sheet">
+        <span class="sp-no">No. <b>0417</b></span>
+        <div class="sp-hd"><span class="sp-meja">Meja 4</span><span class="sp-mode">Makan di sini</span></div>
+        <ol class="sp-rows">
+          <li><span>2</span>Ayam bakar madu</li>
+          <li><span>1</span>Nasi goreng kampung</li>
+          <li><span>2</span>Es teh manis</li>
+        </ol>
+        <p class="sp-total">Rp101.000</p>
+      </div>
+    </div>
+    <p class="sp-sr">A handwritten kitchen order chit lying on the counter. Meja 4, makan di sini. 2 Ayam bakar madu. 1 Nasi goreng kampung. 2 Es teh manis. Total Rp101.000.</p>
+  </div>
+  <div class="sp-foot">
+    <p class="cap sp-hint">Drag a corner to lift the sheet. Let go and it settles.</p>
+    <button class="btn sp-lift" type="button">Lift corner</button>
+  </div>
+</figure>
+<script>
+(function () {
+  var root = document.getElementById('study-paper');
+  var canvas = root.querySelector('canvas');
+  var btn = root.querySelector('.sp-lift');
+  var hint = root.querySelector('.sp-hint');
+  var query = new URLSearchParams(location.search);
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var dpr = Math.min(window.devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.5 : 2);
+
+  // The sheet is 1 unit wide. Local x runs right, y up the counter; the counter is z = 0 and z points up.
+  var W = 1, H = 1.2, NX = 40, NY = 48;
+  var S = 1.2, SM = 512, ZMAX = 0.6; // shadow map: patch of counter [-S, S]^2, max height it stores
+  var LX = -0.42, LY = 0.5, LZ = 0.76, LN = Math.hypot(LX, LY, LZ); // light from the upper left
+  LX /= LN; LY /= LN; LZ /= LN;
+  var YAW = 0.045, FOV = 17 * Math.PI / 180, TILT = 30 * Math.PI / 180, DIST = 5.6, TY = 0.0;
+  // poses: [curl arc length, curl radius, curl direction angle]
+  var REST = [0.13, 0.36, -0.82], LIFT = [0.5, 0.26, -0.82], CURL = [0.56, 0.11, -0.86];
+  var R_DRAG = 0.12, W_FOLLOW = 22, W_SETTLE = 7, W_LIFT = 5.5;
+
+  var x = new Float64Array(REST), t = new Float64Array(REST), v = new Float64Array(3), w = W_SETTLE;
+  var pose = query.get('pose'), lifted = pose === 'curl' || pose === 'lift';
+  if (lifted) { x.set(pose === 'curl' ? CURL : LIFT); t.set(x); }
+
+  var gl = null, ready = false, raf = 0, last = 0, onScreen = true;
+  var progSheet, progShadow, progTable, vaoSheet, vaoTable, nIdx, fbo, smTex;
+  var vp = new Float32Array(16), eye = new Float64Array(3), fwd = new Float64Array(3), right = new Float64Array(3), up = new Float64Array(3);
+  var hit = new Float64Array(2), dragging = false, gc = 1, gs = 0, dGrab = 0, dEdge = 0;
+
+  function setLifted(on) {
+    lifted = on;
+    btn.textContent = on ? 'Lay flat' : 'Lift corner';
+  }
+  setLifted(lifted);
+  if (reduce) { root.classList.add('is-still'); hint.textContent = 'Lift corner shows the back of the sheet; Lay flat puts it down.'; }
+
+  function flat() {
+    ready = false;
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    root.classList.add('is-flat');
+    hint.textContent = 'The chit, drawn flat: this browser cannot show it in 3D.';
+  }
+
+  // ---------- shaders ----------
+  var HEAD = '#version 300 es\nprecision highp float;\n#define W ' + W.toFixed(4) + '\n#define H ' + H.toFixed(4) +
+    '\n#define S ' + S.toFixed(4) + '\n#define ZMAX ' + ZMAX.toFixed(4) + '\n#define SMR ' + SM.toFixed(1) + '\n#define PI 3.14159265\n';
+  // Arc-length-preserving cylinder wrap: the part past the fold line rolls up around a cylinder lying on the counter,
+  // and anything past half a turn lies back over the sheet at height 2R.
+  var BEND = 'uniform vec2 uDir; uniform float uFold; uniform float uR; uniform vec2 uYaw;\n' +
+    'vec3 bend(vec2 p, out vec3 n) {\n' +
+    '  vec2 perp = vec2(-uDir.y, uDir.x);\n' +
+    '  float d = dot(p, uDir) - uFold;\n' +
+    '  vec3 q = vec3(p, 0.0); n = vec3(0.0, 0.0, 1.0);\n' +
+    '  if (d > 0.0) {\n' +
+    '    float a = min(d / uR, PI);\n' +
+    '    float along = uFold + uR * sin(a) - max(d - PI * uR, 0.0);\n' +
+    '    q = vec3(uDir * along + perp * dot(p, perp), uR * (1.0 - cos(a)));\n' +
+    '    n = vec3(-uDir * sin(a), cos(a));\n' +
+    '  }\n' +
+    '  mat2 yaw = mat2(uYaw.x, uYaw.y, -uYaw.y, uYaw.x);\n' +
+    '  q.xy = yaw * q.xy; n.xy = yaw * n.xy;\n' +
+    '  return q;\n' +
+    '}\n' +
+    'vec2 sheetUv(vec2 p) { return vec2(p.x / W + 0.5, 0.5 - p.y / H); }\n' +
+    // where a point at height z lands on the counter, seen from the light (a small lift keeps a contact shadow)
+    'vec2 castUv(vec3 q, vec3 l) { return (q.xy - l.xy / l.z * (q.z + 0.007)) / (2.0 * S) + 0.5; }\n';
+
+  var VS_SHEET = HEAD + BEND +
+    'in vec2 aPos; uniform mat4 uVP; out vec3 vW; out vec3 vN; out vec2 vUv;\n' +
+    'void main() { vec3 n; vec3 q = bend(aPos, n); vW = q; vN = n; vUv = sheetUv(aPos); gl_Position = uVP * vec4(q, 1.0); }\n';
+  var FS_SHEET = HEAD + BEND +
+    'in vec3 vW; in vec3 vN; in vec2 vUv; out vec4 o;\n' +
+    'uniform sampler2D uTex; uniform sampler2D uSM; uniform vec3 uL; uniform vec3 uEye; uniform vec3 uPaper;\n' +
+    'void main() {\n' +
+    '  vec4 tex = texture(uTex, vUv);\n' +
+    '  if (tex.a < 0.02) discard;\n' +
+    '  vec3 N = normalize(vN); vec3 alb = tex.rgb; float glow = 0.0;\n' +
+    // the back: plain paper with the writing faintly showing through, mirrored, and a little light passing through
+    '  if (!gl_FrontFacing) { N = -N; alb = mix(uPaper, tex.rgb, 0.13) * 0.95; glow = 0.12 * max(dot(-N, uL), 0.0); }\n' +
+    // the cut edge catches a hairline of shade, so a fold-over reads against the sheet below
+    '  vec2 px = min(vUv, 1.0 - vUv) / fwidth(vUv);\n' +
+    '  alb *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 1.6, min(px.x, px.y)));\n' +
+    '  float ndl = max(dot(N, uL), 0.0);\n' +
+    '  float lit = min(0.4 + 0.6 * ndl / uL.z, 1.05) + glow;\n' +
+    // shadow of a fold-over on the sheet lying below it (the roll itself is left to the diffuse term)
+    '  float occ = textureLod(uSM, castUv(vW, uL), 1.0).g * ZMAX;\n' +
+    '  lit *= 1.0 - 0.3 * smoothstep(0.015, 0.07, occ - vW.z) * (1.0 - smoothstep(0.0, 0.03, vW.z));\n' +
+    '  vec3 V = normalize(uEye - vW);\n' +
+    '  float graze = pow(1.0 - max(dot(N, V), 0.0), 4.0);\n' +
+    '  o = vec4((alb * lit + 0.07 * graze * ndl) * tex.a, tex.a);\n' +
+    '}\n';
+  // shadow map: the deformed sheet projected along the light onto the counter, storing coverage and height
+  var VS_SHADOW = HEAD + BEND +
+    'in vec2 aPos; uniform vec3 uL; out float vH; out vec2 vUv;\n' +
+    'void main() { vec3 n; vec3 q = bend(aPos, n); vH = q.z; vUv = sheetUv(aPos); gl_Position = vec4(castUv(q, uL) * 2.0 - 1.0, 0.0, 1.0); }\n';
+  var FS_SHADOW = HEAD +
+    'in float vH; in vec2 vUv; uniform sampler2D uTex; out vec4 o;\n' +
+    'void main() { if (texture(uTex, vUv).a < 0.5) discard; o = vec4(1.0, vH / ZMAX, 0.0, 1.0); }\n';
+  // the counter: a soft shadow whose blur and lightness grow with the height of whatever casts it
+  var VS_TABLE = HEAD +
+    'in vec2 aPos; uniform mat4 uVP; out vec2 vUv;\n' +
+    'void main() { vUv = aPos / (2.0 * S) + 0.5; gl_Position = uVP * vec4(aPos, 0.0, 1.0); }\n';
+  var FS_TABLE = HEAD +
+    'in vec2 vUv; uniform sampler2D uSM; uniform vec3 uShade; uniform float uK; out vec4 o;\n' +
+    'void main() {\n' +
+    // mean height of the casters nearby; fades out with their coverage so the blur never snaps back to sharp
+    '  vec4 near = textureLod(uSM, vUv, 5.0);\n' +
+    '  float k = clamp(near.g / max(near.r, 0.2) * ZMAX / 0.3, 0.0, 1.0);\n' +
+    '  float lod = 1.0 + 3.4 * k; float r = (0.6 + 9.0 * k) / SMR;\n' +
+    '  float occ = 0.25 * (textureLod(uSM, vUv + vec2(r, 0.4 * r), lod).r + textureLod(uSM, vUv - vec2(r, 0.4 * r), lod).r\n' +
+    '    + textureLod(uSM, vUv + vec2(-0.4 * r, r), lod).r + textureLod(uSM, vUv + vec2(0.4 * r, -r), lod).r);\n' +
+    '  float a = (occ * mix(0.5, 0.2, k) + textureLod(uSM, vUv, 5.0).r * 0.025) * uK;\n' +
+    '  o = vec4(uShade * a, a);\n' +
+    '}\n';
+
+  function compile(type, src) {
+    var s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return s;
+  }
+  function program(vs, fs) {
+    var p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    gl.bindAttribLocation(p, 0, 'aPos');
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link');
+    var u = { p: p }, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (var i = 0; i < n; i++) { var name = gl.getActiveUniform(p, i).name; u[name] = gl.getUniformLocation(p, name); }
+    return u;
+  }
+
+  // ---------- the paper, drawn in Canvas 2D (1u = 1/1000 of the sheet width) ----------
+  var paperRgb = [1, 1, 1], shadeRgb = [0.1, 0.1, 0.2], shadeK = 1;
+  function paint(tw, th) {
+    var cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
+    cv.width = tw; cv.height = th;
+    var u = tw / 1000, cs = getComputedStyle(root), seed = 41;
+    function col(name) { return cs.getPropertyValue(name).trim(); }
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    function px(c) { g.clearRect(0, 0, 1, 1); g.fillStyle = c; g.fillRect(0, 0, 1, 1); return g.getImageData(0, 0, 1, 1).data; }
+    var p = px(col('--paper')); paperRgb = [p[0] / 255, p[1] / 255, p[2] / 255];
+    var sh = px(col('--shadow')); shadeRgb = [sh[0] / 255, sh[1] / 255, sh[2] / 255]; shadeK = 0.6 + 1.8 * sh[3] / 255;
+    g.clearRect(0, 0, 1, 1);
+
+    // silhouette, torn along the pad's perforation at the top
+    g.beginPath();
+    g.moveTo(0, th); g.lineTo(0, 15 * u);
+    for (var i = 0; i <= 1000; i += 6) g.lineTo(i * u, (8 + rnd() * 6 + (i % 12 ? 0 : 3)) * u);
+    g.lineTo(tw, 15 * u); g.lineTo(tw, th); g.closePath();
+    g.fillStyle = col('--paper'); g.fill();
+    g.save(); g.clip();
+
+    // the printed form: a qty column and ruled lines in pale ink, a red serial number
+    g.fillStyle = col('--paper-rule');
+    g.fillRect(50 * u, 298 * u, 900 * u, 4 * u);
+    for (var y = 420; y <= 1140; y += 120) g.fillRect(50 * u, y * u, 900 * u, 2 * u);
+    g.fillRect(150 * u, 300 * u, 2 * u, 860 * u);
+    g.textAlign = 'right'; g.textBaseline = 'alphabetic';
+    g.font = '600 ' + 30 * u + 'px "Instrument Sans", sans-serif'; g.fillStyle = col('--stamp');
+    g.fillText('0417', 950 * u, 82 * u);
+    var nw = g.measureText('0417').width;
+    g.font = '500 ' + 24 * u + 'px "Instrument Sans", sans-serif'; g.fillStyle = col('--paper-soft');
+    g.fillText('No.', 950 * u - nw - 8 * u, 82 * u);
+
+    // the waiter's handwriting in blue ballpoint
+    g.fillStyle = g.strokeStyle = col('--carbon');
+    g.lineCap = 'round';
+    function hand(text, hx, hy, size, rot, align) {
+      g.save(); g.translate(hx * u, hy * u); g.rotate(rot);
+      g.textAlign = align || 'left';
+      g.font = '400 ' + size * u + 'px Kalam, "Bradley Hand", cursive';
+      g.fillText(text, 0, 0); g.restore();
+    }
+    function stroke(ax, ay, cx, cy, bx, by, lw) {
+      g.lineWidth = lw * u; g.beginPath(); g.moveTo(ax * u, ay * u); g.quadraticCurveTo(cx * u, cy * u, bx * u, by * u); g.stroke();
+    }
+    g.globalAlpha = 0.94;
+    hand('Meja 4', 70, 228, 100, -0.035);
+    hand('Makan di sini', 548, 222, 56, -0.018);
+    stroke(552, 246, 720, 256, 902, 236, 4);
+    var rows = [['2', 'Ayam bakar madu'], ['1', 'Nasi goreng kampung'], ['2', 'Es teh manis']];
+    for (var r = 0; r < rows.length; r++) {
+      var by = 402 + r * 120 + (rnd() - 0.5) * 6;
+      hand(rows[r][0], 98, by, 66, -0.03, 'center');
+      hand(rows[r][1], 186, by, 64, (rnd() - 0.6) * 0.03);
+    }
+    stroke(178, 708, 560, 694, 938, 700, 4.5);
+    hand('Rp101.000', 932, 800, 82, -0.022, 'right');
+    g.restore();
+    return cv;
+  }
+
+  // ---------- camera ----------
+  function setCamera(aspect) {
+    eye[0] = 0; eye[1] = TY - DIST * Math.sin(TILT); eye[2] = DIST * Math.cos(TILT);
+    fwd[0] = 0; fwd[1] = Math.sin(TILT); fwd[2] = -Math.cos(TILT);
+    right[0] = 1; right[1] = 0; right[2] = 0;
+    up[0] = 0; up[1] = Math.cos(TILT); up[2] = Math.sin(TILT); // right x fwd
+    var f = 1 / Math.tan(FOV / 2), n = 0.1, fa = 20, i;
+    // view matrix (column-major) then projection, multiplied by hand
+    var V = [right[0], up[0], -fwd[0], 0, right[1], up[1], -fwd[1], 0, right[2], up[2], -fwd[2], 0,
+      -(right[0] * eye[0] + right[1] * eye[1] + right[2] * eye[2]),
+      -(up[0] * eye[0] + up[1] * eye[1] + up[2] * eye[2]),
+      fwd[0] * eye[0] + fwd[1] * eye[1] + fwd[2] * eye[2], 1];
+    var P = [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0];
+    for (var c = 0; c < 4; c++) for (i = 0; i < 4; i++) {
+      vp[c * 4 + i] = P[i] * V[c * 4] + P[4 + i] * V[c * 4 + 1] + P[8 + i] * V[c * 4 + 2] + P[12 + i] * V[c * 4 + 3];
+    }
+  }
+  // pointer -> sheet-local point on the counter plane
+  function pick(e) {
+    var rc = canvas.getBoundingClientRect();
+    var nx = ((e.clientX - rc.left) / rc.width) * 2 - 1, ny = 1 - ((e.clientY - rc.top) / rc.height) * 2;
+    var th = Math.tan(FOV / 2), ax = rc.width / rc.height;
+    var dx = fwd[0] + right[0] * nx * th * ax + up[0] * ny * th;
+    var dy = fwd[1] + right[1] * nx * th * ax + up[1] * ny * th;
+    var dz = fwd[2] + right[2] * nx * th * ax + up[2] * ny * th;
+    if (dz >= -1e-6) return false;
+    var k = -eye[2] / dz, wx = eye[0] + dx * k, wy = eye[1] + dy * k;
+    var c = Math.cos(YAW), s = Math.sin(YAW);
+    hit[0] = c * wx + s * wy; hit[1] = -s * wx + c * wy;
+    return true;
+  }
+
+  // ---------- motion: critically damped springs, no bounce ----------
+  function unwrap(a) { return a + 2 * Math.PI * Math.round((x[2] - a) / (2 * Math.PI)); }
+  function step(dt) {
+    if (!dragging && !lifted && x[0] < REST[0] + 0.08) t[2] = unwrap(REST[2]); // turn back to the resting corner once nearly flat
+    var e = Math.exp(-w * dt), moving = false;
+    for (var i = 0; i < 3; i++) {
+      var c1 = x[i] - t[i], c2 = v[i] + w * c1;
+      x[i] = t[i] + (c1 + c2 * dt) * e;
+      v[i] = (c2 - w * (c1 + c2 * dt)) * e;
+      if (Math.abs(x[i] - t[i]) > 4e-4 || Math.abs(v[i]) > 2e-3) moving = true; // ~0.1px
+    }
+    if (!moving) { x.set(t); v.fill(0); }
+    return moving;
+  }
+  function frame(now) {
+    raf = 0;
+    var dt = last ? Math.min((now - last) / 1000, 0.05) : 1 / 60;
+    last = now;
+    var moving = step(dt);
+    draw();
+    if (moving && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
+    else last = 0;
+  }
+  function kick() { if (ready && !raf && onScreen && !document.hidden) raf = requestAnimationFrame(frame); }
+
+  function setBend(u, c, s, fold) {
+    gl.uniform2f(u.uDir, c, s); gl.uniform1f(u.uFold, fold); gl.uniform1f(u.uR, x[1]);
+  }
+  function draw() {
+    if (!ready) return;
+    var c = Math.cos(x[2]), s = Math.sin(x[2]);
+    var fold = Math.abs(c) * W / 2 + Math.abs(s) * H / 2 - x[0];
+    // 1. shadow map
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, SM, SM);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.disable(gl.DEPTH_TEST);
+    gl.blendEquation(gl.MAX);
+    gl.useProgram(progShadow.p); setBend(progShadow, c, s, fold);
+    gl.bindVertexArray(vaoSheet);
+    gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.generateMipmap(gl.TEXTURE_2D); // unit 1 (shadow map) stays active
+    // 2. counter shadow, then the sheet
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.blendEquation(gl.FUNC_ADD);
+    gl.useProgram(progTable.p);
+    gl.bindVertexArray(vaoTable);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(progSheet.p); setBend(progSheet, c, s, fold);
+    gl.bindVertexArray(vaoSheet);
+    gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);
+  }
+
+  function resize() {
+    if (!gl || gl.isContextLost()) return;
+    var rc = canvas.getBoundingClientRect();
+    if (!rc.width) return;
+    canvas.width = Math.round(rc.width * dpr);
+    canvas.height = Math.round(rc.height * dpr);
+    setCamera(rc.width / rc.height);
+    if (!progSheet) return;
+    gl.useProgram(progSheet.p); gl.uniformMatrix4fv(progSheet.uVP, false, vp);
+    gl.uniform3f(progSheet.uEye, eye[0], eye[1], eye[2]);
+    gl.useProgram(progTable.p); gl.uniformMatrix4fv(progTable.uVP, false, vp);
+    draw();
+  }
+
+  function init(tex) {
+    var i, j;
+    progSheet = program(VS_SHEET, FS_SHEET);
+    progShadow = program(VS_SHADOW, FS_SHADOW);
+    progTable = program(VS_TABLE, FS_TABLE);
+
+    // grid of (NX+1)(NY+1) vertices in sheet-local units
+    var pos = new Float32Array((NX + 1) * (NY + 1) * 2), idx = new Uint16Array(NX * NY * 6), k = 0;
+    for (j = 0; j <= NY; j++) for (i = 0; i <= NX; i++) { pos[k++] = (i / NX - 0.5) * W; pos[k++] = (j / NY - 0.5) * H; }
+    k = 0;
+    for (j = 0; j < NY; j++) for (i = 0; i < NX; i++) {
+      var a = j * (NX + 1) + i, b = a + NX + 1;
+      idx[k++] = a; idx[k++] = a + 1; idx[k++] = b + 1; idx[k++] = a; idx[k++] = b + 1; idx[k++] = b;
+    }
+    nIdx = idx.length;
+    vaoSheet = gl.createVertexArray(); gl.bindVertexArray(vaoSheet);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+    vaoTable = gl.createVertexArray(); gl.bindVertexArray(vaoTable);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-S, -S, S, -S, -S, S, S, S]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindVertexArray(null);
+
+    // unit 0: the paper
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tex);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    var aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+    if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    // unit 1: the shadow map, rendered into and mipmapped every frame
+    gl.activeTexture(gl.TEXTURE1);
+    smTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, smTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SM, SM, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, smTex, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('fbo');
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    var cy = Math.cos(YAW), sy = Math.sin(YAW);
+    gl.useProgram(progShadow.p);
+    gl.uniform1i(progShadow.uTex, 0); gl.uniform2f(progShadow.uYaw, cy, sy); gl.uniform3f(progShadow.uL, LX, LY, LZ);
+    gl.useProgram(progSheet.p);
+    gl.uniform1i(progSheet.uTex, 0); gl.uniform1i(progSheet.uSM, 1); gl.uniform2f(progSheet.uYaw, cy, sy);
+    gl.uniform3f(progSheet.uL, LX, LY, LZ); gl.uniform3f(progSheet.uPaper, paperRgb[0], paperRgb[1], paperRgb[2]);
+    gl.useProgram(progTable.p);
+    gl.uniform1i(progTable.uSM, 1); gl.uniform3f(progTable.uShade, shadeRgb[0], shadeRgb[1], shadeRgb[2]); gl.uniform1f(progTable.uK, shadeK);
+
+    gl.clearColor(0, 0, 0, 0);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); // premultiplied; MAX ignores it in the shadow pass
+    gl.depthFunc(gl.LEQUAL);
+    ready = true;
+    resize();
+  }
+
+  // ---------- input ----------
+  function follow() {
+    // solve for the curl that brings the grabbed point under the pointer: delta = s - R sin(s/R), then flat past half a turn
+    var delta = Math.max(0, dGrab - (hit[0] * gc + hit[1] * gs)), R = R_DRAG, sg;
+    if (delta >= Math.PI * R) sg = (delta + Math.PI * R) / 2;
+    else {
+      var lo = 0, hi = Math.PI * R;
+      for (var i = 0; i < 24; i++) { sg = (lo + hi) / 2; if (sg - R * Math.sin(sg / R) < delta) lo = sg; else hi = sg; }
+    }
+    t[0] = Math.min(Math.max(sg, 0.75 * R) + Math.max(0, dEdge - dGrab), 1.76 * dEdge);
+  }
+  canvas.addEventListener('pointerdown', function (e) {
+    if (reduce || !ready || e.button > 0 || !pick(e)) return;
+    var u = hit[0] / (W / 2), q = hit[1] / (H / 2);
+    if (Math.abs(u) > 1.12 || Math.abs(q) > 1.1) return;
+    // curl toward the nearest edge, turning diagonal near a corner
+    var a = Math.atan2(Math.sign(q) * Math.pow(Math.abs(q), 4) * H / 2, Math.sign(u) * Math.pow(Math.abs(u), 4) * W / 2);
+    gc = Math.cos(a); gs = Math.sin(a);
+    dGrab = hit[0] * gc + hit[1] * gs;
+    dEdge = Math.abs(gc) * W / 2 + Math.abs(gs) * H / 2;
+    dragging = true;
+    canvas.setPointerCapture(e.pointerId);
+    root.classList.add('is-dragging');
+    if (lifted) setLifted(false);
+    t[1] = R_DRAG; t[2] = unwrap(a); w = W_FOLLOW;
+    follow();
+    kick();
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!dragging || !pick(e)) return;
+    follow();
+    kick();
+  });
+  function release() {
+    if (!dragging) return;
+    dragging = false;
+    root.classList.remove('is-dragging');
+    t[0] = REST[0]; t[1] = REST[1]; w = W_SETTLE;
+    kick();
+  }
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('lostpointercapture', release);
+
+  btn.addEventListener('click', function () {
+    setLifted(!lifted);
+    var p = lifted ? CURL : REST;
+    if (reduce) { x.set(p); t.set(p); v.fill(0); draw(); return; }
+    t[0] = p[0]; t[1] = p[1]; if (lifted) t[2] = unwrap(p[2]);
+    w = lifted ? W_LIFT : W_SETTLE;
+    kick();
+  });
+
+  // ---------- start ----------
+  if (query.get('gl') !== '0') {
+    try { gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true }); } catch (err) { gl = null; }
+  }
+  if (!gl) { flat(); return; }
+  canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); flat(); });
+
+  new ResizeObserver(resize).observe(canvas);
+  new IntersectionObserver(function (es) { onScreen = es[es.length - 1].isIntersecting; kick(); }).observe(canvas);
+  document.addEventListener('visibilitychange', kick);
+
+  var tw = Math.min(2048, Math.ceil(0.6 * Math.max(root.clientWidth, 640) * dpr * 2 / 128) * 128);
+  Promise.all([document.fonts.load('400 64px Kalam'), document.fonts.load('600 30px "Instrument Sans"')])
+    .catch(function () {})
+    .then(function () { return document.fonts.ready; })
+    .then(function () {
+      if (gl.isContextLost()) return;
+      try { init(paint(tw, Math.round(tw * H / W))); } catch (err) { flat(); }
+    });
+})();
+</script>
+<!-- FRAGMENT END -->
+</div>
+</body>
+</html>

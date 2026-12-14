@@ -1,0 +1,676 @@
+{
+ "key": "pixy",
+ "extract": {
+  "project": "Pixy",
+  "one_line": "A browser-only, non-destructive photo editor: PixiJS 8 on WebGL2 runs a four-stage GLSL pipeline over a preview-sized bitmap, stores the original file plus a small JSON edit state on the device, and re-renders the original at full resolution (tiled when large) on export. (README.md:3-6; src/engine/renderer/PhotoRenderer.ts:39-43)",
+  "problem": "The README states the goal as \"powerful editing and good-looking film/cinematic looks without sending private photos to a server\" (README.md:10-12). The engineering consequence visible in the code is that everything a server would normally do has to happen in a phone browser tab: decoding large photos without running out of memory (src/engine/image/decode.ts:28-53), keeping slider drags interactive on a constrained GPU (src/engine/image/preview.ts:29-45), exporting images larger than one GPU render target (src/features/export/exportImage.ts:70-106), and persisting projects with no backend (src/storage/repositories/BinaryAssetRepository.ts:82-98).",
+  "who_it_is_for": "Per the README: people who want to edit personal photos without an account, upload or subscription, on \"ordinary Android phones first and desktop second\" (README.md:6, 10-11). The code backs the phone-first intent with device-memory-based preview caps (src/engine/image/preview.ts:33), a bottom tool bar layout under the desktop breakpoint (src/features/editor/EditorPage.tsx:93-98), touch gestures (src/features/editor/useCanvasGestures.ts:27-29) and safe-area insets (src/styles.css:25-28). The repository contains no user research, analytics or real-device test results, so the audience is a stated intent, not a measured one.",
+  "owner_role_evidence": "git shortlog -sn --all: \"6 Fariz\" and \"2 Muhamad Fariz Warman\" (both names use the same committer email, so one person under two git identities). 8 commits total, single branch main with origin/main on GitHub. First commit 2026-09-21 16:41:09 +0700, last commit 2026-09-21 20:19:17 +0700: the entire history spans about 3 h 38 min on one day. 6 of the 8 commits (c85a28c, 2f78e26, 212e3ff, 1065409, 09a6b8c, dc3075c: every commit that adds product code) end with the trailer \"Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>\". The two commits without the trailer are one-line changes (\"first commit\" touching README.md, \"fix wrangler.toml\"). The source also carries \"ponytail:\" comments (src/lib/store.ts:5, src/features/histogram/histogramService.ts:84). What the history supports: he is the only human committer and the product was built in one AI-pair-programmed session. What it does not support: any claim of hand-writing the code alone or of long-running development. The history says nothing about who did design, direction or review.",
+  "status": "Working tree is clean at b32ed8e. Implemented in source: import (file picker, drag-and-drop, bundled sample), eight editor tools (Looks, Crop, Light, Color, HSL, Curves, Detail, Effects: src/features/editor/Toolbar.tsx:5-14), undo/redo, hold-to-compare, autosave, project list with rename/duplicate/delete, settings/storage page, export to JPEG/PNG/WebP with download and Web Share, PWA service worker with update prompt, debug overlay. Not implemented although typed or planned: masks and layers (src/types/edit.ts:193-217), worker-hosted export (docs/PLAN.md:50 vs README.md:129-130), LUT-based looks (parser exists, renderer.registerLut is never called and params.ts:50 hard-codes lutId: null). Deployment: wrangler.toml:2-8 configures a Cloudflare Worker named \"pixys\" serving ./dist as static assets with SPA fallback, and package.json:17 has \"deploy\": \"wrangler deploy\"; the worker name matches the demo subdomain, but the repository cannot prove the demo is live or which commit it serves (I did not open it). Tests, counted not run: 16 unit test files with 61 test cases (tests/unit/*.test.ts[x], Vitest + jsdom + fake-indexeddb) and 8 Playwright spec files with 13 tests (12 behavioural + 1 screenshot capture), configured for 3 device profiles: Desktop Chrome, Pixel 7, Galaxy Tab S4 (playwright.config.ts:19-23), on SwiftShader software WebGL2. No CI configuration and no committed test results exist; untracked local folders test-results/shots (27 PNGs) and qa-output/effects (12 PNGs) show the screenshot spec and the visual QA script were run locally at some point. The portfolio's current one-line description of Pixy is consistent with the code.",
+  "architecture": [
+   {
+    "label": "1. Import and decode (worker)",
+    "detail": "The file's first 16 bytes are sniffed for the real type (JPEG, PNG, WebP, AVIF; GIF and HEIC rejected), decoded with createImageBitmap honouring EXIF orientation, resized to the planned preview size, and a 320 px JPEG thumbnail is produced. The preview ImageBitmap is transferred back from the worker; if workers are unavailable it decodes inline.",
+    "source": "src/engine/image/sniff.ts:4-18; src/engine/image/decode.ts:34-78; src/engine/workers/decode.worker.ts:7-22; src/engine/image/decodeClient.ts:36-44; src/features/projects/importPhoto.ts:9-25"
+   },
+   {
+    "label": "2. Local persistence",
+    "detail": "The original file is written once under key src:<id> and the thumbnail under thumb:<id> in OPFS (directory pixy-assets), falling back to a Dexie blobs table when createWritable is missing. Project metadata + EditState + schemaVersion go to the Dexie projects table. Edits autosave with an 800 ms debounce and flush on visibilitychange/pagehide.",
+    "source": "src/storage/repositories/BinaryAssetRepository.ts:31-107; src/storage/indexeddb/db.ts:14-22; src/storage/repositories/ProjectRepository.ts:41-62; src/features/projects/autosave.ts:5-41"
+   },
+   {
+    "label": "3. Edit state and store",
+    "detail": "EditState (transform, light, color, hsl, curves, detail, effects, look) lives in a 37-line external store built on useSyncExternalStore. UI panels write to it; history is an array of EditState snapshots capped at 100, with one drag gesture recorded as one entry. The selected look is resolved on top of the base edit at render time.",
+    "source": "src/types/edit.ts:47-56; src/lib/store.ts:13-37; src/features/editor/store.ts:29, 55-112"
+   },
+   {
+    "label": "4. GPU preview pipeline",
+    "detail": "PhotoRenderer subscribes to the store directly and coalesces work into one requestAnimationFrame. Per frame: geometry pass (rotate, flip, straighten, crop via a Pixi scene graph) then colour pass (one shader: white balance and exposure in linear light, tonal controls, saturation/vibrance, 8-band HSL, 1024-entry curves LUT, fade) then detail pass (clarity, texture, dehaze, sharpen, noise reduction; skipped when inactive) then glow chains (threshold+downsample, blur H, blur V) then finish pass (chromatic aberration, bloom, halation, vignette, grain; skipped when inactive). Output goes to a mipmapped render texture shown by a viewport sprite; compare swaps to the geometry texture.",
+    "source": "src/features/editor/EditorCanvas.tsx:13-16, 60-83; src/engine/renderer/PhotoRenderer.ts:218-247, 257-364; src/engine/renderer/Pass.ts:16-49; src/engine/shaders/color.frag.glsl:63-122; src/engine/shaders/detail.frag.glsl:25-91; src/engine/shaders/finish.frag.glsl:34-82"
+   },
+   {
+    "label": "5. Looks (presets as layers)",
+    "detail": "39 built-in presets are lazy-loaded; a look is blended onto the user's edit as base + preset x intensity (sliders additive and clamped, curves interpolated toward the preset curve). Thumbnails are rendered on the same GPU renderer from a 200 px copy of the source, one per animation frame, lazily via IntersectionObserver, and cached as JPEG under cache:preset:<project>:<preset>.",
+    "source": "src/features/presets/builtin.ts:21-72; src/features/presets/registry.ts:26-34; src/features/presets/apply.ts:18-63; src/features/presets/thumbnails.ts:7-95; src/features/presets/LooksPanel.tsx:128-143"
+   },
+   {
+    "label": "6. Histogram side channel",
+    "detail": "After each rendered frame the preview is read back at 256 px on the longest edge and binned into R, G, B and luma histograms in a worker, throttled to one request per 120 ms with newest-frame-wins; an inline fallback runs if the worker is unavailable.",
+    "source": "src/engine/renderer/PhotoRenderer.ts:401-413; src/features/histogram/histogramService.ts:10, 60-87; src/engine/workers/histogram.worker.ts:5-24"
+   },
+   {
+    "label": "7. Export",
+    "detail": "The original bytes are re-decoded at full resolution and rendered through the same runPipeline as the preview: single pass if the output's longest edge is within min(maxTextureSize, 4096), otherwise tiled. The canvas is encoded to JPEG, PNG or WebP (each only if the browser can encode it), optionally re-inserting the source JPEG's EXIF with the GPS IFD blanked, then saved via a download link or the Web Share API.",
+    "source": "src/features/export/exportImage.ts:52-123, 130-160; src/features/export/sizing.ts:13-62; src/features/export/exif.ts:7-46; src/features/export/ExportDialog.tsx:72-103"
+   }
+  ],
+  "hard_problem": {
+   "title": "Seam-free full-resolution export when the image is bigger than one GPU render target",
+   "problem": "The editor works on a preview of at most 2200 px, but export must render the original (the e2e test uses 6000 x 4000) through shaders that sample neighbouring pixels (clarity uses a ring up to 14 px per 1000 px of the shorter side), blur across the frame (bloom, halation) and depend on position in the frame (vignette, grain). A phone GPU cannot hold one render target that size (the code notes a full 8192 x 8192 RGBA target is 256 MB, src/engine/image/preview.ts:49). Naively cutting the image into tiles would produce visible seams wherever a kernel reads across a tile edge, a different glow per tile, and vignette or grain restarting in every tile. The export must also look like the preview despite being rendered at several times the resolution.",
+   "solution": "One pipeline function (runPipeline) serves preview, thumbnails and export, parameterised by a Frame (tile origin and size within the full output) and a SourceRegion (which part of the source the bitmap covers). Export splits the output into tiles, renders each tile with an overlap margin sized from the widest detail kernel, trims the margin, and composites on a 2D canvas. Everything that is not local is made tile-independent: glow is rendered once for the whole frame at preview scale and sampled with full-frame UVs, vignette and grain are computed from full-frame pixel coordinates, and all radii scale with min(fullWidth, fullHeight)/1000 so preview and export match.",
+   "steps": [
+    "Decide the path: re-decode the original, compute output size, and go single-pass only if the output's longest edge is <= min(maxTextureSize, 4096) and the source fits one texture; otherwise tile (src/features/export/exportImage.ts:58-70; src/engine/image/preview.ts:48-51).",
+    "Render glow once: renderGlowForFrame runs the pipeline on the preview bitmap with bloom, halation, grain, vignette and chromatic aberration zeroed, then thresholds, downsamples (factor 2 to 16) and blurs separably to produce one low-resolution bloom and one halation texture for the whole frame (src/features/export/exportImage.ts:78; src/engine/renderer/PhotoRenderer.ts:343-364, 446-463).",
+    "Size the overlap: tileMargin returns ceil(14 x pixelScale x 2) + 4 px when the detail pass is active (14 px per 1000 px ring, sampled at most twice) and 2 px otherwise; glow needs no overlap (src/features/export/sizing.ts:53-62; src/engine/shaders/detail.frag.glsl:69).",
+    "Plan tiles: tile content edge = min(maxEdge, 2048) minus 2 x margin; planTiles divides the frame into an even cols x rows grid with floor-based boundaries so tiles exactly cover the frame (src/features/export/exportImage.ts:80-82; src/features/export/sizing.ts:37-51). By arithmetic from this code, a 6000 x 4000 export with detail active gives margin 116 px, tile edge 1816 px, a 4 x 3 grid of 12 tiles (derived, not observed in a log).",
+    "Decode only what each tile needs: sourceRegionForWindow rebuilds the renderer's forward transform (flip/scale, 90-degree rotation, straighten, crop offset), inverts it as an affine matrix, maps the padded tile window's four corners back to source pixels and takes the bounding box plus 2 px; createImageBitmap crops the full bitmap to that region (src/engine/renderer/geometry.ts:108-156; src/features/export/exportImage.ts:90-96).",
+    "Render the padded tile and trim: renderStill extends the frame by the margin on each side but clamps the padding at the image border, so edge tiles clamp to edge texels exactly like a single-pass render; the result is read back through a framed texture view because Pixi's extract ignores frame for texture targets (src/engine/renderer/PhotoRenderer.ts:390-399, 415-443).",
+    "Keep position-dependent effects continuous: the finish shader computes fuv = (uFrameOffset + vUv x uSize) / uFrameSize and uses it for the vignette centre, the grain noise cell and the glow texture lookup; uPixelScale = min(fullWidth, fullHeight)/1000 scales grain size and detail radii (src/engine/shaders/finish.frag.glsl:36-37, 52-78; src/engine/renderer/PhotoRenderer.ts:269, 315-324).",
+    "Composite and stay responsive: each trimmed tile is drawn onto an OffscreenCanvas (or a regular canvas), the sub-bitmap is closed, and the loop yields with setTimeout 0 between tiles while reporting 'Rendering tile i of n'; all export render textures are released in a finally block (src/features/export/exportImage.ts:83-104, 119-122).",
+    "Guard it with tests: unit tests check tiles exactly cover the frame, the margin grows with resolution, and the source region for a rotated downscaled tile lands in the right quadrant (tests/unit/sizing.test.ts:20, 28; tests/unit/geometry.test.ts:43, 48); a Playwright test generates a 6000 x 4000 JPEG in the browser, applies clarity 60, sharpen 40, vignette -50 and bloom 50, exports at original size, asserts 'Ready: 6000 x 4000 ... (rendered in tiles)', then decodes the file and asserts the largest 4-px brightness jump along one row (y = 300) is below 24 (tests/e2e/milestone7.spec.ts:8-89)."
+   ],
+   "sources": [
+    "src/features/export/exportImage.ts:48-123",
+    "src/features/export/sizing.ts:31-62",
+    "src/engine/renderer/PhotoRenderer.ts:257-340, 343-364, 415-468",
+    "src/engine/renderer/geometry.ts:108-156",
+    "src/engine/shaders/finish.frag.glsl:9-11, 34-82",
+    "src/engine/shaders/detail.frag.glsl:8, 19-23, 69",
+    "src/engine/image/preview.ts:47-51",
+    "tests/e2e/milestone7.spec.ts:8-89",
+    "tests/unit/sizing.test.ts:20-32",
+    "tests/unit/geometry.test.ts:43-57",
+    "README.md:91-106"
+   ]
+  },
+  "decisions": [
+   {
+    "decision": "Four fixed full-screen passes (colour, detail, glow, finish) written as explicit GLSL programs on Pixi meshes, instead of one Pixi filter per slider.",
+    "why": "All tonal and colour maths fit in one fragment shader; detail needs neighbour samples, glow needs downsampled blurs, finish composites. An explicit pipeline lets preview, thumbnails and export share one code path, and passes with nothing to do are skipped.",
+    "tradeoff": "The colour shader is a single 122-line program carrying every tonal control, so it is less modular than per-effect filters; Pixi is used only for context, texture upload, uniform sync and readback, so its built-in filter system is bypassed.",
+    "source": "README.md:73-81; src/engine/renderer/PhotoRenderer.ts:92-114, 294, 306; src/engine/renderer/Pass.ts:16-30"
+   },
+   {
+    "decision": "Persist the original bytes once plus a small EditState JSON; never store rendered pixels. Undo/redo is an in-memory array of EditState snapshots capped at 100.",
+    "why": "Edits stay non-destructive and cheap to save (the README puts EditState at about 2 KB); new shader parameters cannot corrupt old projects because migrateProject fills missing keys from defaults.",
+    "tradeoff": "Every project open re-decodes the original and re-renders; export re-decodes the full file; undo history is not persisted (install() resets past and future), so it is lost on reload.",
+    "source": "src/types/edit.ts:1, 47-56; src/features/editor/store.ts:29, 82, 135-147; src/storage/migrations.ts:15-36; README.md:40-48"
+   },
+   {
+    "decision": "A hand-rolled 37-line external store (useSyncExternalStore) instead of a state library; the renderer subscribes to it directly, outside React.",
+    "why": "Slider drags update the store and the renderer coalesces into one requestAnimationFrame, so React never re-renders the canvas.",
+    "tradeoff": "No middleware, persistence helpers or devtools; the code comment itself says to swap in Zustand if those are ever needed. Listeners receive every state change and must diff themselves.",
+    "source": "src/lib/store.ts:3-37; src/features/editor/EditorCanvas.tsx:13-16, 82-83; src/engine/renderer/PhotoRenderer.ts:218-224"
+   },
+   {
+    "decision": "Export runs on the main thread using the live preview renderer and yields between tiles, rather than in a worker with its own GPU context.",
+    "why": "It reuses the already-compiled shaders and the single code path; the planned export.worker (docs/PLAN.md:50) was not built.",
+    "tradeoff": "The README admits a very large export briefly pauses interaction, and thumbnails and export share one GPU context (namespaced render textures were added to stop a thumbnail/export texture race). Worker-hosted export is listed as roadmap item 2.",
+    "source": "README.md:129-130, 154-155, 257; src/features/export/exportImage.ts:48-51, 103; src/engine/renderer/PhotoRenderer.ts:465-468; commit 1065409 message"
+   },
+   {
+    "decision": "Looks are original slider/curve/HSL/effect parameter sets applied as an additive layer with intensity; no third-party LUT files are bundled.",
+    "why": "The user's own adjustments survive under any look and intensity is a true blend; there are no licensing questions about film emulation LUTs (THIRD_PARTY_ASSETS.md:3-5).",
+    "tradeoff": "A look can only express what the sliders, curves and procedural effects can express; the .cube parser and GPU LUT sampler exist but are not wired to any UI or preset (params.ts:50 sets lutId to null, registerLut has no caller).",
+    "source": "src/features/presets/apply.ts:18-53; src/features/presets/builtin.ts:4-7; src/engine/filters/lut.ts:5-9; src/engine/renderer/params.ts:50-51"
+   }
+  ],
+  "failure_states": [
+   {
+    "trigger": "Browser has no WebGL2, or the renderer fails to start.",
+    "response": "A 2D canvas draws the photo so the user can still see it, with an alert: 'This browser cannot use GPU effects. Pixy needs WebGL2 to edit photos.' or 'Could not start the GPU renderer. Basic viewing is unavailable on this device.' No adjustments are possible; there is no CPU fallback renderer.",
+    "source": "src/features/editor/EditorCanvas.tsx:20, 91-94, 105-117, 126-130; src/engine/renderer/PhotoRenderer.ts:144-147; README.md:150-151"
+   },
+   {
+    "trigger": "The WebGL context is lost mid-session.",
+    "response": "The renderer forwards the canvas webglcontextlost event and the editor shows 'The graphics context was lost. Reload the page to continue editing.' There is no automatic context restore.",
+    "source": "src/engine/renderer/PhotoRenderer.ts:120-121; src/features/editor/EditorCanvas.tsx:57"
+   },
+   {
+    "trigger": "The imported file is unsupported, corrupt, too large or exhausts memory during decode.",
+    "response": "decodeImage throws a typed DecodeError (codes unsupported, corrupt, memory, too-large) with user-facing text, for example 'This file is not a supported image. Use JPEG, PNG, WebP or AVIF.', 'Animated GIF editing is not supported.', or a size message above 120 MP; a worker crash rejects all pending decodes with 'The image decoder crashed. Try a smaller image.' and the home page shows the message in a role=alert block.",
+    "source": "src/engine/image/decode.ts:19-53, 74-77; src/engine/image/decodeClient.ts:23-28; src/features/projects/HomePage.tsx:65-66, 134; tests/e2e/milestone1.spec.ts:49-53"
+   },
+   {
+    "trigger": "Browser storage quota is exceeded while creating or saving a project.",
+    "response": "QuotaExceededError is wrapped as StorageFullError ('Local storage is full. Export or remove old projects before continuing.'). On create, the already-written source and thumbnail assets are deleted so no half-written project remains. On autosave the top bar shows the error instead of 'Saved on this device'; 'saved' is only set after the IndexedDB write resolves and only if the edit did not change during the write.",
+    "source": "src/storage/repositories/ProjectRepository.ts:7-19, 47-62; src/features/projects/autosave.ts:11-20; src/features/editor/TopBar.tsx:27-30; tests/unit/quota.test.ts:26"
+   },
+   {
+    "trigger": "A project's original bytes were evicted or cleared by the browser, or the record is unreadable or from a newer schema.",
+    "response": "Opening shows a 'Could not open this project' screen with 'The original photo for this project is missing from local storage. It may have been cleared by the browser.' and a 'Back to projects' button. migrateProject throws MigrationError for future schema versions or missing source data, and the project list skips unreadable records rather than crashing.",
+    "source": "src/features/projects/loadProject.ts:30-31, 39-41; src/features/editor/EditorPage.tsx:64-71; src/storage/migrations.ts:40-52; src/storage/repositories/ProjectRepository.ts:24-31; tests/e2e/milestone5.spec.ts:41"
+   }
+  ],
+  "performance": [
+   {
+    "strategy": "Edit against a planned preview, not the original",
+    "detail": "planPreview picks the working size as the minimum of: source size, a 2200 px cap, a device-memory cap (1400 px at <= 2 GB, 1800 px at <= 4 GB via navigator.deviceMemory), the screen's longest side x DPR (capped at 3) x 1.25 with a 1024 px floor, and the GPU texture limit. A notice is shown only when a device constraint, not screen fit, reduced it. The full-resolution bitmap is closed right after decode.",
+    "source": "src/engine/image/preview.ts:29-45; src/features/projects/loadProject.ts:8-21, 38; src/engine/image/decode.ts:72; tests/unit/preview.test.ts:7-31"
+   },
+   {
+    "strategy": "Keep React out of the render loop and do the minimum per frame",
+    "detail": "The renderer subscribes to the store and coalesces all changes into one requestAnimationFrame; the detail and finish passes are skipped when their parameters are zero; the 1024-entry curve LUT is rebuilt only when a string key of the curve points changes; render textures are pooled by name and re-created only on size change.",
+    "source": "src/engine/renderer/PhotoRenderer.ts:218-224, 294, 306, 370-376; src/engine/filters/curves.ts:82-85; src/engine/renderer/TexturePool.ts:7-20"
+   },
+   {
+    "strategy": "Compute glow at low resolution",
+    "detail": "Bloom and halation threshold into a target downsampled by a power-of-two factor between 2 and 16, chosen so the blur radius stays about 2 to 4 texels, then run a 9-tap separable Gaussian horizontally and vertically. In export the same low-resolution textures are reused by every tile.",
+    "source": "src/engine/renderer/PhotoRenderer.ts:343-364; src/engine/shaders/threshold.frag.glsl:11-19; src/engine/shaders/blur.frag.glsl:9-16"
+   },
+   {
+    "strategy": "Load the GPU engine only on the editor route and move side work off the main thread",
+    "detail": "Rolldown groups PixiJS into its own chunk and React + TanStack Router into a vendor chunk; the router plugin uses autoCodeSplitting and EditorPage is React.lazy; built-in presets are a dynamic import; decoding and histogram binning run in module workers; preset thumbnails render one per animation frame only when scrolled near view and are cached on disk. The README's measured table lists pixi at 504.8 kB (144.2 kB gzip) loaded on the editor route only.",
+    "source": "vite.config.ts:10, 44-56; src/routes/edit.$projectId.tsx:5; src/features/presets/registry.ts:28-29; src/features/presets/thumbnails.ts:59-94; src/features/presets/LooksPanel.tsx:132-137; README.md:218-229"
+   }
+  ],
+  "limitations": [
+   "Built in one day with an AI co-author: all 8 commits are dated 2026-09-21 within about 3 h 38 min and 6 of them carry a 'Co-Authored-By: Claude Fable 5.1' trailer. A case study must describe his role accordingly (direction, architecture decisions, verification) and must not imply solo hand-coding or a long build.",
+   "The README and the Milestone 3 commit message say 40 built-in looks; src/features/presets/builtin.ts:23-71 defines 39 (Essentials 6, Film 7, Cinematic 7, Street 6, Portrait 6, Experimental 7). The unit test only checks 25 to 40. Use 39.",
+   "WebGL2 is mandatory; without it the app only displays the photo. There is no CPU fallback renderer and no automatic recovery after context loss (README.md:150-151).",
+   "No RAW, HEIC/HEIF, TIFF or animated GIF; AVIF only where the browser decodes it; export formats depend on what the browser's canvas can encode (README.md:138-146; src/engine/image/sniff.ts:15).",
+   "Export runs on the main thread on the same GPU context as the preview; a very large export pauses interaction. The export worker in docs/PLAN.md:50 was not built (README.md:129-130).",
+   "Masks and layers exist only as TypeScript types; nothing is rendered or exposed (src/types/edit.ts:193-217). The .cube LUT parser and shader sampler are unused at runtime (src/engine/renderer/params.ts:50).",
+   "Dehaze and noise reduction are simple local estimators labelled beta in the UI (src/features/editor/EditSlider.tsx:61; src/features/editor/panels/DetailPanel.tsx:11).",
+   "Storage is the browser's: it can be evicted or cleared, there is no sync, account or backup, and undo history is not persisted across reloads (src/features/projects/SettingsPage.tsx:49; src/features/editor/store.ts:139).",
+   "One photo per project, no batch editing, no print sizes; metadata preservation only works JPEG to JPEG and only reads the first 256 KB of the source for EXIF (src/features/export/exportImage.ts:109-110).",
+   "UI is English only (index.html:2 lang=\"en\"); there is no i18n layer and no Indonesian copy anywhere in the repository.",
+   "The repository does not prove the tests pass: I did not run them, there is no CI configuration and no committed results. End-to-end tests run on SwiftShader software WebGL2, not on a real GPU or phone.",
+   "The seam test samples a single horizontal row at y = 300 (tests/e2e/milestone7.spec.ts:69-70), so it exercises the vertical tile borders in that band, not horizontal borders or every effect combination.",
+   "No real-device evidence: every checkbox in docs/QA-CHECKLIST.md:25-41 is unchecked, and the README's runtime figures are from headless Chromium with software GL, which it calls 'a pessimistic floor' (README.md:232-234). No Lighthouse, Core Web Vitals or frame-rate measurements are recorded.",
+   "The repository does not prove a live deployment or any users: it holds only wrangler.toml and a deploy script; the demo URL does not appear anywhere in tracked files. README.md:12 still calls the host 'Cloudflare Pages' while the config deploys a Worker with static assets.",
+   "No LICENSE file; package.json marks the package private. The project should not be described as open source."
+  ],
+  "paper_link": {
+   "fit": "The pairing holds, with one caveat. What holds: Pixy's data model is literally negative-plus-instructions. The original file is written once and never mutated (the negative), the EditState is the lab's processing order, and export is the print run ('ORIGINAL BYTES + EditState => render', README.md:42-44). The Looks panel is a contact sheet in the strict sense: small square frames of the same picture, each printed through a different treatment, rendered by the same pipeline at 200 px (src/features/presets/thumbnails.ts:7, 79-81). The Export dialog is an order form with the fields a print envelope carries: format, quality, size, options, estimate. Several look names are already lab vocabulary (Cool Negative, Faded Print, Disposable, Warm 35, Bleach). The caveat: a real contact sheet shows many frames from one roll, whereas Pixy's sheet shows one frame in many looks (closer to a lab's test strip or ring-around). The home page's 'Recent projects' grid (4:3 thumbnails with name, pixel size and file size) is the element that matches the many-frames reading. Things a real envelope has that Pixy does not, and which must not be invented: print sizes such as 4R, quantities, prices, order numbers, customer name, lab name, pickup date, and any Indonesian wording. Sizes in Pixy are pixel edges and aspect ratios, not paper sizes.",
+   "authentic_details": [
+    {
+     "detail": "Order-form fields in exact UI order: Format (segmented: JPEG / PNG / WEBP, only those the browser can encode); Quality (slider 40 to 100, shown as e.g. '90%', hidden for PNG; default 90); Dimensions (shown as 'W x H'; options Original / 4K / 2048 px / 1080 px / Custom, custom labelled 'Longest edge ... px', default custom 1600); Metadata ('Preserve basic metadata', helper 'Camera and exposure info from the original JPEG. Location is removed.'; then 'Keep GPS location', helper 'Off by default for privacy.'); 'Estimated size: approximately <bytes>'; button 'Export Photo'.",
+     "source": "src/features/export/ExportDialog.tsx:109-151; src/features/export/sizing.ts:4-10; src/storage/repositories/SettingsRepository.ts:14-23"
+    },
+    {
+     "detail": "Envelope header and receipt lines: dialog title 'Export' with the line 'Rendered on your device. Nothing is uploaded.'; progress labels 'Decoding original', 'Rendering', 'Rendering tile 3 of 12' (pattern 'Rendering tile i of n'), 'Encoding', 'Done'; result line 'Ready: 6000 x 4000, <bytes> (rendered in tiles)'; actions 'Save', 'Share', 'Change settings'. Output file name pattern: '<project name>-pixy.jpg' (also .png, .webp).",
+     "source": "src/features/export/ExportDialog.tsx:26-27, 70, 158-165; src/features/export/exportImage.ts:55, 74, 89, 107, 117, 125-127"
+    },
+    {
+     "detail": "Contact-sheet frame labels: the 39 look names by category. Essentials: Natural, Clean, Bright, Soft, Crisp, Food Pop. Film: Analog Gold, Warm 35, Cool Negative, Faded Print, Disposable, Dusty Film, Washed 90s. Cinematic: Cinema Gold, Moonlight, Forest, Desert, Muted Drama, Teal Night, Bleach. Street: Metro, Concrete, Chrome, Night Walk, Rain, Neon. Portrait: Warm Skin, Soft Portrait, Editorial, Golden Hour, Pastel, Matte Portrait. Experimental: Dream Glow, Purple Haze, Soft VHS, Y2K, Mist, Flash, Cyber. The first frame is the untreated one: a tile reading 'None' captioned 'Original'.",
+     "source": "src/features/presets/builtin.ts:23-71; src/features/presets/LooksPanel.tsx:91-95"
+    },
+    {
+     "detail": "Contact-sheet geometry and filters: each frame is a 72 x 72 px square inside an 84 px wide card with an 11 px caption, a heart for favourites, the active frame ringed in the accent colour; filter pills in order All, Favorites, My Presets, Essentials, Film, Cinematic, Street, Portrait, Experimental; below it an 'Intensity' slider 0 to 100 (default 100) and 'Save current look as preset' ('Presets store only adjustments — never your photo.', placeholder 'e.g. Cafe Warm').",
+     "source": "src/features/presets/LooksPanel.tsx:19, 78-104, 146-154; src/types/preset.ts:17-25; src/features/presets/SavePresetDialog.tsx:20-21, 51"
+    },
+    {
+     "detail": "Processing-instruction vocabulary and units for the 'lab notes' side of the envelope. Light: Exposure in stops, -3 to +3, step 0.01, printed signed with two decimals (e.g. +0.20); Brightness, Contrast, Highlights, Shadows, Whites, Blacks from -100 to +100. Color: Temperature, Tint, Saturation, Vibrance. Detail: Clarity, Texture, Dehaze (beta), Sharpen, Noise reduction (beta). Effects groups: Grain (Amount, Size), Vignette (Amount, Feather, Roundness), Fade, Bloom (Intensity, Radius, Threshold), Halation (Intensity, Radius, Threshold), Lens (Chromatic aberration). HSL bands: Red, Orange, Yellow, Green, Aqua, Blue, Purple, Magenta. Curve channels: RGB, Red, Green, Blue.",
+     "source": "src/types/edit.ts:105-143, 180-187; src/features/editor/panels/EffectsPanel.tsx:17-40; src/features/editor/panels/HslPanel.tsx:8-11; src/features/editor/panels/CurvesPanel.tsx:10-15"
+    },
+    {
+     "detail": "Crop options that can stand in for the envelope's size tick boxes (these are aspect ratios, not paper sizes): Original, Free, 1:1, 4:5, 3:2, 16:9, 9:16; Straighten from -45.0 to +45.0 degrees in 0.1 steps; buttons 'Rotate 90°', 'Flip H', 'Flip V', 'Reset'; the overlay draws a rule-of-thirds grid and announces 'Crop frame W by H pixels'. Helper copy: 'Crop is non-destructive; the full photo stays in your project.'",
+     "source": "src/types/edit.ts:77-85; src/features/editor/panels/CropPanel.tsx:10, 36-44; src/features/crop/CropOverlay.tsx:101, 107"
+    },
+    {
+     "detail": "Per-frame data line as printed on each project card: project name (the file name without its extension, e.g. 'Sample photo'), then '<width>x<height> · <file size>', on a 4:3 thumbnail; section heading 'RECENT PROJECTS' (uppercase, letter-spaced); save status wording 'Saved on this device', 'Saving…', 'Unsaved changes'.",
+     "source": "src/features/projects/HomePage.tsx:77, 137, 144-149; src/features/projects/importPhoto.ts:18; src/features/editor/TopBar.tsx:27-29"
+    },
+    {
+     "detail": "The tile grid is itself sheet-like: a 6000 x 4000 export with the detail pass on is cut into a 4 x 3 grid of 12 tiles of at most 1816 px content with 116 px overlap (computed from tileMargin and planTiles; the app reports it as 'Rendering tile i of 12'). The 'negative never leaves the lab' line has real copy behind it: 'Edit photos privately, right here.' and 'Everything runs on your device — photos never leave it.'",
+     "source": "src/features/export/sizing.ts:37-62; src/features/export/exportImage.ts:80-89; src/features/projects/HomePage.tsx:123-124"
+    }
+   ]
+  },
+  "design_tokens": {
+   "colors": [
+    {
+     "name": "bg",
+     "value": "#0d0d0f",
+     "source": "src/styles.css:4 (also theme-color in index.html:6 and the PWA manifest in vite.config.ts:21-22)"
+    },
+    {
+     "name": "panel",
+     "value": "#16161a",
+     "source": "src/styles.css:5"
+    },
+    {
+     "name": "panel-2",
+     "value": "#1e1e24",
+     "source": "src/styles.css:6"
+    },
+    {
+     "name": "border",
+     "value": "#2a2a31",
+     "source": "src/styles.css:7"
+    },
+    {
+     "name": "border-strong",
+     "value": "#3a3a44",
+     "source": "src/styles.css:8"
+    },
+    {
+     "name": "fg",
+     "value": "#f2f2f4",
+     "source": "src/styles.css:9"
+    },
+    {
+     "name": "fg-muted",
+     "value": "#a0a0ab",
+     "source": "src/styles.css:10"
+    },
+    {
+     "name": "fg-faint",
+     "value": "#6b6b76",
+     "source": "src/styles.css:11"
+    },
+    {
+     "name": "accent (amber)",
+     "value": "#e8b86d",
+     "source": "src/styles.css:12; public/icons/icon.svg"
+    },
+    {
+     "name": "accent-fg",
+     "value": "#1a1408",
+     "source": "src/styles.css:13"
+    },
+    {
+     "name": "danger",
+     "value": "#ff6b6b",
+     "source": "src/styles.css:14"
+    },
+    {
+     "name": "success",
+     "value": "#6fcf97",
+     "source": "src/styles.css:15"
+    },
+    {
+     "name": "curve/HSL red",
+     "value": "#e5484d",
+     "source": "src/features/editor/panels/CurvesPanel.tsx:12; src/features/editor/panels/HslPanel.tsx:9"
+    },
+    {
+     "name": "curve/HSL green",
+     "value": "#46a758",
+     "source": "src/features/editor/panels/CurvesPanel.tsx:13; src/features/editor/panels/HslPanel.tsx:9"
+    },
+    {
+     "name": "curve/HSL blue",
+     "value": "#3e8ef7",
+     "source": "src/features/editor/panels/CurvesPanel.tsx:14; src/features/editor/panels/HslPanel.tsx:9"
+    },
+    {
+     "name": "HSL swatches orange / yellow / aqua / purple / magenta",
+     "value": "#f0883e / #f5d90a / #12a594 / #8e4ec6 / #d6409f",
+     "source": "src/features/editor/panels/HslPanel.tsx:9"
+    },
+    {
+     "name": "halation tint (shader, linear RGB multiplier)",
+     "value": "vec3(1.0, 0.38, 0.18)",
+     "source": "src/engine/shaders/finish.frag.glsl:59"
+    }
+   ],
+   "fonts": [
+    "System sans stack only: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif (src/styles.css:16)",
+    "System mono stack for the debug overlay: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace (src/styles.css:17)",
+    "No web fonts are bundled (THIRD_PARTY_ASSETS.md:3-5); base size 14px / line-height 1.4 (src/styles.css:42); tabular numerals for values (src/styles.css:54); radii 6 / 10 / 14 px (src/styles.css:18-20)"
+   ],
+   "ui_language": "English only. index.html:2 sets lang=\"en\" and class=\"dark\"; all UI strings are hard-coded English in the components; there is no i18n library and no Indonesian text.",
+   "visual_character": "A dark-only, near-black darkroom chrome (#0d0d0f) with cool grey panels and a single warm amber accent (#e8b86d) used for the active tool, selected look ring, focus outline and favourites, set in compact system type with small uppercase letter-spaced section labels so the photograph is the only colourful thing on screen (src/styles.css:3-48; src/features/editor/Toolbar.tsx:33-38)."
+  },
+  "flows_to_record": [
+   {
+    "title": "Open the sample and run it down the contact sheet of looks",
+    "steps": [
+     "On the home page click 'Try a sample photo'; the app imports it and navigates to the editor with the Looks tool active by default",
+     "Watch the look thumbnails fill in one by one (each is rendered on the GPU from the photo itself)",
+     "Tap the 'Film' pill, then click Analog Gold, Cool Negative and Disposable in turn",
+     "Drag the 'Intensity' slider from 100 down to about 40 and back",
+     "Press and hold on the photo (or hold the backslash key) to flash the 'Original' badge, then release"
+    ],
+    "route": "/ then /edit/$projectId",
+    "needs_login": false,
+    "why_it_shows_well": "It is the product's whole promise in one take and the direct visual match for the contact-sheet concept: a strip of small frames of the same picture, each in a different treatment, with a live blend. Everything shown is real GPU output, including the staggered thumbnail fill (src/features/presets/thumbnails.ts:59-94; src/features/presets/LooksPanel.tsx:82-104; src/features/editor/useCanvasGestures.ts:72)."
+   },
+   {
+    "title": "Light and Curves with the live histogram",
+    "steps": [
+     "In the editor on a desktop-width window, click the 'Light' tab in the left rail",
+     "Drag 'Exposure' to about +0.50 and 'Shadows' up; the histogram at the top of the right panel shifts as you drag",
+     "Click 'Curves', choose the 'Blue' channel, add and drag a point to lift the shadows",
+     "Press Cmd/Ctrl+Z twice to step back one drag at a time, then Shift+Cmd/Ctrl+Z to redo"
+    ],
+    "route": "/edit/$projectId",
+    "needs_login": false,
+    "why_it_shows_well": "Shows the interactive side of the GLSL pipeline: continuous slider drags with the histogram following (throttled worker readback), a monotone curve editor, and undo treating a whole drag as one step. The histogram panel only appears in the desktop layout (src/features/editor/EditorPage.tsx:83-91; src/features/histogram/histogramService.ts:10; src/features/editor/store.ts:72-83; src/features/editor/useEditorShortcuts.ts:10-19)."
+   },
+   {
+    "title": "Crop, straighten and rotate",
+    "steps": [
+     "Click the 'Crop' tab; the canvas switches to the full frame with a crop box and rule-of-thirds grid",
+     "Choose aspect '4:5', then drag a corner handle",
+     "Drag 'Straighten' to about +6.0 degrees and watch the crop box shrink to stay inside the rotated image",
+     "Click 'Rotate 90°', then 'Reset'"
+    ],
+    "route": "/edit/$projectId",
+    "needs_login": false,
+    "why_it_shows_well": "A tactile, geometric moment that contrasts with the colour work, and the crop box auto-fitting inside the rotated frame is visible evidence of the geometry maths that the tiled export also depends on (src/features/editor/panels/CropPanel.tsx:20-44; src/features/crop/cropMath.ts; src/engine/renderer/geometry.ts:56-94)."
+   },
+   {
+    "title": "Export a large photo in tiles",
+    "steps": [
+     "Open a photo whose longest edge is above 4096 px (the bundled sample is 1920 px and exports in a single pass, so it will not show tiling)",
+     "Add Clarity and Bloom, then press Cmd/Ctrl+E or click 'Export'",
+     "Leave Format JPEG, Quality 90%, Dimensions 'Original'; note the 'Estimated size' line and, above 20 MP, the 'very large export' notice",
+     "Click 'Export Photo' and record the progress line counting 'Rendering tile 1 of n' through to 'Encoding'",
+     "End on 'Ready: W x H, size (rendered in tiles)' and click 'Save'"
+    ],
+    "route": "/edit/$projectId (export dialog)",
+    "needs_login": false,
+    "why_it_shows_well": "This is the hard problem made visible: the progress label counts tiles in real time and the result line states the full pixel size and that it was rendered in tiles. The dialog doubles as the print-envelope order form. Recording time depends on the machine; the only figure in the repository is about 10 s for 6000 x 4000 on software GL (README.md:232-233; src/features/export/ExportDialog.tsx:109-165; src/features/export/exportImage.ts:89)."
+   }
+  ],
+  "numbers": [
+   {
+    "claim": "Built-in looks",
+    "value": "39 (Essentials 6, Film 7, Cinematic 7, Street 6, Portrait 6, Experimental 7); the README and one commit message say 40",
+    "source": "src/features/presets/builtin.ts:23-71; README.md:174"
+   },
+   {
+    "claim": "GLSL shader files",
+    "value": "7 files, 376 lines: 5 fragment programs (color, detail, threshold, blur, finish), 1 vertex shader, 1 shared include",
+    "source": "src/engine/shaders/*.glsl; src/engine/shaders/index.ts:18-25"
+   },
+   {
+    "claim": "Render stages",
+    "value": "Geometry pass plus 5 shader passes (colour, detail, threshold, blur used twice, finish); the README groups them as four stages",
+    "source": "src/engine/renderer/PhotoRenderer.ts:92-114, 271-338, 343-364"
+   },
+   {
+    "claim": "Unit tests (counted, not run)",
+    "value": "61 test cases in 16 files (Vitest)",
+    "source": "tests/unit/*.test.ts, tests/unit/update-prompt.test.tsx; vitest.config.ts:11-16"
+   },
+   {
+    "claim": "End-to-end tests (counted, not run)",
+    "value": "13 tests in 8 Playwright spec files (12 behavioural, 1 screenshot capture), configured for 3 device profiles: Desktop Chrome, Pixel 7, Galaxy Tab S4",
+    "source": "tests/e2e/*.spec.ts; playwright.config.ts:19-23"
+   },
+   {
+    "claim": "Routes / screens",
+    "value": "3 routes: /, /edit/$projectId, /settings (plus a not-found view); 8 editor tool panels",
+    "source": "src/routes/index.tsx:4; src/routes/edit.$projectId.tsx:16; src/routes/settings.tsx:4; src/features/editor/Toolbar.tsx:5-14"
+   },
+   {
+    "claim": "Storage schema",
+    "value": "1 Dexie database version with 4 tables (projects, presets, settings, blobs); project schema version 1 with 1 record migration (0 to 1)",
+    "source": "src/storage/indexeddb/db.ts:16-21; src/types/project.ts:3; src/storage/migrations.ts:7-13"
+   },
+   {
+    "claim": "Supported formats",
+    "value": "Import: 4 (JPEG, PNG, WebP, AVIF where the browser decodes it). Export: 3 (JPEG, PNG, WebP, each checked at runtime)",
+    "source": "src/engine/image/sniff.ts:1-18; src/engine/image/decode.ts:37-38; src/features/export/sizing.ts:2; src/features/export/exportImage.ts:33-46"
+   },
+   {
+    "claim": "Adjustment controls",
+    "value": "7 light sliders, 4 colour, 5 detail, 8 HSL bands x 3 channels, 4 curve channels, 13 effect sliders; 7 crop aspect options; 5 export size options",
+    "source": "src/types/edit.ts:3-9, 77-85, 108-142; src/features/export/sizing.ts:4-10"
+   },
+   {
+    "claim": "Preview limits",
+    "value": "2200 px longest-edge cap; 1400 px at <= 2 GB device memory; 1800 px at <= 4 GB; 1.25x display headroom",
+    "source": "src/engine/image/preview.ts:32-37"
+   },
+   {
+    "claim": "Export limits",
+    "value": "Single pass up to min(maxTextureSize, 4096) px longest edge; tiles at most 2048 px including overlap; overlap = ceil(14 x pixelScale x 2) + 4 px with detail on, 2 px otherwise",
+    "source": "src/engine/image/preview.ts:48-51; src/features/export/exportImage.ts:81; src/features/export/sizing.ts:58-62"
+   },
+   {
+    "claim": "Other hard limits in code",
+    "value": "Max source 120 megapixels; undo history 100 entries; zoom 1x to 8x; curve LUT 1024 entries; autosave debounce 800 ms; histogram throttle 120 ms on a 256 px readback; project thumbnail 320 px; look thumbnail 200 px",
+    "source": "src/engine/image/decode.ts:28; src/features/editor/store.ts:29; src/features/editor/useCanvasGestures.ts:4-5; src/engine/filters/curves.ts:3; src/features/projects/autosave.ts:5; src/features/histogram/histogramService.ts:10, 75; src/features/projects/importPhoto.ts:9; src/features/presets/thumbnails.ts:7"
+   },
+   {
+    "claim": "Size of the codebase",
+    "value": "91 tracked files under src, 5,974 lines excluding the generated route tree; largest file PhotoRenderer.ts at 547 lines",
+    "source": "git ls-files 'src/**'; wc -l"
+   },
+   {
+    "claim": "Git history",
+    "value": "8 commits, all on 2026-09-21 between 16:41 and 20:19 +0700; 6 carry a Claude co-author trailer",
+    "source": "git log --all; git shortlog -sn --all"
+   },
+   {
+    "claim": "Bundle sizes as written in the README (its own 'measured' table)",
+    "value": "index 52.7 kB (18.9 gzip); vendor 304.8 kB (98.1 gzip); pixi 504.8 kB (144.2 gzip), editor route only; EditorPage 118.1 kB (39.0 gzip); built-in presets 13.6 kB (3.0 gzip); CSS 31.9 kB (6.8 gzip). Raw sizes match the untracked local dist/ build except EditorPage, which is 118.4 kB there",
+    "source": "README.md:216-230; dist/assets (untracked local build)"
+   },
+   {
+    "claim": "Only runtime figure written in the repository",
+    "value": "'a 6000 x 4000 tiled export with detail + bloom completes in ~10 s' in headless Chromium with software GL; no real-device numbers exist",
+    "source": "README.md:232-234"
+   },
+   {
+    "claim": "Test fixtures",
+    "value": "7 CC0 photographs from Wikimedia Commons plus 1 bundled sample (1920 px, 318,948 bytes)",
+    "source": "tests/fixtures/photos/manifest.json; THIRD_PARTY_ASSETS.md:7-25; public/sample/sample.jpg"
+   }
+  ],
+  "claims": [
+   {
+    "id": "c1",
+    "claim": "Photos never leave the device: there is no image backend, and an end-to-end test records every non-local request during import, edit and export and asserts the list is empty.",
+    "source": "README.md:3-4, 167-168; tests/e2e/milestone1.spec.ts:6-10, 46",
+    "kind": "fact"
+   },
+   {
+    "id": "c2",
+    "claim": "Rendering is a PixiJS 8 / WebGL2 pipeline of geometry, colour, detail, glow and finish stages, each a full-screen quad with its own GLSL ES 3.00 fragment program rendered into an exact-size render texture.",
+    "source": "src/engine/renderer/PhotoRenderer.ts:39-43, 257-340; src/engine/renderer/Pass.ts:16-30; src/engine/shaders/color.frag.glsl:1",
+    "kind": "fact"
+   },
+   {
+    "id": "c3",
+    "claim": "Editing is non-destructive: a project stores the original file once plus an EditState object, and the source image is never mutated.",
+    "source": "src/types/edit.ts:1, 47-56; src/storage/repositories/ProjectRepository.ts:47-62; src/types/project.ts:14-22",
+    "kind": "fact"
+   },
+   {
+    "id": "c4",
+    "claim": "Undo and redo store edit-state snapshots, never images: one drag gesture is one history entry and history is capped at 100.",
+    "source": "src/features/editor/store.ts:29, 72-83, 98-112; tests/unit/history.test.ts:10, 34",
+    "kind": "fact"
+   },
+   {
+    "id": "c5",
+    "claim": "Pixy ships 39 built-in looks across Essentials, Film, Cinematic, Street, Portrait and Experimental, all original parameter combinations with no third-party LUTs.",
+    "source": "src/features/presets/builtin.ts:4-7, 23-71; THIRD_PARTY_ASSETS.md:3-5",
+    "kind": "fact"
+   },
+   {
+    "id": "c6",
+    "claim": "A look is a layer, not an overwrite: it is blended onto the user's own adjustments as base + preset x intensity, with curves interpolated toward the preset curve.",
+    "source": "src/features/presets/apply.ts:18-63; src/features/editor/store.ts:54-59; tests/unit/presets.test.ts:8, 28",
+    "kind": "fact"
+   },
+   {
+    "id": "c7",
+    "claim": "Exports larger than one render target are rendered in tiles of at most 2048 px with an overlap margin sized from the widest detail kernel, while glow is computed once for the whole frame and shared by every tile.",
+    "source": "src/features/export/exportImage.ts:70-106; src/features/export/sizing.ts:37-62; src/engine/renderer/PhotoRenderer.ts:445-463",
+    "kind": "fact"
+   },
+   {
+    "id": "c8",
+    "claim": "The tiled export is seam-free: a Playwright test exports a 6000 x 4000 image with clarity, sharpen, vignette and bloom and asserts there is no brightness jump across tile borders.",
+    "source": "tests/e2e/milestone7.spec.ts:8-89",
+    "kind": "interpretation"
+   },
+   {
+    "id": "c9",
+    "claim": "The editor works on a preview sized for the device (screen x DPR, device memory, GPU texture limit, 2200 px cap) and tells the user only when a device constraint reduced it.",
+    "source": "src/engine/image/preview.ts:29-45; src/features/projects/loadProject.ts:8, 38; tests/unit/preview.test.ts:7-27",
+    "kind": "fact"
+   },
+   {
+    "id": "c10",
+    "claim": "Slider drags never re-render React for the canvas: the renderer subscribes to the store directly and coalesces work into one requestAnimationFrame.",
+    "source": "src/features/editor/EditorCanvas.tsx:13-16, 82-83; src/engine/renderer/PhotoRenderer.ts:218-224; src/lib/store.ts:13-28",
+    "kind": "fact"
+   },
+   {
+    "id": "c11",
+    "claim": "Preview and export look the same because effect radii scale with the shorter side (pixelScale = min(w, h) / 1000) and vignette and grain use full-frame coordinates.",
+    "source": "src/engine/renderer/PhotoRenderer.ts:269; src/engine/shaders/detail.frag.glsl:8, 29; src/engine/shaders/finish.frag.glsl:36, 72-73; README.md:82-83",
+    "kind": "interpretation"
+   },
+   {
+    "id": "c12",
+    "claim": "Projects are local-first: originals go to the Origin Private File System with an IndexedDB fallback, metadata and edits go to Dexie, and autosave is debounced and flushed when the page is hidden.",
+    "source": "src/storage/repositories/BinaryAssetRepository.ts:36-98; src/storage/indexeddb/db.ts:14-22; src/features/projects/autosave.ts:5, 25-41",
+    "kind": "fact"
+   },
+   {
+    "id": "c13",
+    "claim": "Pixy is an installable, offline-capable PWA whose service worker never reloads on its own; the user chooses 'Update now' or 'Later'.",
+    "source": "vite.config.ts:13-40; src/app/UpdatePrompt.tsx:4-16; tests/e2e/milestone6.spec.ts:5-24; tests/unit/update-prompt.test.tsx:12",
+    "kind": "fact"
+   },
+   {
+    "id": "c14",
+    "claim": "Exports carry no metadata by default; when the user opts in, the source JPEG's EXIF is copied with the GPS IFD blanked unless 'Keep GPS location' is separately switched on.",
+    "source": "src/features/export/exportImage.ts:109-116; src/features/export/exif.ts:23-46; src/storage/repositories/SettingsRepository.ts:20; src/features/export/ExportDialog.tsx:128-137; tests/unit/exif.test.ts:44",
+    "kind": "fact"
+   },
+   {
+    "id": "c15",
+    "claim": "The repository contains 61 unit test cases in 16 files and 13 Playwright tests in 8 spec files configured for desktop, Pixel 7 and tablet profiles.",
+    "source": "tests/unit/*.test.ts[x]; tests/e2e/*.spec.ts; playwright.config.ts:19-23",
+    "kind": "fact"
+   },
+   {
+    "id": "c16",
+    "claim": "Pixy is deployed free of server code as a Cloudflare Worker serving static assets, and was designed for ordinary Android phones first.",
+    "source": "wrangler.toml:2-8; package.json:17; README.md:10-12, 196; docs/QA-CHECKLIST.md:23-34",
+    "kind": "interpretation"
+   }
+  ],
+  "existing_case_study_problems": [],
+  "unknowns": [
+   "Whether the demo URL is live and which commit it serves: I did not open it, and the URL appears nowhere in tracked files (only the worker name 'pixys' in wrangler.toml:2 matches the subdomain).",
+   "Whether the 61 unit tests and 13 end-to-end tests currently pass: they were not run, there is no CI configuration and no committed results.",
+   "How the app behaves on a real Android phone or any real GPU: every item in docs/QA-CHECKLIST.md is unchecked and all automated runs use software WebGL.",
+   "How the work was split between the developer and the AI co-author named in 6 of 8 commit trailers; the history cannot show who made which decision.",
+   "Any usage: no analytics are included by design (README.md:170), so there are no user counts, sessions or feedback to cite.",
+   "Why the README says 40 looks when the code defines 39 (a look removed late, or a miscount).",
+   "Why the README says the service worker precaches 23 entries (README.md:229) while the untracked local dist/sw.js lists 27 unique URLs; the README figure may predate the last build.",
+   "Licence terms: there is no LICENSE file and the package is marked private.",
+   "Whether an Indonesian-language version is intended; the repository has English copy only, so any Indonesian wording on the paper version would be new writing, not a quotation of the product.",
+   "Design provenance: there are no design files, mockups or design notes in the repository beyond the CSS tokens."
+  ]
+ },
+ "refute": {
+  "project": "Pixy",
+  "verdicts": [
+   {
+    "id": "c1",
+    "status": "confirmed",
+    "correction": "Wording holds. Scope note: the network assertion lives in one test (milestone1 'imports a photo, adjusts exposure and exports a JPEG locally'), runs in Chromium against a local preview server, and filters out only http://localhost, blob: and data: URLs. Say 'an end-to-end test asserts no external request during import, edit and export', not that it proves this for every flow. The no-image-backend half is supported by wrangler.toml (static assets only, no worker script) and the only fetch() in src is the local sample.",
+    "source_checked": "/Users/FarizsMBP/Documents/pixy/tests/e2e/milestone1.spec.ts:6-10,46; README.md:3-4,167-168; wrangler.toml:1-10; grep for fetch( in src (only src/features/projects/HomePage.tsx:75, SAMPLE_URL)"
+   },
+   {
+    "id": "c2",
+    "status": "overstated",
+    "correction": "Not every stage is a full-screen GLSL quad. The geometry stage is a Pixi scene graph (sprites with rotation/scale/position rendered into a texture), with no custom fragment program. The glow stage is two programs (threshold and blur, blur run twice) plus a downsample. Accurate wording: 'a PixiJS 8 / WebGL2 pipeline: a geometry pass built from Pixi sprites, then colour, detail, glow (threshold + separable blur) and finish passes, each a full-screen quad with its own GLSL ES 3.00 fragment program rendered into an exact-size render texture.' Five fragment programs plus one vertex shader exist.",
+    "source_checked": "/Users/FarizsMBP/Documents/pixy/src/engine/renderer/PhotoRenderer.ts:276-290 (geometry via regionSprite/imageNode/rotator and r.render of geoRoot), 343-364 (glow), 257-340; src/engine/renderer/Pass.ts:16-30; src/engine/shaders/index.ts:18-25; color.frag.glsl:1"
+   },
+   {
+    "id": "c3",
+    "status": "confirmed",
+    "correction": "None needed. ProjectRepository.create writes the original once under src:<id> and a PhotoProject (metadata + EditState) to Dexie. EditState is plain data and has no pixel buffers. 'Never mutated' is design intent shown by the code (no write path touches the source asset after import), not something a test proves.",
+    "source_checked": "/Users/FarizsMBP/Documents/pixy/src/storage/repositories/ProjectRepository.ts:47-62; src/types/project.ts:14-22; src/types/edit.ts:1,47-56"
+   },
+   {
+    "id": "c4",
+    "status": "confirmed",
+    "correction": "None needed. past and future are arrays of EditState; beginGesture/endGesture records one entry per drag; HISTORY_LIMIT = 100; the 'caps history length' unit test asserts past.length === 100 after 150 commits, and the 'whole drag as one entry' test asserts 1.",
+    "source_checked": "/Users/FarizsMBP/Documents/pixy/src/features/editor/store.ts:29,72-83,98-112; tests/unit/history.test.ts:10,34"
+   },
+   {
+    "id": "c5",
+    "status": "confirmed",
+    "correction": "39 presets counted directly (6+7+7+6+6+7). Do not say 40: the README, one commit message and a 'builtin (40 presets)' table row say 40, but the code has 39. 'Original parameter combinations, no third-party LUTs' is the repo's own statement (builtin.ts header comment, THIRD_PARTY_ASSETS.md); no .cube files are tracked, but a .cube parser exists in src/engine/filters/lut.ts. Safe wording: 'the repository bundles no third-party LUT files'.",
+    "source_checked": "/Users/FarizsMBP/Documents/pixy/src/features/presets/builtin.ts:4-7,23-71 (grep -c '^  { id:' = 39; per-category counts 6/7/7/6/6/7); THIRD_PARTY_ASSETS.md:3-5; find *.cube = none"
+   },
+   {
+    "id": "c6",
+    "status": "confirmed",
+    "correction": "None needed. Sliders are base + preset*t clamped to range; curves use blendCurve (lerp(A(x), B(A(x)), t)), which composes and interpolates toward the preset curve. HSL and effects are blended the same way. resolveEdit applies it at render time and the stored edit stays unchanged. Unit tests cover additive blending, clamping and curve blending.",
+    "source_checked": "/Users/FarizsMBP/Documents/pixy/src/features/presets/apply.ts:18-63; src/features/editor/store.ts:54-59; tests/unit/presets.test.ts:8-40"
+   },
+   {
+    "id": "c7",
+    "status": "confirmed",
+    "correction": "None needed. tileEdge = min(maxEdge, 2048) - 2*margin, so each padded tile is at most 2048 px; margin = ceil(14*pixelScale*2)+4 with detail active, else 2; renderGlowForFrame is called once before the tile loop and the result is passed to every renderStill. Note that glow is computed from the preview-sized bitmap, not the full-resolution image.",
+    "source_checked": "/Users/FarizsMBP/Documents/pixy/src/features/export/exportImage.ts:69-104; src/features/export/sizing.ts:37-62; src/engine/renderer/PhotoRenderer.ts:343-364,415-463"
+   },
+   {
+    "id": "c8",
+    "status": "overstated",
+    "correction": "The test is a narrow check, not proof of seam-freeness. It samples one row (y=300) of a synthetic gradient-plus-circles JPEG, in a smooth band where clarity and sharpen do almost nothing. It compares pixels 4 px apart using the summed R+G+B and asserts the largest jump is < 24. It checks only vertical tile borders along that one row; horizontal tile borders are never sampled. It also asserts dimensions 6000x4000 and the '(rendered in tiles)' label. Safe wording: 'an end-to-end test exports a 6000x4000 image with clarity, sharpen, vignette and bloom through the tiled path and checks that one sampled row has no brightness jump above a set threshold.' The README's 'asserts no visible seam' is also stronger than the test. Counted as written; I did not run the suite.",
+    "source_checked": "/Users/FarizsMBP/Documents/pixy/tests/e2e/milestone7.spec.ts:8-89 (row y=300 at lines ~63-77, threshold at ~86); README.md:104-106"
+   },
+   {
+    "id": "c9",
+    "status": "confirmed",
+    "correction": "Code supports it: planPreview takes screen x DPR x 1.25, the 2200 cap, a deviceMemory cap and maxTextureSize, and 'reduced' is true only when a memory/GPU limit (not the 2200 cap or the screen fit) forced the smaller size. Caveat: a 48 MP photo cut to 2200 px on a high-memory GPU is NOT announced, and the notice text says 'This image is very large...'. The milestone7 e2e test title mentions a warning but does not assert it; only the unit tests cover 'reduced'. Preview size is computed from window.screen, not the editor viewport.",
+    "source_checked": "/Users/FarizsMBP/Documents/pixy/src/engine/image/preview.ts:29-45; src/features/projects/loadProject.ts:8,12-21,38; tests/unit/preview.test.ts:7-27; tests/e2e/milestone7.spec.ts (no notice assertion)"
+   },
+   {
+    "id": "c10",
+    "status": "overstated",
+    "correction": "Substance is right but the mechanism is slightly misdescribed. PhotoRenderer does not subscribe to the store (the engine imports no store). The EditorCanvas effect calls editorStore.subscribe(bind) and pushes edits into the renderer, and requestRender coalesces into one requestAnimationFrame. EditorCanvas selects only bitmap, sourceVersion, compare and the crop tool, so slider drags do not re-render that component; panels and slider labels still re-render. Safe wording: 'slider drags do not re-render the canvas component; the canvas host subscribes to the store outside React's render cycle and the renderer coalesces updates into one animation frame.'",
+    "source_checked": "/Users/FarizsMBP/Documents/pixy/src/features/editor/EditorCanvas.tsx:13-16,21-26,55-83; src/engine/renderer/PhotoRenderer.ts:1-11 (imports),218-224; src/lib/store.ts:13-28"
+   },
+   {
+    "id": "c11",
+    "status": "overstated",
+    "correction": "Mechanism is confirmed: pixelScale = min(fullWidth, fullHeight)/1000 feeds the detail, grain and glow radii, and vignette and grain use full-frame coordinates (fuv). But 'look the same' is not tested: nothing compares preview pixels with export pixels, and the README's own QA checklist for this is unchecked. Chromatic aberration is an exception (see other_problems). Safe wording: 'effect radii scale with the shorter side and vignette/grain use full-frame coordinates, so export is designed to match the preview'.",
+    "source_checked": "/Users/FarizsMBP/Documents/pixy/src/engine/renderer/PhotoRenderer.ts:269,299,319; src/engine/shaders/detail.frag.glsl:8,29,62,69; src/engine/shaders/finish.frag.glsl:34-82; docs/QA-CHECKLIST.md:20-21"
+   },
+   {
+    "id": "c12",
+    "status": "confirmed",
+    "correction": "None needed. getAssetRepository picks OPFS if createWritable exists and otherwise the Dexie blobs table; project metadata + EditState go to the Dexie projects table; autosave is a debounced 800 ms save that also flushes on visibilitychange and pagehide (only when the state is 'dirty').",
+    "source_checked": "/Users/FarizsMBP/Documents/pixy/src/storage/repositories/BinaryAssetRepository.ts:20-107; src/storage/indexeddb/db.ts:14-22; src/features/projects/autosave.ts:5,25-41"
+   },
+   {
+    "id": "c13",
+    "status": "confirmed",
+    "correction": "None needed. vite-plugin-pwa uses registerType 'prompt' with no skipWaiting/clientsClaim; UpdatePrompt offers 'Later' / 'Update now' and calls updateServiceWorker(true) only on click (unit-tested). The manifest sets display 'standalone' with 3 icons and the e2e test checks the service worker plus an offline start with the sample. Nothing tests the actual install prompt. 'Installable' rests on the manifest and service worker being present.",
+    "source_checked": "/Users/FarizsMBP/Documents/pixy/vite.config.ts:13-40; src/app/UpdatePrompt.tsx:4-16; tests/e2e/milestone6.spec.ts:5-24; tests/unit/update-prompt.test.tsx:12-30"
+   },
+   {
+    "id": "c14",
+    "status": "confirmed",
+    "correction": "Wording holds: preserveMetadata defaults to false (the UI state and DEFAULT_SETTINGS), keepGps defaults to false and is only honoured when preserve is on, and metadata is carried only for JPEG-to-JPEG. 'By default' is accurate, but the choice is saved in settings, so after a user turns it on it stays on. Do not upgrade the wording to 'location is removed' or 'GPS-free': stripGps sets the GPS IFD entry count to 0 and retags the pointer, but does not zero the GPS value bytes, which stay inside the copied APP1 block (see other_problems).",
+    "source_checked": "/Users/FarizsMBP/Documents/pixy/src/features/export/exportImage.ts:109-116; src/features/export/exif.ts:23-46; src/storage/repositories/SettingsRepository.ts:20; src/features/export/ExportDialog.tsx:42-43,56,93,128-137; tests/unit/exif.test.ts:35-42"
+   },
+   {
+    "id": "c15",
+    "status": "confirmed",
+    "correction": "Static counts match: 61 it() cases across 16 files in tests/unit (including update-prompt.test.tsx), and 13 test() blocks across 8 e2e spec files (1+2+2+1+2+3+1+1; helpers.ts and effects.ts hold none). playwright.config.ts defines three projects: desktop (Desktop Chrome), mobile (Pixel 7), tablet (Galaxy Tab S4). I counted and did not run; test-results/.last-run.json says status 'passed' with no failures, but that does not say when it ran or which tests. Do not say 'passes' without qualification.",
+    "source_checked": "/Users/FarizsMBP/Documents/pixy/tests/unit/*.test.ts[x]; tests/e2e/*.spec.ts; playwright.config.ts:19-23; vitest.config.ts:11-16; test-results/.last-run.json"
+   },
+   {
+    "id": "c16",
+    "status": "overstated",
+    "correction": "Only deployment configuration is shown, not a live deployment. wrangler.toml (static assets from ./dist, SPA fallback), a 'deploy' script and README instructions exist; a commit message says 'Deploy as a Cloudflare Worker', but no URL or deploy log is in the repo. README line 12 still says 'static host (Cloudflare Pages)', contradicting the Worker setup in line 196. Safe wording: 'configured to deploy as a Cloudflare Worker serving static assets, with no server code'. The 'Android phones first' part is README-stated intent only. Every item on the Android QA checklist is unchecked, so no real-device testing is evidenced.",
+    "source_checked": "/Users/FarizsMBP/Documents/pixy/wrangler.toml:1-10; package.json:17; README.md:10-12,194-215; docs/QA-CHECKLIST.md:23-34 (all '[ ]'); git log (dc3075c, b32ed8e)"
+   }
+  ],
+  "other_problems": [
+   "WRONG (architecture step 1, numbers 'Other hard limits', problem): the '320 px project thumbnail' is not 320 px. importPhoto decodes with previewLongestEdge: 64 and thumbnailLongestEdge: 320. decodeImage draws the thumbnail from the already-downscaled preview and uses ts = min(1, 320/max(pw,ph)), which is 1 when pw/ph <= 64. The stored thumbnail is therefore about 64 px on its longest edge, then shown on 4:3 home-page cards. 320 is the constant, not the output size. Do not claim a 320 px thumbnail or sharp project cards. (src/features/projects/importPhoto.ts:9,13; src/engine/image/decode.ts:50-60)",
+   "OVERSTATED (problem): 'decoding large photos without running out of memory (decode.ts:28-53)'. The code decodes the full-resolution bitmap first with createImageBitmap, then resizes it. It caps the source at 120 MP and catches out-of-memory errors, showing 'Your device does not have enough memory to decode this photo.' That is graceful failure and a size cap, not OOM avoidance. Also, the 120 MP limit comment says 'beyond this most phones cannot even decode'. (src/engine/image/decode.ts:28,34-60)",
+   "WRONG (architecture step 4): 'PhotoRenderer subscribes to the store directly'. The subscription is in EditorCanvas.tsx (editorStore.subscribe(bind)); PhotoRenderer imports no store. The README makes the same loose statement. (src/features/editor/EditorCanvas.tsx:79; src/engine/renderer/PhotoRenderer.ts imports)",
+   "POSSIBLE BUG, undermines hard_problem 'everything non-local is made tile-independent': in finish.frag.glsl the chromatic-aberration shift is computed from full-frame coordinates (centered = fuv - 0.5) but applied in tile UV space (texture(uTexture, vUv + shift)). On a tiled export the pixel displacement is scaled by tile size / full size, so CA differs from the preview and single-pass export (about 3.3x weaker for 1816 px tiles of a 6000 px frame). CA is also not covered by the tile margin. README says CA needs no overlap. milestone7 does not enable CA. Avoid claiming every effect matches between preview and tiled export. (src/engine/shaders/finish.frag.glsl:34-47; README.md:106-107)",
+   "one_line says 'four-stage GLSL pipeline' while c2 lists five stages and the geometry stage is not GLSL. numbers 'Render stages' says '5 shader passes' while counting blur twice. Actual: 5 fragment programs (color, detail, threshold, blur, finish) plus a Pixi-sprite geometry pass; blur runs twice per glow chain and the glow chain runs once each for bloom and halation. Pick one framing; the README's 'four passes' is a grouping, not a count.",
+   "OVERSTATED/RISK (hard_problem and architecture 7, 'seam-free'): the only seam evidence is the single-row threshold test described under c8. The 'Rendering tile 3 of 12' / '12 tiles, 116 px margin, 1816 px tile edge' figures are my arithmetic check of tileMargin/planTiles (pixelScale 4, margin 116, edge 1816, 4x3 grid) and agree with the evidence, but were never observed in a log. Keep them labelled 'derived from code'.",
+   "UNVERIFIED claim inside hard_problem: 'tileMargin ... sampled at most twice' is the code comment's reasoning. In detail.frag.glsl the texture ring (3 px) and clarity ring (14 px) both sample the same input once, so the factor 2 is a conservative margin, not a measured need. Wording like 'a margin sized from the widest kernel' is safer than 'proves no seam'.",
+   "EXIF caveat (c14 and paper_link): extractExifApp1 copies the whole APP1 block and stripGps only zeroes the GPS IFD entry count and retags the pointer. The coordinate value bytes stay in the file, so 'GPS removed' is stronger than the code. The UI helper text 'Location is removed' has the same gap. Also no Orientation (0x0112) handling was found in src/features/export: the preview is decoded with imageOrientation 'from-image' (pixels already upright) but the copied EXIF may still carry the original Orientation tag, which could double-rotate in some viewers. Neither was tested. Do not publish either as a strength.",
+   "numbers 'Size of the codebase': '91 tracked files under src, 5,974 lines excluding the generated route tree' mixes bases. git ls-files 'src/**' gives 91 files including src/routeTree.gen.ts; the 5,974-line total (wc -l) covers the 90 files without it. Reword to '90 hand-written files, 5,974 lines (plus 1 generated route tree)'.",
+   "numbers 'Git history': confirmed 8 commits on 2026-09-21 between 16:41:09 and 20:19:17 +0700, 6 with a Co-Authored-By trailer (the two without are d9061e0 'first commit' and b32ed8e), and two author name spellings across commits. The trailer names a Claude model, not a generic 'Claude'. If the case study discusses authorship or ownership, note that the repository's own history shows AI co-authorship on 6 of 8 commits.",
+   "numbers 'Built-in looks': 39 confirmed, but README line 174 and the 'builtin (40 presets)' table row say 40, and tests/unit/builtin-presets.test.ts:7-9 only asserts 'has 25-40 presets', so no test pins 39. Use 39.",
+   "numbers 'Bundle sizes': README table matches raw dist/assets bytes for index (52,720), vendor (304,796), pixi (504,794), builtin (13,564), CSS (31,909) and capabilities (101,108). EditorPage is 118,356 B in dist versus 118.1 kB in the README, so the README is slightly stale. dist/ is an untracked local build, gzip figures were not re-measured, and the README labels the table 'measured' without a command. The only runtime figure ('~10 s' for a 6000x4000 tiled export in headless Chromium with software GL) comes from the README, not from a test or log; the repo has no real-device numbers.",
+   "architecture step 5: 'cached as JPEG under cache:preset:<project>:<preset>' applies to built-in presets only. In thumbnails.ts the cache read and write are skipped when preset.custom is true. The 200 px copy comes from the already-reduced preview bitmap, not the original file.",
+   "paper_link: 'default custom 1600' is ambiguous. DEFAULT_SETTINGS.exportSize is 'original'; 1600 is only the default value of the custom-edge field. Filter pill order (All, Favorites, My Presets, Essentials...), the 72 px square, 84 px card, 11 px caption, 'None'/'Original' tile, quality slider 40-100 default 90, 'Export Photo', 'Rendered on your device. Nothing is uploaded.', 'Edit photos privately, right here.' and the '<name>-pixy.<ext>' filename all check out against the source.",
+   "Other numbers verified directly and correct: 7 GLSL files / 376 lines, 61 unit cases in 16 files, 13 e2e tests in 8 spec files, 3 routes plus a not-found view, 8 tool panels, 4 Dexie tables with schemaVersion 1 and one 0-to-1 migration, history limit 100, zoom 1-8, curve LUT 1024, autosave 800 ms, histogram 120 ms / 256 px, import 4 formats (GIF and HEIC rejected), preview caps 2200/1400/1800, single-pass limit min(maxTextureSize, 4096), 7 fixtures plus a 318,948-byte sample. Not checked: the exact EditorPage layout line cites, safe-area CSS lines, and the per-slider counts beyond the type definitions."
+  ]
+ }
+}

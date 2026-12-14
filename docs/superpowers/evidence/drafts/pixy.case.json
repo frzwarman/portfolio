@@ -1,0 +1,615 @@
+{
+  "slug": "pixy",
+  "home": {
+    "line": "Pixy is an in-browser GPU photo editor for people who want to edit personal photos without an account or upload.",
+    "facts": [
+      "Photos are edited on the device, never uploaded",
+      "39 built-in looks, no third-party LUT files",
+      "Original file stored once; edits saved as settings"
+    ],
+    "paper": "A photo lab's order envelope fits because Pixy is built to keep the original like a negative, saves the edit as processing instructions, and renders the print on export."
+  },
+  "study": {
+    "slug": "pixy",
+    "positioning": "A non-destructive photo editor that runs in the browser and keeps photos on the device.",
+    "role": [
+      "Developer (only human committer)",
+      "Co-authored with an AI assistant per commit trailers",
+      "Built in one day"
+    ],
+    "status": "Runs in the browser; import, eight editing tools including 39 looks, undo, autosave and export are implemented in source, and the repository configures a Cloudflare Worker deploy but does not prove a live site.",
+    "overview": "Pixy is a photo editor that runs in a browser tab. It imports JPEG, PNG, WebP and, where the browser decodes it, AVIF files. It edits them on the GPU through WebGL2 and exports the result without sending the photo to a server. Its stated audience is people who want to edit personal photos without an account or upload, on ordinary Android phones first and desktop second. The hard part is doing a server's work in a phone browser, including exporting images larger than one GPU render target.",
+    "problem": "The README's goal is strong editing and film looks without sending private photos to a server. Decoding, rendering, export and storage all happen in a browser tab, and the README names ordinary Android phones as the first target. Large files must be decoded within a size cap and fail with a clear message when memory runs out. Slider drags must stay interactive on a limited GPU. Exports can be larger than one GPU render target. Projects must persist with no backend.",
+    "constraints": [
+      {
+        "title": "Photos stay on the device",
+        "description": "There is no image backend. An end-to-end test asserts that no external request is made during import, edit and export."
+      },
+      {
+        "title": "Phone memory and GPU limits",
+        "description": "The editor works on a preview capped at 2200 px, smaller on devices reporting 4 GB of memory or less, and never above the GPU texture limit. Source files above 120 megapixels are refused."
+      },
+      {
+        "title": "WebGL2 is required",
+        "description": "Rendering runs on WebGL2 through PixiJS: a geometry pass built from Pixi sprites, then color, detail, glow and finish passes, each with its own GLSL program. Without WebGL2 the app can only display the photo, because there is no CPU fallback renderer."
+      },
+      {
+        "title": "Browser storage only",
+        "description": "Projects live in the browser's own storage, which the browser can evict or clear. There is no account, sync or backup."
+      }
+    ],
+    "architecture": [
+      {
+        "title": "From file to finished image",
+        "description": "One path carries a photo from import to export, and the same GPU pipeline draws the preview, the look thumbnails and the exported file.",
+        "steps": [
+          {
+            "label": "Import and decode",
+            "detail": "The first 16 bytes of the file are checked for its real type, and GIF and HEIC are rejected. A worker decodes it with createImageBitmap, honoring EXIF orientation, and resizes it to the planned preview size; without workers it decodes inline."
+          },
+          {
+            "label": "Store on the device",
+            "detail": "The original file is written once to the Origin Private File System, or to IndexedDB where that is unavailable. Project details and edit settings go to IndexedDB, autosaved after an 800 ms pause and flushed when the page is hidden."
+          },
+          {
+            "label": "Hold the edit",
+            "detail": "All edits live in one EditState object in a small external store. Undo keeps up to 100 snapshots of that object, and one slider drag counts as one step."
+          },
+          {
+            "label": "Render the preview",
+            "detail": "The canvas host subscribes to the store outside React's render cycle, and the renderer batches changes into one animation frame. A geometry pass built from Pixi sprites feeds color, detail, glow and finish passes written in GLSL, and detail and finish are skipped when unused."
+          },
+          {
+            "label": "Apply a look",
+            "detail": "A look is blended onto the user's own settings as base plus preset times intensity, with curves interpolated toward the preset curve. Look thumbnails are drawn by the same renderer from a 200 px copy of the preview."
+          },
+          {
+            "label": "Track the histogram",
+            "detail": "After each frame the preview is read back at 256 px and binned into red, green, blue and luma histograms in a worker, at most once every 120 ms."
+          },
+          {
+            "label": "Export",
+            "detail": "The original is decoded again at full resolution and rendered through the same pipeline. The result is encoded to JPEG, PNG or WebP where the browser supports it and saved by download or the Web Share API.",
+            "branches": [
+              {
+                "label": "Single pass",
+                "detail": "Used when the output's longest edge is within both the GPU texture limit and 4096 px and the source fits one texture.",
+                "continues": true
+              },
+              {
+                "label": "Tiled",
+                "detail": "Used for larger outputs: overlapping tiles are rendered, trimmed and joined on a 2D canvas.",
+                "continues": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "hardProblem": {
+      "title": "Exporting past the size of one GPU render target",
+      "problem": "The editor previews at most 2200 px, but export renders the original, and the end-to-end test uses a 6000 × 4000 image. Some shaders read neighboring pixels, bloom and halation blur across the frame, and vignette and grain depend on position in the frame. A phone GPU may not be able to hold one render target that large; a code comment notes that a full 8192 × 8192 RGBA target is 256 MB. Plain tiles would leave seams at tile edges, a different glow in each tile, and vignette and grain restarting in every tile.",
+      "solution": "One pipeline function serves preview, thumbnails and export, and is told which part of the full frame each render covers. Export renders tiles with an overlap margin sized from the widest detail kernel, trims the margin and joins the tiles on a 2D canvas. Glow is rendered once for the whole frame from the preview image and shared by every tile. Vignette and grain read full-frame coordinates and blur and grain radii scale with the shorter side, so those effects are designed to match the preview.",
+      "steps": [
+        "Choose the path: render in one pass if the output's longest edge is within the GPU texture limit and 4096 px and the source fits one texture, otherwise tile.",
+        "Render bloom and halation once for the whole frame, at low resolution from the preview image, so every tile samples the same glow.",
+        "Size the overlap from the widest detail kernel and keep each padded tile at or under 2048 px. By the code's arithmetic, a 6000 × 4000 export with detail on becomes a 4 × 3 grid of 12 tiles.",
+        "For each tile, invert the crop, rotation, straighten and flip transform to find the part of the source it needs, and crop the decoded original to that region.",
+        "Render the padded tile, clamp padding at the image border so edge tiles match a single-pass render, then trim the margin.",
+        "Draw the tile onto the output canvas, release its bitmap, yield to the browser and report 'Rendering tile i of n' before the next one."
+      ]
+    },
+    "decisions": [
+      {
+        "decision": "Fixed GLSL passes for color, detail, glow and finish, after a Pixi geometry pass, instead of one Pixi filter per slider.",
+        "why": "All tonal and color math fits in one fragment shader, while detail, glow and finish each need their own pass. An explicit pipeline lets preview, thumbnails and export share one code path, and passes with nothing to do are skipped.",
+        "tradeoff": "The color shader is a single 122-line program carrying every tonal control, which is less modular than per-effect filters, and Pixi's own filter system goes unused."
+      },
+      {
+        "decision": "Store the original bytes once plus a small EditState record instead of an edited copy of the photo.",
+        "why": "Edits stay non-destructive and cheap to save. A migration step fills missing values from defaults, so new shader settings are not meant to break old projects.",
+        "tradeoff": "Every project open decodes and renders the original again, export decodes the full file again, and undo history is lost on reload."
+      },
+      {
+        "decision": "A hand-written 37-line store built on useSyncExternalStore instead of a state library.",
+        "why": "Slider drags update the store and the canvas host passes changes to the renderer outside React, so the canvas component does not re-render during a drag.",
+        "tradeoff": "There is no middleware, persistence helper or devtools, and listeners receive every change and must compare it themselves. A code comment names Zustand as the swap if those are needed."
+      },
+      {
+        "decision": "Run export on the main thread with the live preview renderer, yielding between tiles.",
+        "why": "It reuses the compiled shaders and the single pipeline. A planned export worker was not built.",
+        "tradeoff": "The README notes that a very large export briefly pauses interaction, and thumbnails and export share one GPU context."
+      },
+      {
+        "decision": "Build looks as original slider, curve, HSL and effect settings applied as a layer with an intensity control.",
+        "why": "The user's own adjustments survive under any look, intensity is a true blend, and the repository bundles no third-party LUT files.",
+        "tradeoff": "A look can only express what the sliders, curves and effects can express. A .cube LUT parser and GPU sampler exist but are not connected to any preset or control."
+      }
+    ],
+    "failureStates": [
+      {
+        "trigger": "The browser has no WebGL2, or the GPU renderer fails to start.",
+        "response": "A 2D canvas still shows the photo with an alert such as 'This browser cannot use GPU effects. Pixy needs WebGL2 to edit photos.' No adjustments are possible."
+      },
+      {
+        "trigger": "The WebGL context is lost during a session.",
+        "response": "The editor shows 'The graphics context was lost. Reload the page to continue editing.' There is no automatic restore."
+      },
+      {
+        "trigger": "The file is unsupported, corrupt, above 120 megapixels, or runs out of memory while decoding.",
+        "response": "Decoding throws a typed error with plain text, for example 'This file is not a supported image. Use JPEG, PNG, WebP or AVIF.', and the home page shows it in an alert region. A crashed decode worker rejects pending decodes with 'The image decoder crashed. Try a smaller image.'"
+      },
+      {
+        "trigger": "Browser storage is full while creating or saving a project.",
+        "response": "The user sees 'Local storage is full. Export or remove old projects before continuing.' A failed create deletes the files it already wrote, and autosave shows the error in place of 'Saved on this device'."
+      },
+      {
+        "trigger": "A project's original photo was cleared by the browser, or the record is unreadable or from a newer version.",
+        "response": "Opening it shows 'Could not open this project' with an explanation and a 'Back to projects' button, and the project list skips unreadable records."
+      }
+    ],
+    "performance": [
+      {
+        "strategy": "Edit a preview sized for the device",
+        "detail": "The working size is the smallest of the source size, a 2200 px cap, a device-memory cap of 1400 px or 1800 px, the screen size with headroom, and the GPU texture limit. The full-resolution bitmap is closed right after decode."
+      },
+      {
+        "strategy": "Do the minimum per frame",
+        "detail": "Changes are batched into one animation frame, the detail and finish passes are skipped when their settings are zero, the 1024-entry curve table is rebuilt only when the curve changes, and render textures are reused until their size changes."
+      },
+      {
+        "strategy": "Compute glow at low resolution",
+        "detail": "Bloom and halation are thresholded into a target downsampled by a factor between 2 and 16, then blurred with a 9-tap separable Gaussian. In export every tile reuses the same low-resolution glow."
+      },
+      {
+        "strategy": "Load the GPU engine only where it is used",
+        "detail": "PixiJS sits in its own chunk loaded on the editor route, presets load on demand, decoding and histogram binning run in workers, and look thumbnails render one per frame only when scrolled near view."
+      }
+    ],
+    "results": [
+      "Pixy imports a photo, edits it with eight tools and 39 looks with undo and a hold-to-compare view, and is built to export JPEG, PNG or WebP, in tiles when the image is larger than one GPU render target, where the browser can encode the format.",
+      "Projects autosave to the device and reopen from a project list, and the app is set up as an installable PWA that updates only when the user chooses 'Update now'."
+    ],
+    "limitations": "All 8 commits fall on one day, and 6 carry a co-author trailer naming an AI model. WebGL2 is required, with no CPU fallback or context-loss recovery. Masks, layers and LUT looks exist only as types or unused code. The tiled-export seam test samples a single row and cannot prove seam-free output. No CI or test results are committed, and nothing records real-device testing, a live deployment or users.",
+    "sources": [
+      {
+        "label": "Project README",
+        "path": "README.md"
+      },
+      {
+        "label": "GPU renderer",
+        "path": "src/engine/renderer/PhotoRenderer.ts"
+      },
+      {
+        "label": "Export and tiling",
+        "path": "src/features/export/exportImage.ts"
+      },
+      {
+        "label": "Tile sizing",
+        "path": "src/features/export/sizing.ts"
+      },
+      {
+        "label": "Tiled export test",
+        "path": "tests/e2e/milestone7.spec.ts"
+      }
+    ]
+  },
+  "trace": [
+    {
+      "sentence": "Pixy is an in-browser GPU photo editor for people who want to edit personal photos without an account or upload.",
+      "evidence": "extract.who_it_is_for (README.md:6, 10-11); c2 as corrected"
+    },
+    {
+      "sentence": "Photos are edited on the device, never uploaded",
+      "evidence": "c1 (confirmed)"
+    },
+    {
+      "sentence": "39 built-in looks, no third-party LUT files",
+      "evidence": "c5 (confirmed, safe wording 'bundles no third-party LUT files')"
+    },
+    {
+      "sentence": "Original file stored once; edits saved as settings",
+      "evidence": "c3 (confirmed)"
+    },
+    {
+      "sentence": "A photo lab's order envelope fits because Pixy is built to keep the original like a negative, saves the edit as processing instructions, and renders the print on export.",
+      "evidence": "extract.paper_link.fit (README.md:42-44); c3 ('never mutated' is design intent shown by the code); extract.architecture[1] (thumbnails stored, so 'stores only' dropped)"
+    },
+    {
+      "sentence": "A non-destructive photo editor that runs in the browser and keeps photos on the device.",
+      "evidence": "c3; c1"
+    },
+    {
+      "sentence": "Developer (only human committer)",
+      "evidence": "extract.owner_role_evidence (git shortlog: one committer email under two names; 6 of 8 commits carry a Co-Authored-By trailer naming a Claude model; history spans about 3 h 38 min on 2026-09-21); refute.other_problems 'Git history' (co-authorship disclosed)"
+    },
+    {
+      "sentence": "Co-authored with an AI assistant per commit trailers",
+      "evidence": "extract.owner_role_evidence (git shortlog: one committer email under two names; 6 of 8 commits carry a Co-Authored-By trailer naming a Claude model; history spans about 3 h 38 min on 2026-09-21); refute.other_problems 'Git history' (co-authorship disclosed)"
+    },
+    {
+      "sentence": "Built in one day",
+      "evidence": "extract.owner_role_evidence (git shortlog: one committer email under two names; 6 of 8 commits carry a Co-Authored-By trailer naming a Claude model; history spans about 3 h 38 min on 2026-09-21); refute.other_problems 'Git history' (co-authorship disclosed)"
+    },
+    {
+      "sentence": "Runs in the browser; import, eight editing tools including 39 looks, undo, autosave and export are implemented in source, and the repository configures a Cloudflare Worker deploy but does not prove a live site.",
+      "evidence": "extract.status (src/features/editor/Toolbar.tsx:5-14, Looks is one of the eight tools; wrangler.toml:2-8); c5; c16 as corrected"
+    },
+    {
+      "sentence": "Pixy is a photo editor that runs in a browser tab.",
+      "evidence": "extract.one_line (README.md:3-6)"
+    },
+    {
+      "sentence": "It imports JPEG, PNG, WebP and, where the browser decodes it, AVIF files.",
+      "evidence": "extract.numbers 'Supported formats' (src/engine/image/sniff.ts:1-18)"
+    },
+    {
+      "sentence": "It edits them on the GPU through WebGL2 and exports the result without sending the photo to a server.",
+      "evidence": "c2 as corrected; c1"
+    },
+    {
+      "sentence": "Its stated audience is people who want to edit personal photos without an account or upload, on ordinary Android phones first and desktop second.",
+      "evidence": "extract.who_it_is_for (README.md:6, 10-11); c16 as corrected (intent only)"
+    },
+    {
+      "sentence": "The hard part is doing a server's work in a phone browser, including exporting images larger than one GPU render target.",
+      "evidence": "extract.problem (src/features/export/exportImage.ts:70-106); c7"
+    },
+    {
+      "sentence": "The README's goal is strong editing and film looks without sending private photos to a server.",
+      "evidence": "extract.problem (README.md:10-12)"
+    },
+    {
+      "sentence": "Decoding, rendering, export and storage all happen in a browser tab, and the README names ordinary Android phones as the first target.",
+      "evidence": "extract.problem (decode.ts, preview.ts, exportImage.ts, BinaryAssetRepository.ts); extract.who_it_is_for (README.md:6, 10-11); c16 as corrected (intent only)"
+    },
+    {
+      "sentence": "Large files must be decoded within a size cap and fail with a clear message when memory runs out.",
+      "evidence": "refute.other_problems (decode is a size cap plus graceful failure; src/engine/image/decode.ts:28, 34-60)"
+    },
+    {
+      "sentence": "Slider drags must stay interactive on a limited GPU.",
+      "evidence": "extract.problem (src/engine/image/preview.ts:29-45)"
+    },
+    {
+      "sentence": "Exports can be larger than one GPU render target.",
+      "evidence": "extract.problem (src/features/export/exportImage.ts:70-106); c7"
+    },
+    {
+      "sentence": "Projects must persist with no backend.",
+      "evidence": "extract.problem (src/storage/repositories/BinaryAssetRepository.ts:82-98); c12"
+    },
+    {
+      "sentence": "There is no image backend.",
+      "evidence": "c1 (confirmed; wrangler.toml static assets only)"
+    },
+    {
+      "sentence": "An end-to-end test asserts that no external request is made during import, edit and export.",
+      "evidence": "c1 correction wording (tests/e2e/milestone1.spec.ts:6-10, 46)"
+    },
+    {
+      "sentence": "The editor works on a preview capped at 2200 px, smaller on devices reporting 4 GB of memory or less, and never above the GPU texture limit.",
+      "evidence": "c9 (confirmed); extract.numbers 'Preview limits' (src/engine/image/preview.ts:32-37)"
+    },
+    {
+      "sentence": "Source files above 120 megapixels are refused.",
+      "evidence": "extract.numbers 'Other hard limits' (src/engine/image/decode.ts:28); extract.failure_states[2]"
+    },
+    {
+      "sentence": "Rendering runs on WebGL2 through PixiJS: a geometry pass built from Pixi sprites, then color, detail, glow and finish passes, each with its own GLSL program.",
+      "evidence": "c2 correction wording (PhotoRenderer.ts:276-290, 343-364; Pass.ts:16-30)"
+    },
+    {
+      "sentence": "Without WebGL2 the app can only display the photo, because there is no CPU fallback renderer.",
+      "evidence": "extract.failure_states[0]; extract.limitations (README.md:150-151)"
+    },
+    {
+      "sentence": "Projects live in the browser's own storage, which the browser can evict or clear.",
+      "evidence": "c12; extract.limitations (src/features/projects/SettingsPage.tsx:49)"
+    },
+    {
+      "sentence": "There is no account, sync or backup.",
+      "evidence": "extract.limitations (src/features/projects/SettingsPage.tsx:49)"
+    },
+    {
+      "sentence": "One path carries a photo from import to export, and the same GPU pipeline draws the preview, the look thumbnails and the exported file.",
+      "evidence": "extract.decisions[0].why; extract.hard_problem.solution (runPipeline)"
+    },
+    {
+      "sentence": "The first 16 bytes of the file are checked for its real type, and GIF and HEIC are rejected.",
+      "evidence": "extract.architecture[0] (src/engine/image/sniff.ts:4-18)"
+    },
+    {
+      "sentence": "A worker decodes it with createImageBitmap, honoring EXIF orientation, and resizes it to the planned preview size; without workers it decodes inline.",
+      "evidence": "extract.architecture[0] (src/engine/image/decode.ts:34-78; src/engine/image/decodeClient.ts:36-44)"
+    },
+    {
+      "sentence": "The original file is written once to the Origin Private File System, or to IndexedDB where that is unavailable.",
+      "evidence": "c12 (confirmed); extract.architecture[1]"
+    },
+    {
+      "sentence": "Project details and edit settings go to IndexedDB, autosaved after an 800 ms pause and flushed when the page is hidden.",
+      "evidence": "c12 (confirmed; src/features/projects/autosave.ts:5, 25-41)"
+    },
+    {
+      "sentence": "All edits live in one EditState object in a small external store.",
+      "evidence": "extract.architecture[2] (src/types/edit.ts:47-56; src/lib/store.ts:13-37)"
+    },
+    {
+      "sentence": "Undo keeps up to 100 snapshots of that object, and one slider drag counts as one step.",
+      "evidence": "c4 (confirmed)"
+    },
+    {
+      "sentence": "The canvas host subscribes to the store outside React's render cycle, and the renderer batches changes into one animation frame.",
+      "evidence": "c10 correction wording (src/features/editor/EditorCanvas.tsx:79; PhotoRenderer.ts:218-224)"
+    },
+    {
+      "sentence": "A geometry pass built from Pixi sprites feeds color, detail, glow and finish passes written in GLSL, and detail and finish are skipped when unused.",
+      "evidence": "c2 correction wording; extract.architecture[3] (PhotoRenderer.ts:294, 306)"
+    },
+    {
+      "sentence": "A look is blended onto the user's own settings as base plus preset times intensity, with curves interpolated toward the preset curve.",
+      "evidence": "c6 (confirmed)"
+    },
+    {
+      "sentence": "Look thumbnails are drawn by the same renderer from a 200 px copy of the preview.",
+      "evidence": "extract.architecture[4] as corrected by refute.other_problems (copy is from the preview bitmap; src/features/presets/thumbnails.ts:7)"
+    },
+    {
+      "sentence": "After each frame the preview is read back at 256 px and binned into red, green, blue and luma histograms in a worker, at most once every 120 ms.",
+      "evidence": "extract.architecture[5] (src/features/histogram/histogramService.ts:10, 60-87)"
+    },
+    {
+      "sentence": "The original is decoded again at full resolution and rendered through the same pipeline.",
+      "evidence": "extract.architecture[6] (src/features/export/exportImage.ts:52-123)"
+    },
+    {
+      "sentence": "The result is encoded to JPEG, PNG or WebP where the browser supports it and saved by download or the Web Share API.",
+      "evidence": "extract.architecture[6] (src/features/export/ExportDialog.tsx:72-103)"
+    },
+    {
+      "sentence": "Used when the output's longest edge is within both the GPU texture limit and 4096 px and the source fits one texture.",
+      "evidence": "extract.hard_problem.steps[0] (src/features/export/exportImage.ts:58-70; src/engine/image/preview.ts:48-51)"
+    },
+    {
+      "sentence": "Used for larger outputs: overlapping tiles are rendered, trimmed and joined on a 2D canvas.",
+      "evidence": "c7 (confirmed); extract.hard_problem.solution"
+    },
+    {
+      "sentence": "The editor previews at most 2200 px, but export renders the original, and the end-to-end test uses a 6000 × 4000 image.",
+      "evidence": "extract.hard_problem.problem; tests/e2e/milestone7.spec.ts:8-89"
+    },
+    {
+      "sentence": "Some shaders read neighboring pixels, bloom and halation blur across the frame, and vignette and grain depend on position in the frame.",
+      "evidence": "extract.hard_problem.problem (src/engine/shaders/detail.frag.glsl, finish.frag.glsl)"
+    },
+    {
+      "sentence": "A phone GPU may not be able to hold one render target that large; a code comment notes that a full 8192 × 8192 RGBA target is 256 MB.",
+      "evidence": "extract.hard_problem.problem (src/engine/image/preview.ts:49, code comment only; no real-device testing per c16)"
+    },
+    {
+      "sentence": "Plain tiles would leave seams at tile edges, a different glow in each tile, and vignette and grain restarting in every tile.",
+      "evidence": "extract.hard_problem.problem"
+    },
+    {
+      "sentence": "One pipeline function serves preview, thumbnails and export, and is told which part of the full frame each render covers.",
+      "evidence": "extract.hard_problem.solution (runPipeline with Frame and SourceRegion)"
+    },
+    {
+      "sentence": "Export renders tiles with an overlap margin sized from the widest detail kernel, trims the margin and joins the tiles on a 2D canvas.",
+      "evidence": "c7 (confirmed); refute.other_problems (use 'margin sized from the widest kernel' wording)"
+    },
+    {
+      "sentence": "Glow is rendered once for the whole frame from the preview image and shared by every tile.",
+      "evidence": "c7 correction note (glow computed from the preview-sized bitmap)"
+    },
+    {
+      "sentence": "Vignette and grain read full-frame coordinates and blur and grain radii scale with the shorter side, so those effects are designed to match the preview.",
+      "evidence": "c11 correction wording, narrowed per refute.other_problems (chromatic aberration is applied in tile space and is excluded)"
+    },
+    {
+      "sentence": "Choose the path: render in one pass if the output's longest edge is within the GPU texture limit and 4096 px and the source fits one texture, otherwise tile.",
+      "evidence": "extract.hard_problem.steps[0] (src/features/export/exportImage.ts:58-70)"
+    },
+    {
+      "sentence": "Render bloom and halation once for the whole frame, at low resolution from the preview image, so every tile samples the same glow.",
+      "evidence": "extract.hard_problem.steps[1]; c7"
+    },
+    {
+      "sentence": "Size the overlap from the widest detail kernel and keep each padded tile at or under 2048 px.",
+      "evidence": "c7 (confirmed; src/features/export/sizing.ts:37-62)"
+    },
+    {
+      "sentence": "By the code's arithmetic, a 6000 × 4000 export with detail on becomes a 4 × 3 grid of 12 tiles.",
+      "evidence": "extract.hard_problem.steps[3], labelled derived from code per refute.other_problems"
+    },
+    {
+      "sentence": "For each tile, invert the crop, rotation, straighten and flip transform to find the part of the source it needs, and crop the decoded original to that region.",
+      "evidence": "extract.hard_problem.steps[4] (src/engine/renderer/geometry.ts:108-156; src/features/export/exportImage.ts:58, 90-96: full decode, then per-tile crop)"
+    },
+    {
+      "sentence": "Render the padded tile, clamp padding at the image border so edge tiles match a single-pass render, then trim the margin.",
+      "evidence": "extract.hard_problem.steps[5] (PhotoRenderer.ts:390-399, 415-443)"
+    },
+    {
+      "sentence": "Draw the tile onto the output canvas, release its bitmap, yield to the browser and report 'Rendering tile i of n' before the next one.",
+      "evidence": "extract.hard_problem.steps[7] (src/features/export/exportImage.ts:83-104)"
+    },
+    {
+      "sentence": "Fixed GLSL passes for color, detail, glow and finish, after a Pixi geometry pass, instead of one Pixi filter per slider.",
+      "evidence": "extract.decisions[0], framed per c2 correction"
+    },
+    {
+      "sentence": "All tonal and color math fits in one fragment shader, while detail, glow and finish each need their own pass.",
+      "evidence": "extract.decisions[0].why"
+    },
+    {
+      "sentence": "An explicit pipeline lets preview, thumbnails and export share one code path, and passes with nothing to do are skipped.",
+      "evidence": "extract.decisions[0].why"
+    },
+    {
+      "sentence": "The color shader is a single 122-line program carrying every tonal control, which is less modular than per-effect filters, and Pixi's own filter system goes unused.",
+      "evidence": "extract.decisions[0].tradeoff"
+    },
+    {
+      "sentence": "Store the original bytes once plus a small EditState record instead of an edited copy of the photo.",
+      "evidence": "extract.decisions[1]; c3; extract.architecture[1] and [4] (thumbnails are stored, so 'never store rendered pixels' dropped)"
+    },
+    {
+      "sentence": "Edits stay non-destructive and cheap to save.",
+      "evidence": "extract.decisions[1].why"
+    },
+    {
+      "sentence": "A migration step fills missing values from defaults, so new shader settings are not meant to break old projects.",
+      "evidence": "extract.decisions[1].why (src/storage/migrations.ts:15-36); extract.failure_states[4] (MigrationError for newer versions or missing source)"
+    },
+    {
+      "sentence": "Every project open decodes and renders the original again, export decodes the full file again, and undo history is lost on reload.",
+      "evidence": "extract.decisions[1].tradeoff"
+    },
+    {
+      "sentence": "A hand-written 37-line store built on useSyncExternalStore instead of a state library.",
+      "evidence": "extract.decisions[2] (src/lib/store.ts:3-37)"
+    },
+    {
+      "sentence": "Slider drags update the store and the canvas host passes changes to the renderer outside React, so the canvas component does not re-render during a drag.",
+      "evidence": "c10 correction wording"
+    },
+    {
+      "sentence": "There is no middleware, persistence helper or devtools, and listeners receive every change and must compare it themselves.",
+      "evidence": "extract.decisions[2].tradeoff"
+    },
+    {
+      "sentence": "A code comment names Zustand as the swap if those are needed.",
+      "evidence": "extract.decisions[2].tradeoff (src/lib/store.ts)"
+    },
+    {
+      "sentence": "Run export on the main thread with the live preview renderer, yielding between tiles.",
+      "evidence": "extract.decisions[3]"
+    },
+    {
+      "sentence": "It reuses the compiled shaders and the single pipeline. A planned export worker was not built.",
+      "evidence": "extract.decisions[3].why (docs/PLAN.md:50)"
+    },
+    {
+      "sentence": "The README notes that a very large export briefly pauses interaction, and thumbnails and export share one GPU context.",
+      "evidence": "extract.decisions[3].tradeoff (README.md:129-130)"
+    },
+    {
+      "sentence": "Build looks as original slider, curve, HSL and effect settings applied as a layer with an intensity control.",
+      "evidence": "extract.decisions[4]; c5; c6"
+    },
+    {
+      "sentence": "The user's own adjustments survive under any look, intensity is a true blend, and the repository bundles no third-party LUT files.",
+      "evidence": "extract.decisions[4].why; c5 correction wording"
+    },
+    {
+      "sentence": "A look can only express what the sliders, curves and effects can express. A .cube LUT parser and GPU sampler exist but are not connected to any preset or control.",
+      "evidence": "extract.decisions[4].tradeoff (src/engine/renderer/params.ts:50)"
+    },
+    {
+      "sentence": "The browser has no WebGL2, or the GPU renderer fails to start.",
+      "evidence": "extract.failure_states[0] (src/features/editor/EditorCanvas.tsx:91-130)"
+    },
+    {
+      "sentence": "A 2D canvas still shows the photo with an alert such as 'This browser cannot use GPU effects. Pixy needs WebGL2 to edit photos.' No adjustments are possible.",
+      "evidence": "extract.failure_states[0] (src/features/editor/EditorCanvas.tsx:91-130)"
+    },
+    {
+      "sentence": "The WebGL context is lost during a session.",
+      "evidence": "extract.failure_states[1] (src/features/editor/EditorCanvas.tsx:57)"
+    },
+    {
+      "sentence": "The editor shows 'The graphics context was lost. Reload the page to continue editing.' There is no automatic restore.",
+      "evidence": "extract.failure_states[1] (src/features/editor/EditorCanvas.tsx:57)"
+    },
+    {
+      "sentence": "The file is unsupported, corrupt, above 120 megapixels, or runs out of memory while decoding.",
+      "evidence": "extract.failure_states[2] (src/engine/image/decode.ts:19-53; decodeClient.ts:23-28; HomePage.tsx:65-66, 134)"
+    },
+    {
+      "sentence": "Decoding throws a typed error with plain text, for example 'This file is not a supported image. Use JPEG, PNG, WebP or AVIF.', and the home page shows it in an alert region. A crashed decode worker rejects pending decodes with 'The image decoder crashed. Try a smaller image.'",
+      "evidence": "extract.failure_states[2] (src/engine/image/decode.ts:19-53; decodeClient.ts:23-28; HomePage.tsx:65-66, 134)"
+    },
+    {
+      "sentence": "Browser storage is full while creating or saving a project.",
+      "evidence": "extract.failure_states[3] (ProjectRepository.ts:7-19, 47-62; TopBar.tsx:27-30)"
+    },
+    {
+      "sentence": "The user sees 'Local storage is full. Export or remove old projects before continuing.' A failed create deletes the files it already wrote, and autosave shows the error in place of 'Saved on this device'.",
+      "evidence": "extract.failure_states[3] (ProjectRepository.ts:7-19, 47-62; TopBar.tsx:27-30)"
+    },
+    {
+      "sentence": "A project's original photo was cleared by the browser, or the record is unreadable or from a newer version.",
+      "evidence": "extract.failure_states[4] (src/features/projects/loadProject.ts:30-41; ProjectRepository.ts:24-31)"
+    },
+    {
+      "sentence": "Opening it shows 'Could not open this project' with an explanation and a 'Back to projects' button, and the project list skips unreadable records.",
+      "evidence": "extract.failure_states[4] (src/features/projects/loadProject.ts:30-41; ProjectRepository.ts:24-31)"
+    },
+    {
+      "sentence": "The working size is the smallest of the source size, a 2200 px cap, a device-memory cap of 1400 px or 1800 px, the screen size with headroom, and the GPU texture limit.",
+      "evidence": "extract.performance[0] (src/engine/image/preview.ts:29-45); c9"
+    },
+    {
+      "sentence": "The full-resolution bitmap is closed right after decode.",
+      "evidence": "extract.performance[0] (src/engine/image/decode.ts:72)"
+    },
+    {
+      "sentence": "Changes are batched into one animation frame, the detail and finish passes are skipped when their settings are zero, the 1024-entry curve table is rebuilt only when the curve changes, and render textures are reused until their size changes.",
+      "evidence": "extract.performance[1] (PhotoRenderer.ts:218-224, 294, 306; curves.ts:82-85; TexturePool.ts:7-20)"
+    },
+    {
+      "sentence": "Bloom and halation are thresholded into a target downsampled by a factor between 2 and 16, then blurred with a 9-tap separable Gaussian.",
+      "evidence": "extract.performance[2] (PhotoRenderer.ts:343-364; blur.frag.glsl:9-16)"
+    },
+    {
+      "sentence": "In export every tile reuses the same low-resolution glow.",
+      "evidence": "extract.performance[2]; c7"
+    },
+    {
+      "sentence": "PixiJS sits in its own chunk loaded on the editor route, presets load on demand, decoding and histogram binning run in workers, and look thumbnails render one per frame only when scrolled near view.",
+      "evidence": "extract.performance[3] (vite.config.ts:44-56; registry.ts:28-29; thumbnails.ts:59-94)"
+    },
+    {
+      "sentence": "Pixy imports a photo, edits it with eight tools and 39 looks with undo and a hold-to-compare view, and is built to export JPEG, PNG or WebP, in tiles when the image is larger than one GPU render target, where the browser can encode the format.",
+      "evidence": "extract.status; c5; c7; extract.architecture[6] (each format only if the browser can encode it); written as intent because tests were counted, not run (extract.status)"
+    },
+    {
+      "sentence": "Projects autosave to the device and reopen from a project list, and the app is set up as an installable PWA that updates only when the user chooses 'Update now'.",
+      "evidence": "extract.status; c12; c13 (confirmed; installable rests on manifest and service worker)"
+    },
+    {
+      "sentence": "All 8 commits fall on one day, and 6 carry a co-author trailer naming an AI model.",
+      "evidence": "extract.owner_role_evidence (git shortlog: one committer email under two names; 6 of 8 commits carry a Co-Authored-By trailer naming a Claude model; history spans about 3 h 38 min on 2026-09-21); refute.other_problems 'Git history' (co-authorship disclosed)"
+    },
+    {
+      "sentence": "WebGL2 is required, with no CPU fallback or context-loss recovery.",
+      "evidence": "extract.limitations (README.md:150-151); extract.failure_states[1]"
+    },
+    {
+      "sentence": "Masks, layers and LUT looks exist only as types or unused code.",
+      "evidence": "extract.limitations (src/types/edit.ts:193-217; src/engine/renderer/params.ts:50)"
+    },
+    {
+      "sentence": "The tiled-export seam test samples a single row and cannot prove seam-free output.",
+      "evidence": "c8 as corrected (tests/e2e/milestone7.spec.ts:8-89, row y=300 only); refute.other_problems 'seam-free'"
+    },
+    {
+      "sentence": "No CI or test results are committed, and nothing records real-device testing, a live deployment or users.",
+      "evidence": "extract.unknowns; extract.limitations (docs/QA-CHECKLIST.md:25-41 unchecked); c15 and c16 corrections"
+    }
+  ],
+  "left_out": [
+    "Test counts (61 unit cases, 13 Playwright tests, 3 device profiles): accurate as counts, but they were never run and could read as a passing suite.",
+    "Details of the seam test on the 6000 × 4000 export: it samples one row and checks only vertical tile borders, so the case study states only that it cannot prove seam-free output and that export is designed to match.",
+    "Chromatic aberration in tiled export: its shift is applied in tile space and likely differs from the preview, so the case study avoids saying every effect matches across tiles.",
+    "EXIF and GPS handling on export: the GPS values stay in the copied block and Orientation is not handled, so it is not presented as a privacy strength.",
+    "The 320 px project thumbnail: the stored thumbnail is about 64 px, so no thumbnail size is stated.",
+    "Bundle sizes and the ~10 s software-GL export time: README figures with no reproducible measurement, and speed claims are excluded.",
+    "Codebase size, GLSL file and line counts: true, but they add numbers without helping a reader understand the product.",
+    "README's '40 looks' and 'Cloudflare Pages' wording: contradicted by the code and config; 39 looks and a Worker deploy config are used.",
+    "Dehaze and noise reduction marked beta, no RAW or HEIC, one photo per project, English-only UI, no license file: real limits left out to keep the limitations paragraph within length.",
+    "Lab-envelope details (print sizes, prices, Indonesian wording): Pixy has none of these, so none are implied. No Indonesian interface words exist in the product to quote."
+  ]
+}

@@ -1,0 +1,90 @@
+/* The closing scene: the whole width, the heading in the hero's wide face, the address as the one big line. */
+.contact {
+  grid-column: 1 / -1;
+  padding-top: var(--s-9);
+  border-top: var(--hair) solid var(--rule);
+}
+.heading {
+  font: 900 var(--t-display)/var(--lh-display) var(--f-wide);
+  letter-spacing: var(--tr-display);
+}
+
+.email {
+  margin-top: var(--s-7);
+}
+.address {
+  display: inline-block;
+  font: 600 var(--t-h1)/var(--lh-head) var(--f-sans);
+  letter-spacing: var(--tr-h1);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--carbon);
+  text-decoration-thickness: var(--stroke-2);
+  text-underline-offset: var(--underline-offset);
+  transition: color var(--dur-software) var(--ease-software-ui);
+}
+.address:hover {
+  color: var(--carbon);
+}
+.address:active {
+  color: var(--carbon-deep);
+}
+.label {
+  display: block;
+  margin-bottom: var(--s-2);
+  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-mono);
+  letter-spacing: normal;
+  color: var(--ink-soft);
+}
+
+/* the other channels: one ruled row of three, stacked on a phone */
+.rows {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 var(--s-5);
+  margin-top: var(--s-7);
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: var(--s-8);
+  padding-inline: var(--s-2);
+  border-block: var(--hair) solid var(--rule-strong);
+  border-radius: var(--r-paper);
+  font: 600 var(--t-h3)/1 var(--f-sans);
+  letter-spacing: var(--tr-h3);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color var(--dur-software) var(--ease-software-ui);
+}
+.row:hover {
+  background: var(--counter-deep);
+}
+.row:active {
+  background: var(--counter-deep);
+  color: var(--carbon-deep);
+}
+.rows svg {
+  width: var(--icon);
+  height: var(--icon);
+}
+
+@media (width < 40rem) {
+  .address {
+    font-size: var(--t-h2);
+  }
+  .rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rows li + li .row {
+    border-top: none;
+  }
+}
+
+.lead {
+  font: 400 var(--t-body)/var(--lh-ui) var(--f-sans);
+  color: var(--ink-soft);
+}

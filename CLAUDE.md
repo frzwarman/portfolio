@@ -1,0 +1,4 @@
+- Keep colour, size, space, radius and shadow values out of files other than `src/styles/tokens.css`.
+- Do not commit, push or deploy; the owner decides commits.
+- In the turn engine, animate with `transform`, `opacity` and `clip-path` only.
+- Ground case-study claims in the project implementations listed under each study's sources.

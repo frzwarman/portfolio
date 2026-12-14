@@ -1,0 +1,336 @@
+/*
+  Tokens for "Paperwork, replaced". The :root block below is the art direction's final
+  token set (docs/superpowers/studies/ad-final.html), copied as written. Two grounds: the light
+  counter everywhere, where the papers are physical objects lit on a daytime counter, and the dark
+  cabin on the home page only, where the laptop hero sits. The cabin block at the end of this file
+  re-points the site-level tokens when a page marks its main with data-ground="cabin".
+  No colour, size, space, radius or shadow value may appear outside this file.
+*/
+:root {
+  color-scheme: light;
+
+  /* ---- Colour: the counter (site ground and site text) ---------------- */
+  --counter:        oklch(91.5% 0.022 172);  /* site ground: pale celadon laminate */
+  --counter-deep:   oklch(87.5% 0.026 172);  /* stage wells, pressed fills, switch bed */
+  --ink:            oklch(23% 0.03 200);     /* site text: 13.13 on counter */
+  --ink-soft:       oklch(42% 0.03 195);     /* secondary text: 6.53 counter, 5.78 deep */
+  --rule:           oklch(80% 0.026 178);    /* decorative hairlines only (no meaning) */
+  --rule-strong:    oklch(56% 0.03 190);     /* meaningful marks: progress rail, control edges: 3.59 / 3.18 */
+  --shade:          oklch(26% 0.035 180);    /* the one shadow colour */
+
+  /* ---- Colour: paper stock (each paper keeps its own stock) ----------- */
+  --paper:          oklch(98.3% 0.006 95);   /* HVS white: banner, stock card */
+  --paper-edge:     oklch(99.6% 0.004 95);   /* lit top edge of any sheet */
+  --paper-pink:     oklch(91.5% 0.045 358);  /* Takar chit, top copy */
+  --paper-yellow:   oklch(94.5% 0.07 100);   /* Takar chit, carbon second copy */
+  --paper-ledger:   oklch(97.4% 0.01 215);   /* Arus cash-book page */
+  --manila:         oklch(86% 0.06 78);      /* Pixy photo-lab envelope */
+  --print:          oklch(30% 0.035 165);    /* the print shop's one spot ink */
+  --print-hair:     color-mix(in oklch, var(--print) 30%, transparent); /* printed rules */
+  --ledger-blue:    oklch(74% 0.07 235);     /* cash-book row rules */
+  --ledger-red:     oklch(64% 0.13 20);      /* cash-book column and margin rules */
+
+  /* ---- Colour: the one accent, and the one second colour -------------- */
+  --carbon:         oklch(43% 0.16 264);     /* ACCENT = the hand: handwriting, and whatever the visitor's hand moves or presses */
+  --carbon-deep:    oklch(34% 0.15 264);     /* pressed / active state of the accent */
+  --carbon-wash:    oklch(92% 0.03 264);     /* opaque carbon tint: handle hover, pressed link, pressed switch thumb */
+  --on-carbon:      oklch(98.5% 0.005 264);  /* text on carbon fills: 8.04 / 11.67 deep */
+  --numbering:      oklch(47% 0.19 25);      /* SECOND COLOUR, one job: serial numbers printed on paper. Nothing else. */
+
+  /* ---- Colour: light on paper (one softbox, north-west) --------------- */
+  --sheen:          oklch(100% 0 0 / 0.55);
+  --fold-light:     oklch(100% 0 0 / 0.75);
+  --fold-dark:      color-mix(in oklch, var(--shade) 14%, transparent);
+
+  /* ---- Colour: software. Each product keeps its own, inside its frame - */
+  --tk-ground:      oklch(95.5% 0.01 250);   /* Takar: pale grey-blue ground */
+  --tk-card:        oklch(99.5% 0.002 250);  /* Takar: white cards */
+  --tk-ink:         oklch(20% 0.01 260);
+  --tk-soft:        oklch(48% 0.012 260);
+  --tk-line:        oklch(90% 0.01 255);
+  --tk-primary:     oklch(18% 0.01 260);     /* Takar: black primary button */
+  --tk-on:          oklch(98.5% 0.003 250);
+  --ar-ground:      oklch(20% 0.03 165);     /* Arus: dark green */
+  --ar-panel:       oklch(25% 0.035 165);
+  --ar-line:        oklch(33% 0.03 165);
+  --ar-ink:         oklch(95% 0.015 165);
+  --ar-soft:        oklch(74% 0.03 165);
+  --ar-mint:        oklch(85% 0.12 165);     /* Arus: mint accent, money in */
+
+  /* ---- Colour: the cabin (the laptop's stage; the one dark ground, added 2026-12-13) ---- */
+  --cabin:          oklch(15.5% 0.035 265);  /* stage ground: deep navy, lit only by the laptop's rim lights */
+  --cabin-deep:     oklch(11.5% 0.03 265);   /* wells and bars on the stage */
+  --cabin-ink:      oklch(95% 0.012 250);    /* text on cabin: about 15 to 1 */
+  --cabin-soft:     oklch(76% 0.03 255);     /* secondary text on cabin: about 8 to 1 */
+  --cabin-rule:     oklch(34% 0.04 262);     /* hairlines on cabin, decorative */
+  --cabin-edge:     oklch(58% 0.04 258);     /* control edges and focus on cabin: 3 to 1 or more */
+  --neon-cyan:      oklch(84% 0.13 205);     /* the right rim light, and the owner's FW mark */
+  --neon-pink:      oklch(70% 0.22 355);     /* the left rim light */
+
+  /* ---- Type: families -------------------------------------------------- */
+  --f-sans:   var(--font-sans), "Helvetica Neue", Arial, sans-serif;
+  --f-mono:   var(--font-mono), ui-monospace, Menlo, monospace;
+  --f-print:  var(--font-print), "Arial Narrow", sans-serif;
+  --f-hand:   var(--font-hand), "Bradley Hand", cursive;
+  --f-tall:  var(--font-tall), "Arial Narrow", sans-serif;     /* the laptop hero's display faces */
+  --f-wide:  var(--font-wide), var(--font-sans), sans-serif;
+  --f-serif: var(--font-serif), Georgia, serif;
+  --f-chunk: var(--font-chunk), var(--font-sans), sans-serif;
+  --f-soft:  var(--font-soft), Georgia, serif;
+  --f-takar:  var(--f-chunk);   /* each product's name on its card: heavy and warm for the kitchen, */
+  --f-arus:   var(--f-serif);   /* a ledger serif for the money, */
+  --f-siteos: var(--f-wide);    /* wide and engineered for the site builder, */
+  --f-pixy:   var(--f-soft);    /* soft and round for the photos */
+
+  /* ---- Type: site roles (fluid, 360px to 1440px) ----------------------- */
+  --t-display: clamp(2.75rem, 1.4rem + 4.4vw, 5.5rem);
+  --t-h1:      clamp(2.25rem, 1.5rem + 2.6vw, 3.75rem);
+  --t-h2:      clamp(1.75rem, 1.35rem + 1.4vw, 2.5rem);
+  --t-h3:      clamp(1.25rem, 1.1rem + 0.55vw, 1.5rem);
+  --t-body:    clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
+  --t-body-sm: clamp(1rem, 0.97rem + 0.1vw, 1.0625rem);
+  --t-label:   clamp(1rem, 0.97rem + 0.1vw, 1.0625rem);
+  --t-mono:    clamp(1rem, 0.97rem + 0.1vw, 1.0625rem);
+  --t-hand:    clamp(1.25rem, 1.12rem + 0.5vw, 1.5rem);
+
+  /* ---- Type: object roles. Paper and product UI are physical; they do
+          not respond to the viewport. Never use these for site prose. ---- */
+  --o-print-xl: 2.25rem;
+  --o-print-l:  1.25rem;
+  --o-print:    0.8125rem;
+  --o-print-s:  0.6875rem;
+  --o-hand:     1.375rem;
+  --o-hand-s:   1.0625rem;
+  --o-hand-l:   1.75rem;
+  --o-num:      1.0625rem;
+  --o-ui-s:     0.75rem;
+  --o-ui:       0.875rem;
+  --o-ui-l:     1.125rem;
+  --o-ui-xl:    1.5rem;
+  --o-ui-2xl:   2rem;
+
+  /* ---- Type: leading and tracking -------------------------------------- */
+  --lh-display: 0.96;
+  --lh-head:    1.1;
+  --lh-ui:      1.35;
+  --lh-body:    1.6;
+  --tr-display: -0.035em;
+  --tr-h1:      -0.03em;
+  --tr-h2:      -0.02em;
+  --tr-h3:      -0.01em;
+  --tr-label:   0.005em;
+  --tr-print:   0.06em;
+  --tr-print-l: 0.03em;
+  --tr-num:     0.12em;
+
+  /* ---- Space: 4px base ------------------------------------------------- */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+  --s-9: 6rem;
+  --s-10: clamp(4rem, 2.4rem + 6vw, 8rem);   /* between major sections */
+  --gutter: clamp(1rem, 0.4rem + 2.6vw, 4rem);
+  --page: 82rem;
+  --measure: 66ch;                            /* body: about 70 characters */
+  --hit: 2.75rem;                             /* every tap target */
+  --row: 3.25rem;                             /* index and contact rows */
+  --measure-short: 40ch;                      /* short intros and 404 copy */
+  --measure-cap: 34ch;                        /* captions beside a stage, lead lines */
+  --col-key: 8rem;                            /* key column in spec tables */
+  --col-key-l: 12rem;
+  --col-note: 22rem;
+  --field-short: 5.5em;                       /* a short printed field (Meja) */
+  /* breakpoint: phone composition below 40rem (640px). Media queries cannot read custom properties; keep this in sync by hand. */
+
+  /* ---- Lines ------------------------------------------------------------ */
+  --hair: 1px;
+  --stroke: 1.5px;
+  --stroke-2: 2px;
+  --stroke-3: 3px;
+  --focus-gap: 2px;
+  --underline-offset: 0.22em;
+  --ink-bleed: 0.5px;                         /* ballpoint ink spreading into paper */
+
+  /* ---- Object sizes (paper is a real size) ----------------------------- */
+  --chit-w: 19.5rem;
+  --chit-h: 25rem;
+  --book-w: 30rem;
+  --banner-w: 21rem;
+  --banner-h: 13rem;
+  --env-w: 16rem;
+  --env-h: 19rem;
+  --card-w: 15rem;
+  --tick: 1rem;
+  --mark: 1.25rem;
+  --icon: 1.125rem;
+  --dot: 0.375rem;
+  --stage-h: 34rem;
+  --laptop-aspect: 16 / 9;                    /* the show file's cameras are framed at 16:9 */
+  --laptop-aspect-tall: 9 / 16;               /* and its tall cameras at 9:16 */
+  --laptop-flow-tall-h: min(100svh, 177.78vw); /* flow layout, portrait: the 9:16 frame at full width, at most one screen */
+  --laptop-flow-pull: calc(var(--laptop-flow-tall-h) * -0.45 + var(--laptop-bar) + var(--laptop-bar-gap) * 2); /* the text lies over the frame's empty lower part: below 55%, after the Touch Bar that sits there */
+  --laptop-still-crop: 1 / 1;                 /* flow, portrait: a project's tall still cropped to its top 56%, where its window is */
+  --laptop-screen-w: 16rem;                   /* the DOM block mapped onto the laptop's screen */
+  --laptop-screen-h: 10rem;
+  /* the laptop hero on the home page: shared by the text track (LaptopHero) and the stage (LaptopStage) */
+  --laptop-len: 760svh;                       /* scroll length of the pin; p runs 0..1 over it (the intro covers lid, boot and desktop, p 0 to 0.285) */
+  --laptop-head: 4.75rem;                     /* the intro statement's top on a pinned stage: just under the header (4.25rem) */
+  --laptop-intro-leave: 0.01;                 /* p at which the intro text starts to leave, as the lid lifts */
+  --laptop-intro-gone: 0.06;                  /* p by which it has gone, before the lid settles (BEATS.open 0.1) and the boot plays */
+  --laptop-intro-lift: 20svh;                 /* how far the statement rises as it leaves, ahead of the opening lid */
+  --laptop-col: 36%;                          /* the text column on a landscape stage; the laptop keeps the rest */
+  --laptop-col-max: 40rem;                    /* and never wider than this, so a 2560px screen keeps a readable column */
+  --laptop-outro-h: 9rem;                     /* the closing step's own height past its share: about its docked text, so that text leaves with the stage when the pin releases */
+  --laptop-dock: max(5.5rem, 18svh);          /* where a step's text docks, from the stage's top, on a landscape stage; never under the header (4.25rem) */
+  --laptop-dock-tall: 52svh;                  /* the same on a portrait stage: under the laptop */
+  --laptop-dock-phone: 50svh;                 /* and on a phone (the compact card), where the held window ends near 44% */
+  --laptop-bar-gap-phone: var(--s-2);         /* the Touch Bar's distance from the bottom edge on a phone */
+  --laptop-bar: 3.5rem;                       /* the Touch Bar strip's height */
+  --laptop-bar-gap: var(--s-4);               /* its distance from the stage's bottom edge */
+  --laptop-bar-w: 40rem;                      /* its widest; on a narrow stage it spans the gutters */
+  --laptop-key-r: 0.375rem;                   /* a Touch Bar key's corner, inside the bar's --r-soft */
+  --dur-laptop-fade: 480ms;                   /* the live canvas or the stills coming in over the poster */
+  --laptop-scrim: linear-gradient(to bottom, transparent, var(--counter)); /* the strip above a phone card's sheet, so the sheet fades in from the picture */
+  --laptop-follow: 70ms;                      /* the picture trails the scroll as a critically damped spring of this time constant (0s: no smoothing) */
+  --laptop-chip-lift: var(--s-2);             /* a scattered window's name chip rises this far as it shows */
+  --laptop-plate-rest: 0.94;                  /* the hovered window's ring grows from this scale to the window's edge */
+  --laptop-rise: 10svh;                       /* scroll over which a step's text fades in before it docks, and out before it leaves */
+  --laptop-shift: var(--s-5);                 /* how far that text rises while it fades */
+  --t-statement: clamp(3.25rem, min(0.6rem + 6.6vw, 9.5svh), 8rem); /* the h1, set big in --f-tall above the shut laptop (by height too, so it clears the lid) */
+  --t-statement-tall: clamp(3.25rem, 8.5vw, 8rem);  /* the same on a portrait stage, where the room is above the laptop */
+  --t-statement-phone: clamp(1.75rem, min(10vw, 5.2svh), 3.5rem); /* and on a phone: three lines between the header and the shut lid (near 30% down) */
+  --case-title: clamp(5rem, 13vw, 10rem);    /* a case study's product name, set in the product's own face */
+  --case-col: 47.5rem;                        /* a case study's reading column */
+  --case-index-w: 12.5rem;                    /* and its side index */
+  --case-gap-hero: clamp(3rem, 8vw, 7rem);    /* the space above a case study's title */
+  --case-gap-col: clamp(2rem, 5vw, 5rem);     /* between the side index and the reading column, and the case pages' side padding */
+  --t-step-no: clamp(2rem, 1.4rem + 1.8vw, 3rem); /* a project card's number, in --f-tall */
+  --panel-w: 19rem;
+  --ar-w: 21rem;
+  --carbon-offset: 0.625rem;                  /* how far the yellow copy shows */
+  --persp: 72rem;                             /* perspective for folds */
+  --trail-blur: 0.75px;                       /* motion trail on a field in flight */
+
+  /* ---- Radii: paper is cut, software is moulded ------------------------ */
+  --r-paper: 1.5px;
+  --r-soft: 0.625rem;
+
+  /* ---- Shadow: one light, above and a little left; three heights ------- */
+  --shadow-press: 0 1px 1px color-mix(in oklch, var(--shade) 18%, transparent);
+  --shadow-rest:  0 1px 1px color-mix(in oklch, var(--shade) 16%, transparent), 0 0.5rem 1.125rem -0.375rem color-mix(in oklch, var(--shade) 22%, transparent);
+  --shadow-lift:  0 2px 3px color-mix(in oklch, var(--shade) 12%, transparent), 0 1.75rem 2.75rem -0.875rem color-mix(in oklch, var(--shade) 32%, transparent);
+
+  /* ---- Texture: paper grain, 3.5% alpha, paper only -------------------- */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1  0 0 0 0 0.12  0 0 0 0 0.1  0 0 0 0.035 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* ---- Motion: paper has weight, lands once, never bounces ------------- */
+  --ease-paper:       cubic-bezier(0.16, 0.84, 0.3, 1);
+  --dur-paper-lift:   480ms;
+  --dur-paper-travel: 640ms;
+  --dur-paper-fold:   900ms;
+  --dur-paper-settle: 220ms;
+  /* ---- Motion: software is fast, exact, in steps ----------------------- */
+  --ease-software:    steps(3, jump-end);
+  --ease-software-ui: cubic-bezier(0.2, 0, 0, 1);
+  --dur-software:     120ms;
+  --dur-software-l:   200ms;
+  --stagger-software: 60ms;
+  --press-scale: 0.96;                        /* a pressed key or button, scaled from its centre */
+  /* the hero statement typing in, word by word, like keys */
+  --dur-type-key:     240ms;                  /* one word's reveal */
+  --dur-type-delay:   120ms;                  /* before the first word */
+  --dur-type-stagger: 110ms;                  /* between words */
+}
+
+/* Names the foundation components were written against. New code uses the names above. */
+:root {
+  --ground: var(--counter);
+  --ground-deep: var(--counter-deep);
+  --accent: var(--carbon);
+  --paper-ink: var(--ink);
+  --paper-soft: var(--ink-soft);
+  --font-display: var(--font-sans);
+  --font-body: var(--font-sans);
+  --space-3xs: var(--s-1);
+  --space-2xs: var(--s-2);
+  --space-xs: var(--s-3);
+  --space-s: var(--s-4);
+  --space-m: var(--s-5);
+  --space-l: var(--s-6);
+  --space-xl: var(--s-8);
+  --space-2xl: var(--s-9);
+  --space-3xl: var(--s-10);
+  --step--1: var(--t-label);
+  --step-0: var(--t-body);
+  --step-1: var(--t-h3);
+  --step-2: var(--t-h3);
+  --step-3: var(--t-h2);
+  --step-4: var(--t-h1);
+  --display: var(--t-display);
+  --radius-s: var(--r-paper);
+  --radius-l: var(--r-soft);
+  --shadow-sheet: var(--shadow-rest);
+  --ease-step: var(--ease-software);
+  --dur-fast: var(--dur-software);
+  --dur-base: var(--dur-paper-settle);
+  --dur-slow: var(--dur-paper-travel);
+}
+
+/*
+  The cabin ground (2026-12-13): the home page sits on the laptop's dark stage from header to footer.
+  A page opts in with <main data-ground="cabin">; this block re-points the site-level tokens, so every
+  component that reads them follows with no dark-specific rule of its own. Case studies, /lab and 404 stay light.
+  Ratios computed from the oklch values (WCAG 2 relative luminance), not estimated:
+*/
+:root:has([data-ground="cabin"]) {
+  color-scheme: dark;
+  --counter:      var(--cabin);       /* ground */
+  --counter-deep: var(--cabin-deep);  /* hover pills, wells */
+  --ink:          var(--cabin-ink);   /* text: 16.93 on cabin, 17.65 on cabin-deep */
+  --ink-soft:     var(--cabin-soft);  /* secondary text: 9.13 on cabin, 9.51 on cabin-deep */
+  --rule:         var(--cabin-rule);  /* decorative hairlines only: 1.66 */
+  --rule-strong:  var(--cabin-edge);  /* control edges, link underlines: 4.57 on cabin, 4.77 on cabin-deep */
+  --carbon:       var(--neon-cyan);   /* the hand on the cabin: links, focus ring, selection: 12.53 on cabin, 13.06 on cabin-deep */
+  --carbon-deep:  oklch(92% 0.08 205);  /* pressed text: 11.64 on carbon-wash */
+  --carbon-wash:  oklch(28% 0.05 215);  /* pressed fill: cyan 9.20, ink 12.43 on it */
+  --on-carbon:    var(--cabin-deep);  /* text on a cyan fill (selection): 13.06 */
+}
+
+/* touch: momentum scrolling already eases, so the laptop's picture trails the finger by half as much */
+@media (pointer: coarse) {
+  :root {
+    --laptop-follow: 35ms;
+  }
+}
+
+/* ---- About: the live desk (2026-12-13). Loops are slow and small; everything stops under reduced motion. ---- */
+:root {
+  --about-tilt:        1.25deg;                 /* how far the desk leans toward a fine pointer */
+  --about-twinkle:     3.6s;                    /* one star's twinkle */
+  --about-drift:       90s;                     /* the starfield drifting past the porthole */
+  --about-glint:       28s;                     /* one turn of the light on the porthole glass */
+  --about-comet:       13s;                     /* a shooting star crosses the porthole once per this */
+  --about-beat:        0.5s;                    /* the boombox at 120 bpm */
+  --about-beat-hot:    0.25s;                   /* and double time while its panel is open */
+  --about-blink:       5.5s;                    /* the toy robot blinks once per this */
+  --about-caret:       1.1s;                    /* the monitor's cursor */
+  --about-sweep:       7s;                      /* a refresh line rolling down the monitor */
+  --about-flicker:     9s;                      /* the neon sign stutters once per this */
+  --about-ping:        2.4s;                    /* a hotspot's beacon */
+  --about-comet-angle: 28deg;                   /* its heading, down and to the right */
+  --about-star:        2px;                     /* a star */
+  --about-beacon:      0.75rem;                 /* a hotspot's beacon dot */
+  --about-ring:        var(--stroke-2);         /* the outline round an open object */
+  --about-rise:        var(--s-4);              /* how far a panel rises as it opens */
+  --about-enter:       var(--s-6);              /* how far the heading, record and tools rise into view */
+  --about-glow-pink:   color-mix(in oklch, var(--neon-pink) 55%, transparent);
+  --about-glow-cyan:   color-mix(in oklch, var(--neon-cyan) 60%, transparent);
+  --about-glass:       color-mix(in oklch, var(--cabin-ink) 16%, transparent);
+  --about-scan:        color-mix(in oklch, var(--neon-cyan) 14%, transparent);
+  --about-chip:        color-mix(in oklch, var(--cabin-deep) 92%, transparent); /* chip ground over the picture: cabin-ink on it is about 16 to 1 */
+}

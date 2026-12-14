@@ -1,7 +1,10 @@
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { contacts, projects } from "@/config/portfolio";
 import type { ProjectCaseStudy, ProjectSummary } from "@/config/project-types";
 import { ArchitectureDiagram } from "./ArchitectureDiagram";
+import { CaseClip } from "./CaseClip";
 
 const sections = [
   ["overview", "Overview"],
@@ -12,47 +15,52 @@ const sections = [
   ["decisions", "Engineering decisions"],
   ["failure-states", "Failure states"],
   ["performance", "Performance"],
-  ["result", "Result"],
+  ["result", "What this enables"],
 ] as const;
+
+const email = contacts.find((contact) => contact.href.startsWith("mailto:"))!;
+const face = (slug: string) => ({ "--case-face": `var(--f-${slug})` }) as CSSProperties;
 
 type CaseStudyProps = {
   project: ProjectSummary;
   study: ProjectCaseStudy;
 };
 
-/** A server-rendered reading layer of the city, independent of its WebGL scene. */
+/** The server-rendered long-form page for one product. */
 export function CaseStudy({ project, study }: CaseStudyProps) {
+  const next = projects[(projects.findIndex((item) => item.slug === project.slug) + 1) % projects.length];
   return (
-    <div className={`case-study case-study--${project.accent}`}>
-      <a className="skip-link" href="#case-content">Skip to case study</a>
-      <header className="case-header">
-        <Link className="brand" href="/#intro" prefetch={false} aria-label="Muhamad Fariz Warman, home">
-          <span>FW</span><small>Portfolio</small>
-        </Link>
-        <nav aria-label="Project navigation">
-          <Link href={`/#${project.landmarkId}`} prefetch={false}>Back to landmark</Link>
-          <Link href="/#projects" prefetch={false}>All projects</Link>
-        </nav>
-      </header>
-
-      <main id="case-content" tabIndex={-1}>
+    <div className={`case-study case-study--${project.paper.kind}`} style={face(project.slug)}>
+      <main id="main">
         <section className="case-hero" aria-labelledby="case-title">
-          <p className="case-location">Jakarta / Project district / {project.name}</p>
-          <p className="case-concept">{project.concept}</p>
-          <h1 id="case-title">{project.name}</h1>
-          <p className="case-positioning">{study.positioning}</p>
-          <div className="case-hero__links">
-            <a href={project.href} target="_blank" rel="noreferrer">
-              Visit {project.name}<span className="sr-only"> (opens in a new tab)</span>
-              <span aria-hidden="true">↗</span>
-            </a>
-            {project.repository && (
-              <a href={project.repository} target="_blank" rel="noreferrer">
-                View source<span className="sr-only"> (opens in a new tab)</span>
+          <div className="case-hero__text">
+            <p className="case-location">Case study / {project.name}</p>
+            {/* Shares its view-transition name with the project's name on the home page's card, so the name carries over. */}
+            <h1 id="case-title" style={{ viewTransitionName: `name-${project.slug}` }}>{project.name}</h1>
+            {project.formerly && <p className="case-formerly">Earlier name: {project.formerly}</p>}
+            <p className="case-positioning">{study.positioning}</p>
+            <div className="case-hero__links">
+              <a href={project.href} target="_blank" rel="noreferrer">
+                Visit {project.name}<span className="sr-only"> (opens in a new tab)</span>
                 <span aria-hidden="true">↗</span>
               </a>
-            )}
+              {project.repository && (
+                <a href={project.repository} target="_blank" rel="noreferrer">
+                  View source<span className="sr-only"> (opens in a new tab)</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              )}
+            </div>
           </div>
+          <Image
+            className="case-shot"
+            src={project.image}
+            alt={`${project.name} on screen, its window lifted out of the laptop`}
+            width={1440}
+            height={810}
+            priority
+            sizes="100vw"
+          />
         </section>
 
         <div className="case-layout">
@@ -68,16 +76,6 @@ export function CaseStudy({ project, study }: CaseStudyProps) {
                 <div><dt>Status</dt><dd>{study.status}</dd></div>
                 <div><dt>Core stack</dt><dd>{project.stack.join(" · ")}</dd></div>
               </dl>
-              <figure className="case-preview">
-                <Image
-                  src={project.image}
-                  alt={`${project.name} application interface`}
-                  width={960}
-                  height={540}
-                  sizes="(max-width: 800px) calc(100vw - 40px), (max-width: 1200px) 65vw, 760px"
-                />
-                <figcaption>{project.type}</figcaption>
-              </figure>
             </section>
 
             <section id="problem" className="case-section" aria-labelledby="problem-heading">
@@ -99,16 +97,19 @@ export function CaseStudy({ project, study }: CaseStudyProps) {
             <section id="architecture" className="case-section" aria-labelledby="architecture-heading">
               <h2 id="architecture-heading">Architecture</h2>
               {study.architecture.map((flow) => <ArchitectureDiagram key={flow.title} flow={flow} />)}
+              <div className="case-boundaries" role="note" aria-labelledby="limits-heading">
+                <h3 id="limits-heading">Known limits</h3><p>{study.limitations}</p>
+              </div>
             </section>
 
             <section id="hard-problem" className="case-section case-section--challenge" aria-labelledby="hard-problem-heading">
-              <p className="case-section-label">Hard engineering problem</p>
               <h2 id="hard-problem-heading">{study.hardProblem.title}</h2>
               <p>{study.hardProblem.problem}</p>
               <p>{study.hardProblem.solution}</p>
               <ol className="case-sequence">
                 {study.hardProblem.steps.map((step) => <li key={step}>{step}</li>)}
               </ol>
+              {project.clip && <CaseClip {...project.clip} />}
             </section>
 
             <section id="decisions" className="case-section" aria-labelledby="decisions-heading">
@@ -151,9 +152,6 @@ export function CaseStudy({ project, study }: CaseStudyProps) {
             <section id="result" className="case-section" aria-labelledby="result-heading">
               <h2 id="result-heading">What this enables</h2>
               {study.results.map((result) => <p className="case-lede" key={result}>{result}</p>)}
-              <div className="case-boundaries" role="note" aria-labelledby="boundaries-heading">
-                <h3 id="boundaries-heading">Operating boundaries</h3><p>{study.limitations}</p>
-              </div>
               {project.repository && study.sources.length > 0 && (
                 <details className="case-sources">
                   <summary>Inspect the implementation</summary>
@@ -172,12 +170,19 @@ export function CaseStudy({ project, study }: CaseStudyProps) {
             </section>
           </div>
         </div>
-      </main>
 
-      <footer className="case-footer">
-        <Link href={`/#${project.landmarkId}`} prefetch={false}>Return to {project.name} in the city</Link>
-        <a href="#case-title">Back to top</a>
-      </footer>
+        <nav className="case-footer" aria-label="Case study">
+          <Link className="case-next" href={`/projects/${next.slug}`} style={face(next.slug)}>
+            <span className="case-footer__label">Next case study</span>
+            <span className="case-next__name">{next.name}</span>
+          </Link>
+          <a className="case-email" href={email.href}>
+            <span className="case-footer__label">Email me</span>
+            <span className="case-email__address">{email.href.replace("mailto:", "")}</span>
+          </a>
+          <Link className="case-home" href={`/#${project.slug}`} prefetch={false}>Back to {project.name} on the home page</Link>
+        </nav>
+      </main>
     </div>
   );
 }

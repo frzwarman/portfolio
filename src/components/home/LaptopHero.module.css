@@ -1,0 +1,627 @@
+/*
+  The laptop hero: a stage box and a track of text steps (see LaptopHero.tsx).
+
+  Three layouts, chosen here and nowhere else, published on the pin as --laptop-layout for LaptopStage to read:
+  - flow (the default): no pin, no sticky. The shut laptop, then each step as an ordinary block, each project with
+    its still above its card. Reduced motion, no JavaScript, and any viewport too small to dock the text get this.
+  - wide: aspect ratio >= 8/7. The stage sticks for the whole pin; the text docks in a column on the left.
+  - tall: aspect ratio < 8/7 (the renderer's tall cameras; near-square windows too, where the wide column would run
+    under the laptop's window). The text docks as a sheet under the laptop.
+  The pinned layouts need scripting (the stage draws with it), no-preference for motion, and a viewport where the
+  tallest docked card fits between the dock line and the Touch Bar's strip. A card's height falls as the column
+  widens, so each layout has two (width, height) tiers, measured in the browser on 2026-12-13 (tallest card, px):
+    wide, column 36%:  960 wide 504, 1024 484, 1100 464, 1280 425, 1366 403, 1440 381, 1920 338
+      -> 60rem wide needs 45rem tall; 80rem wide needs 38.5rem tall (dock line max(5.5rem, 18svh))
+    tall, full width:  390 wide 480, 430 458, 600 374, 700 333, 768 334
+      -> 37.5rem wide needs 60rem tall; 43.75rem wide needs 54rem tall (dock line 52svh)
+  Every other portrait screen from 20rem x 35rem (320 x 568, the smallest phone) is also tall, with the compact card
+  (see "compact" at the end): the links shorten to their key words and the facts fold into a <details> beside them.
+*/
+
+.pin {
+  --laptop-layout: flow;
+  --dock: var(--s-4);
+  --t-label: var(--t-body-sm); /* the owner row's labels and the Touch Bar's keys are read, so body size (16px and up) */
+}
+
+/* ---------- flow ----------
+   The statement comes first: the pin is a column, the track lets its two sections into it, and the intro is ordered
+   before the stage (the pinned layouts below put the track back over the stage). */
+.pin {
+  display: flex;
+  flex-direction: column;
+}
+.track {
+  display: contents;
+}
+.track > * {
+  width: min(100% - var(--gutter) * 2, var(--page));
+  margin-inline: auto;
+}
+.track > :first-child {
+  order: -1;
+}
+.stage {
+  /* the full width even when max-height caps it (an auto width would shrink through the ratio), so the Touch Bar under the picture keeps to the page's gutters */
+  width: 100%;
+  aspect-ratio: var(--laptop-aspect);
+  max-height: 100svh;
+}
+.step {
+  padding-top: var(--s-9);
+}
+.step:first-child {
+  padding-top: var(--s-6);
+}
+.anchor {
+  display: block;
+}
+.track [id] {
+  scroll-margin-top: var(--dock);
+}
+.dock {
+  max-width: var(--measure);
+}
+.still img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: var(--s-5);
+}
+.cue {
+  display: none;
+}
+
+/* the frame follows the stage's shape, as the renderer's cameras do. The tall frame keeps its lower part empty for
+   text, so on a portrait screen the work lies over it. */
+@media (aspect-ratio < 8/7) {
+  .stage {
+    aspect-ratio: auto;
+    height: var(--laptop-flow-tall-h);
+  }
+  .track > :last-child {
+    position: relative;
+    margin-top: var(--laptop-flow-pull);
+  }
+  .still img {
+    aspect-ratio: var(--laptop-still-crop);
+    object-fit: cover;
+    object-position: top;
+  }
+}
+
+/* ---------- the text ---------- */
+/* the statement: tall heavy condensed caps, the first view's one big line */
+.statement {
+  font-family: var(--f-tall);
+  font-weight: 400;
+  font-size: var(--t-statement);
+  line-height: var(--lh-display);
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+/* HeroStatement types its words in like keys */
+.statement > span {
+  display: inline-block;
+  white-space: pre;
+}
+
+.lede {
+  margin-top: var(--s-4);
+  font: 500 var(--t-body)/var(--lh-ui) var(--f-sans);
+  text-wrap: pretty;
+}
+.cue {
+  margin-top: var(--s-2);
+  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-mono);
+  color: var(--carbon);
+}
+
+.owner {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--s-4);
+  margin-top: var(--s-5);
+}
+.field {
+  display: grid;
+  align-content: start;
+  gap: var(--s-1);
+  padding-bottom: var(--s-2);
+  border-bottom: var(--hair) solid var(--rule-strong);
+}
+.field dt {
+  font: 600 var(--t-label)/var(--lh-head) var(--f-sans);
+  letter-spacing: var(--tr-label);
+  color: var(--ink-soft);
+}
+.field dd {
+  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
+}
+.field small {
+  display: block;
+  font-size: var(--t-body-sm);
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.note {
+  margin-top: var(--s-4);
+  font: 400 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
+  color: var(--ink-soft);
+}
+
+.heading {
+  font-family: var(--f-wide);
+  font-weight: 900;
+  font-size: var(--t-h2);
+  letter-spacing: var(--tr-h2);
+}
+/* the intro's lede, cue and note beside the owner row */
+.foot {
+  display: grid;
+  gap: var(--s-4) var(--s-6);
+}
+
+/* a project's card: a ruled heading row, the facts as ruled lines, the links as one row last (they come before the
+   facts in the source, so a phone can set them beside the facts' disclosure) */
+.card {
+  display: flex;
+  flex-direction: column;
+}
+.card .links {
+  order: 1;
+}
+/* the facts' disclosure is open wherever the card is whole: its summary unseen, its content always laid out. A
+   browser without ::details-content keeps the summary, a working disclosure. */
+@supports selector(::details-content) {
+  .more::details-content {
+    content-visibility: visible;
+    display: contents;
+  }
+  .more > summary {
+    display: none;
+  }
+}
+.more > summary {
+  width: fit-content;
+  cursor: pointer;
+}
+.name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: var(--hair) solid var(--ink);
+  font-size: var(--t-h2);
+  letter-spacing: var(--tr-h2);
+}
+.name > span:last-child {
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.no {
+  font: 400 var(--t-step-no)/1 var(--f-tall);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+.line {
+  margin-top: var(--s-2);
+  font: 400 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
+  text-wrap: pretty;
+}
+.facts {
+  margin-top: var(--s-3);
+  font: 400 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
+}
+.facts li {
+  padding-block: var(--s-1);
+  border-top: var(--hair) solid var(--rule);
+}
+.facts li:last-child {
+  border-bottom: var(--hair) solid var(--rule);
+}
+.paper {
+  margin-top: var(--s-3);
+  font: 400 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
+}
+.closing {
+  font: 600 var(--t-h3)/var(--lh-head) var(--f-sans);
+  letter-spacing: var(--tr-h3);
+}
+/* the ask: "Email me" as the one filled button, "Contact" beside it; the earlier work and About quieter under them */
+.links.ask {
+  align-items: center;
+  margin-top: var(--s-4);
+}
+.cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+  padding-inline: var(--s-5);
+  border-radius: var(--r-soft);
+  background: var(--carbon);
+  color: var(--on-carbon);
+  font: 900 var(--t-body)/1 var(--f-wide);
+  text-decoration: none;
+  transition: background-color var(--dur-software) var(--ease-software-ui);
+}
+.cta:hover {
+  background: var(--carbon-deep);
+}
+.cta:active {
+  transform: scale(var(--press-scale));
+}
+.link.quiet {
+  color: var(--ink-soft);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-5);
+  margin-top: var(--s-1);
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
+  color: var(--carbon);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-decoration-thickness: var(--hair);
+  text-underline-offset: var(--underline-offset);
+  transition: text-decoration-color var(--dur-software) var(--ease-software-ui);
+}
+.link:hover {
+  text-decoration-color: var(--carbon);
+  text-decoration-thickness: var(--stroke-2);
+}
+.link:active {
+  color: var(--carbon-deep);
+  background: var(--carbon-wash);
+}
+
+/* ---------- pinned: wide and tall ----------
+   ponytail: the size thresholds are fixed numbers measured against today's copy; a longer card needs them re-measured. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 60rem) and (height >= 45rem),
+  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem),
+  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) {
+  .pin {
+    position: relative;
+    display: block;
+  }
+  .stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+  /* the track lies over the stage; only the docks take pointer events, so the Touch Bar stays clickable */
+  .track {
+    position: relative;
+    z-index: 1;
+    display: block;
+    margin: -100svh 0 0;
+    /* the pin still runs one viewport past the show (p = 1 when the stage starts to leave): the last step's own
+       height covers only its text, so its text leaves with the stage instead of sliding over it */
+    padding: var(--dock) 0 calc(100svh - var(--dock) - var(--laptop-outro-h));
+    pointer-events: none;
+  }
+  .track > *,
+  .track > :last-child {
+    width: auto;
+    margin: 0;
+  }
+  .step,
+  .step:first-child {
+    height: calc(var(--span) * var(--laptop-len));
+    padding: 0;
+  }
+  /* the last step holds its text to p = 1 and lets it go with the stage (the track's padding carries the rest) */
+  .last {
+    height: calc(var(--span) * var(--laptop-len) + var(--laptop-outro-h));
+  }
+  .dock {
+    position: sticky;
+    top: var(--dock);
+    pointer-events: auto;
+  }
+  .still {
+    display: none;
+  }
+  .cue {
+    display: block;
+  }
+
+  /* the intro fills the stage around the centred laptop: the statement across the top, just under the header, and
+     the rest along the bottom, over the Touch Bar. Its layout box stays on the dock line (so sticky and the anchors
+     behave as for every step); translate lifts what is drawn. It has no links, so it never takes the pointer. */
+  .dock.intro {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: auto;
+    max-width: none;
+    height: calc(100svh - var(--laptop-head));
+    margin-inline: var(--gutter);
+    padding: 0 0 calc(var(--laptop-bar) + var(--laptop-bar-gap) * 2);
+    translate: 0 calc(var(--laptop-head) - var(--dock));
+    text-align: center;
+    background: none;
+    pointer-events: none;
+  }
+  .dock.intro > * {
+    max-width: none;
+  }
+  .dock.intro .foot {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    align-items: end;
+    text-align: start;
+  }
+  .dock.intro .lede {
+    margin-top: 0;
+  }
+
+  /* Work: one centred row along the bottom edge, over the Touch Bar, clear of the scattered windows above it */
+  .dock.work {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: var(--s-1) var(--s-5);
+    width: fit-content;
+    max-width: calc(100% - var(--gutter) * 2);
+    margin-inline: auto;
+    padding: var(--s-1) var(--s-5) var(--s-2);
+    translate: 0 calc(100svh - var(--dock) - var(--laptop-bar) - var(--laptop-bar-gap) * 2 - 100%);
+    text-align: center;
+    pointer-events: none;
+  }
+  .dock.work > * {
+    max-width: none;
+  }
+  .dock.work .lede {
+    margin-top: 0;
+  }
+
+  /* Outro: the closing line across the top, under the header, like the statement at the start; the laptop has
+     been pulled back and down for it (the "fold" camera keeps it below 27% of the frame) */
+  .dock.outro {
+    width: fit-content;
+    max-width: calc(100% - var(--gutter) * 2);
+    margin-inline: auto;
+    translate: 0 calc(var(--laptop-head) - var(--dock));
+    text-align: center;
+  }
+  .dock.outro .links {
+    justify-content: center;
+  }
+
+  /* text arrives with a short rise and fade just before it docks, and leaves the same way just before the next
+     step's text arrives, so a card is never seen creeping up under the one that is docked */
+  @supports (animation-timeline: view()) and (animation-range: entry) {
+    .step {
+      view-timeline: --step block;
+    }
+    .dock {
+      /* longhands: CSS modules would rename `auto` in the shorthand as if it were a keyframes name */
+      animation-name: dock-in, dock-out;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: backwards, forwards;
+      animation-timeline: --step, --step;
+      /* in: the step's top from (dock line + rise) to the dock line; out: its bottom from (dock + 2 rises) to (dock + rise) */
+      animation-range:
+        cover calc(100svh - var(--dock) - var(--laptop-rise)) cover calc(100svh - var(--dock)),
+        cover calc(100% - var(--dock) - var(--laptop-rise) * 2) cover calc(100% - var(--dock) - var(--laptop-rise));
+    }
+    /* the intro leaves early, as the lid lifts, so the boot has the whole stage: from p = leave to p = gone */
+    .dock.intro {
+      animation: none;
+    }
+    /* the statement lifts off the top and the row under it fades, opening the stage to the screen */
+    .dock.intro > * {
+      animation-name: intro-up;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: forwards;
+      animation-timeline: --step;
+      animation-range: cover calc(100svh - var(--dock) + var(--laptop-len) * var(--laptop-intro-leave))
+        cover calc(100svh - var(--dock) + var(--laptop-len) * var(--laptop-intro-gone));
+    }
+    .dock.intro > .foot {
+      animation-name: intro-fade;
+    }
+    /* the closing text never fades out: it scrolls away with the stage, the ask still readable */
+    .last > .dock {
+      animation-name: dock-in;
+    }
+    /* whatever holds focus is always shown whole */
+    .dock:focus-within {
+      animation: none;
+    }
+  }
+}
+
+@keyframes dock-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--laptop-shift));
+  }
+}
+@keyframes intro-up {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--laptop-intro-lift) * -1));
+  }
+}
+@keyframes intro-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes dock-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--laptop-shift) * -1));
+  }
+}
+
+/* wide: the text column on the left, clear of the laptop */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 60rem) and (height >= 45rem),
+  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem) {
+  .pin {
+    --laptop-layout: wide;
+    --dock: var(--laptop-dock);
+  }
+  .dock {
+    width: min(var(--laptop-col), var(--laptop-col-max));
+    max-width: none;
+    margin-inline-start: var(--gutter);
+  }
+}
+
+/* tall: the text as a sheet under the laptop, between the gutters */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) {
+  .pin {
+    --laptop-layout: tall;
+    --dock: var(--laptop-dock-tall);
+  }
+  .dock {
+    max-width: none;
+    padding: var(--s-3) var(--gutter) 0;
+    background: var(--counter);
+  }
+  /* portrait: the statement can run taller, and the row under it stacks */
+  .dock.intro .statement {
+    font-size: var(--t-statement-tall);
+  }
+  .dock.intro .foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* the sheet spans the stage; its lines keep to a readable measure */
+  .dock > * {
+    max-width: var(--measure);
+  }
+}
+
+/* compact: the tall layout where the whole card does not fit under the laptop (the complement of the old tall tiers
+   above: 37.5rem x 60rem, 43.75rem x 54rem), i.e. phones. Name, type and line stay whole; the three links shorten to
+   their key words (the rest of each name stays in the DOM, unseen) and share one row of 44px targets with the
+   facts' disclosure, which opens on a row of its own under them. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) and (width < 37.5rem),
+  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) and (width < 43.75rem) and (height < 60rem),
+  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) and (height < 54rem) {
+  .pin {
+    --dock: var(--laptop-dock-phone);
+    --laptop-bar-gap: var(--laptop-bar-gap-phone);
+  }
+  .dock.card {
+    flex-flow: row wrap;
+    align-items: center;
+    column-gap: var(--s-4);
+    padding-top: var(--s-2);
+  }
+  /* the sheet fades in from the picture instead of cutting it with an edge */
+  .dock.card::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--s-6) * -1) 0 auto;
+    height: var(--s-6);
+    background: var(--laptop-scrim);
+    pointer-events: none;
+  }
+  .dock.card > * {
+    flex: 1 0 100%;
+  }
+  .card .links,
+  .card .more:not([open]) {
+    flex: 0 1 auto;
+    order: 0;
+  }
+  .card .links {
+    gap: 0 var(--s-3);
+    margin-top: var(--s-1);
+  }
+  /* open facts would run the sheet under the Touch Bar: the sheet stops above it and scrolls inside instead */
+  .dock.card:has(.more[open]) {
+    max-height: calc(100svh - var(--dock) - var(--laptop-bar) - var(--laptop-bar-gap) * 2);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .more {
+    margin-top: var(--s-1);
+  }
+  /* the browser's own disclosure triangle marks it as one */
+  .more > summary {
+    display: list-item;
+    list-style-position: inside;
+    line-height: var(--hit);
+  }
+  @supports selector(::details-content) {
+    .more:not([open])::details-content {
+      display: block;
+      content-visibility: hidden;
+    }
+  }
+  .name {
+    padding-top: var(--s-2);
+    line-height: 1;
+  }
+  .line {
+    margin-top: var(--s-1);
+  }
+  /* the intro: three lines of statement over the lid, and under the laptop the lede, the cue and the owner row; the
+     note about the lid's stickers (too small to make out here) stays for screen readers only */
+  .dock.intro .statement {
+    font-size: var(--t-statement-phone);
+  }
+  .dock.intro .foot {
+    gap: var(--s-3);
+  }
+  .dock.intro .cue {
+    margin-top: var(--s-1);
+  }
+  /* the boot plays in the top half: the lede, cue and owner row stay under it instead of leaving with the statement */
+  .dock.intro > .foot {
+    animation: none;
+  }
+  .dock.intro .owner {
+    gap: var(--s-3);
+    margin-top: 0;
+  }
+  /* the outro under the laptop, on the dock line, where the fold leaves the frame empty (over the top it would cut the lid) */
+  .dock.outro {
+    translate: none;
+    background: none;
+  }
+  .wordy,
+  .dock.intro .note {
+    position: absolute;
+    width: var(--hair);
+    height: var(--hair);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* short wide stages (80rem wide, 38.5rem to 45rem tall, e.g. 1280 x 616): the lid reaches down to the intro's row, so
+   the lede and the owner row keep to the free corners either side of it, and the note goes to screen readers only */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem) and (height < 45rem) {
+  .dock.intro .foot {
+    grid-template-columns: minmax(0, var(--measure-cap)) minmax(0, var(--measure-cap));
+    justify-content: space-between;
+  }
+  .dock.intro .note {
+    position: absolute;
+    width: var(--hair);
+    height: var(--hair);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

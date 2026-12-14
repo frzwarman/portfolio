@@ -1,0 +1,372 @@
+{
+  "slug": "arus",
+  "home": {
+    "line": "Arus is a phone-first web app where Indonesian households record cash, bank and e-wallet money together and see where it goes.",
+    "facts": [
+      "Whole rupiah, dates in Jakarta time",
+      "Owner, editor and viewer roles enforced in Postgres",
+      "Balances derived from every transaction, never stored"
+    ],
+    "paper": "Its paper is the cash book, which fits because Arus follows the same arithmetic of an opening balance plus money in and minus money out, though it holds one balance per account and has no running balance column."
+  },
+  "study": {
+    "slug": "arus",
+    "positioning": "A shared household money ledger where Postgres enforces access and ledger validity.",
+    "role": [
+      "Sole committer",
+      "Database schema and policies",
+      "Front-end engineering"
+    ],
+    "status": "Code implements sign-in, shared workspaces, ledger, budgets, reports and exports; configured for Cloudflare Workers, with a live deploy not verified in the repository.",
+    "overview": "Arus is a phone-first web app for a household or a small group of invited people who want one shared record of their money. It records income, expenses and transfers in whole rupiah across cash, bank and e-wallet accounts, with monthly budgets and reports. There is no application server. The browser talks to Postgres through Supabase with a publishable key, so the database itself has to decide who may read or change a row and what a valid row is. That is the hard part.",
+    "problem": "A household's money sits in several places: cash, a bank account, an e-wallet. Members need one record they can trust, without a bank integration and without paying for a server. Arus is built for a narrow job: record what it is told and add it up correctly. The browser holds only a publishable key, so the rules on who sees a household's money and what counts as a valid entry have to hold against a request written by hand.",
+    "constraints": [
+      {
+        "title": "No application server",
+        "description": "The app ships as static files, and the browser holds a publishable key anyone can read from the bundle. Authorization and ledger validity have to live in Postgres."
+      },
+      {
+        "title": "Whole rupiah, Jakarta time",
+        "description": "Amounts are whole Indonesian rupiah and dates resolve in Asia/Jakarta. The input parser rejects any non-zero fraction of a rupiah."
+      },
+      {
+        "title": "No paid plan needed",
+        "description": "Nothing in the setup needs a paid plan. The free Supabase plan pauses a project after a week without activity and keeps no automatic backups."
+      },
+      {
+        "title": "Several people, different rights",
+        "description": "A shared workspace has owners, editors and viewers. Members read, owners and editors write, and viewers stay read-only."
+      }
+    ],
+    "architecture": [
+      {
+        "title": "From a static page to a row in Postgres",
+        "description": "Each request leaves a static single-page app and is judged by the database, which enforces access and ledger validity.",
+        "steps": [
+          {
+            "label": "Static app on Cloudflare Workers Static Assets",
+            "detail": "Vite builds a React 19 and TypeScript single-page app into static files. Wrangler serves them with no Worker script and rewrites deep links to index.html."
+          },
+          {
+            "label": "Session and access gate",
+            "detail": "supabase-js is created with the publishable key only and signs in with Google using PKCE. The app calls bootstrap_me(), and a gate decides which screen to render; the code comment says the real enforcement is row level security.",
+            "branches": [
+              {
+                "label": "Signed out",
+                "detail": "The sign-in screen offers Google sign-in."
+              },
+              {
+                "label": "Email not verified",
+                "detail": "bootstrap_me() reports the person as not approved and creates no workspace. The gate shows \"Verify your email address\"."
+              },
+              {
+                "label": "Supabase not configured",
+                "detail": "With the variables absent, the app shows \"Supabase is not configured\". A variable that exists but is empty builds a bundle that renders a blank page."
+              },
+              {
+                "label": "Approved",
+                "detail": "The app shell renders the person's workspace.",
+                "continues": true
+              }
+            ]
+          },
+          {
+            "label": "Routing and a scoped cache",
+            "detail": "TanStack Router defines eight gated routes plus an invitation route. TanStack Query keys start with the user id or the workspace id, so one workspace's data is never served from another's cache."
+          },
+          {
+            "label": "Data access through PostgREST",
+            "detail": "Feature modules read and write tables directly and call database functions for anything aggregated or privileged. An update carries the updated_at value the form loaded with."
+          },
+          {
+            "label": "Authorization in Postgres",
+            "detail": "Row level security is on for every table, with policies keyed on workspace membership, column-level grants, and SECURITY DEFINER role helpers with an empty search_path."
+          },
+          {
+            "label": "Ledger model and integrity",
+            "detail": "Amounts are bigint in a bounded domain, a transfer is one row holding both accounts, and composite foreign keys include the workspace id. Balances come from a view, and triggers protect ownership columns and write an append-only audit log of changes to accounts, transactions and budgets."
+          },
+          {
+            "label": "Tests against the real migrations",
+            "detail": "The database tests boot PGlite, an in-process Postgres, apply a small shim for Supabase's auth schema and run every migration file in order. Assertions run as the authenticated role with the same request.jwt.claims setting PostgREST uses."
+          }
+        ]
+      }
+    ],
+    "hardProblem": {
+      "title": "A finance app with no server, where the database is the trusted party",
+      "problem": "The app ships as static files, and the browser holds a key anyone can read from the bundle. The rules on who may see a household's money, who may change it and what a valid transaction is must therefore hold against a hand-written request that never touches the interface. Rules written as SQL policies are easy to get subtly wrong, and a UI test cannot see them.",
+      "solution": "Authorization and ledger validity are written as Postgres objects: row policies, column grants, constraints, triggers and a few privileged functions. They are tested by running the real migration files in PGlite and issuing statements as the same database role with the same request.jwt.claims setting PostgREST uses, with a small hand-written shim standing in for Supabase's auth schema. The claims are a minimal hand-built object, and the hosted project's default privileges are not reproduced. The repository also records one hole and fixes it in its own migration, with a test added alongside.",
+      "steps": [
+        "Deny by default. Privileges are revoked from the anon and authenticated roles and granted back explicitly, and row level security is on for all twelve tables. The two quick-add tables added later get explicit grants without a revoke of their own.",
+        "Answer the role question in one place. app.role_in() reads the caller's membership, and is_member, can_write and is_owner build on it. They run as SECURITY DEFINER with an empty search_path, so policies on workspace_members can call them without recursing.",
+        "Use one policy shape for the financial tables: members select, owners and editors insert, update and delete, and inserts must carry created_by = auth.uid(). Columns are narrowed as well: invitation token hashes are withheld and the audit table is select-only.",
+        "Make invalid rows unrepresentable. Composite foreign keys include workspace_id, a category's kind must match the transaction type, a CHECK constraint defines the shape of a transfer, and triggers refuse rewriting ownership columns or removing the last owner.",
+        "Keep privileged work in a few functions. create_invitation stores only a SHA-256 hash of the token, accept_invitation checks revoked, used, expired and email match in one transaction, and aggregates run as SECURITY INVOKER so row policies apply as written.",
+        "The recorded hole: role_in() returned null for a non-member, so guards written as \"if not app.is_owner(...)\" never fired for an outsider, and a signed-in user could invite themselves as owner of a shared workspace whose id they knew. The fix wraps the helpers in coalesce(..., false), and a regression test was committed with it."
+      ]
+    },
+    "decisions": [
+      {
+        "decision": "No application server. The browser talks to Postgres through Supabase's REST layer with the publishable key only.",
+        "why": "It is the founding choice in the README, and nothing in the setup needs a paid plan.",
+        "tradeoff": "Every rule has to be written in SQL, and every feature costs a migration, its policies and its authorization tests as well as a screen. The app also depends on a free project that pauses after a week without activity."
+      },
+      {
+        "decision": "Balances are derived by a view and never stored.",
+        "why": "With no balance column, there is nothing to drift. The view sums opening balance, income, expenses and transfers in and out on every read.",
+        "tradeoff": "Each read recomputes the balance from all of an account's transactions, and the product has no per-row running balance."
+      },
+      {
+        "decision": "A transfer is one row holding both account ids.",
+        "why": "It is atomic by construction, so it cannot be half-recorded or counted as income or spending.",
+        "tradeoff": "Any query that asks which rows touch an account has to check both columns."
+      },
+      {
+        "decision": "Money is whole rupiah stored as bigint in a domain bounded to plus or minus 10^15.",
+        "why": "To keep fractional money arithmetic out of the ledger. Sums and balances come back as text and are parsed by toMoney(), which throws rather than rounds.",
+        "tradeoff": "There are no cents and no second currency. Row amounts still arrive as ordinary JSON numbers, and a sum beyond JavaScript's safe-integer range makes toMoney() throw."
+      },
+      {
+        "decision": "No realtime subscriptions or polling. Reads are cached for 30 seconds and the visible screen re-reads when the app returns to the foreground.",
+        "why": "To stay inside the free-tier request and egress budget while still showing a quick add made from the phone.",
+        "tradeoff": "A change made by another member is not pushed. It appears on the next focus or after the stale window."
+      }
+    ],
+    "failureStates": [
+      {
+        "trigger": "Two people edit the same transaction, and the second save carries an out-of-date updated_at.",
+        "response": "The update matches zero rows and the app shows \"This transaction was changed or removed by someone else. Reload and try again.\" The app's edit is not saved over the newer one. The check lives in the app's own update requests, so a request without it would overwrite, and deletes carry no such check."
+      },
+      {
+        "trigger": "A double tap or a retry submits the same transaction twice.",
+        "response": "The pair of workspace id and client request id is unique in the database, and the form reuses its request id until a save succeeds, so the retry lands on one row. The quick-add endpoint replies \"Already saved\"."
+      },
+      {
+        "trigger": "A member is removed from a workspace while still signed in.",
+        "response": "Row policies stop returning rows, and aggregate functions raise \"You do not have access to this workspace\" instead of a zero that looks like an empty workspace. Permission errors are not retried, and the app falls back to the first workspace the person still belongs to."
+      },
+      {
+        "trigger": "An invitation link that is unknown, revoked, already used, expired, or opened by a different email address.",
+        "response": "accept_invitation() raises a specific message for each case, such as \"This invitation was issued to a different email address\", and adds no membership. It locks the invitation row while it checks."
+      },
+      {
+        "trigger": "A sign-in whose email is not marked verified.",
+        "response": "bootstrap_me() reports the person as not approved and creates no workspace, and the gate shows \"Verify your email address\"."
+      }
+    ],
+    "performance": [
+      {
+        "strategy": "Aggregate in the database, page the list",
+        "detail": "Totals, spending by category, the monthly series and budget progress are computed by Postgres functions over the whole filtered set. The list loads 25 rows at a time with an exact count, and exports read in chunks of 1000 so nothing is cut off."
+      },
+      {
+        "strategy": "A short-lived cache instead of live subscriptions",
+        "detail": "Queries go stale after 30 seconds, are kept for 5 minutes and re-run when the window regains focus. A previous month's result stays on screen only if it came from the same workspace, and in-flight requests are cancelled on a workspace switch."
+      },
+      {
+        "strategy": "Indexes shaped to the ledger",
+        "detail": "transactions_ledger_idx on workspace_id, occurred_on descending and created_at descending matches the default list order. Partial indexes cover transfer and category lookups and unarchived accounts. No query plan is recorded."
+      },
+      {
+        "strategy": "Small first-paint details",
+        "detail": "An inline script applies the dark class and theme color before first paint, and font hosts are preconnected. Route changes use a 0.16 second fade that is skipped under reduced motion. The repository records no measured load or runtime numbers."
+      }
+    ],
+    "results": [
+      "Arus records income, expenses and transfers across cash, bank and e-wallet accounts, with monthly budgets that copy forward, reports, and CSV or .xlsx export written in the browser.",
+      "A household can share a workspace through single-use, expiring invitations with owner, editor and viewer roles, and a quick-add endpoint parses the text of a bank receipt sent from an iPhone Shortcut."
+    ],
+    "limitations": "The repository does not prove a live deployment; hosted Google sign-in and a Cloudflare deploy were not verified. The only recorded test run predates the current tests, which have no recorded results, and the repository records that layouts were compiled but not visually inspected. The bundle is one unsplit chunk. Receipt parsing is tuned for BCA-style receipts. Git shows one author on every commit, with coding-agent tooling in the repository. No usage or performance numbers exist.",
+    "sources": [
+      {
+        "label": "Security migration: revokes, row policies, column grants",
+        "path": "supabase/migrations/20250101000100_security.sql"
+      },
+      {
+        "label": "Schema: money domain, transfers, balance view",
+        "path": "supabase/migrations/20250101000000_schema.sql"
+      },
+      {
+        "label": "Null-safe role check fix",
+        "path": "supabase/migrations/20250101000450_null_safe_role_checks.sql"
+      },
+      {
+        "label": "Database test harness on PGlite",
+        "path": "tests/db/harness.ts"
+      },
+      {
+        "label": "Client cache rules",
+        "path": "src/app/query.ts"
+      }
+    ]
+  },
+  "trace": [
+    { "sentence": "Arus is a phone-first web app where Indonesian households record cash, bank and e-wallet money together and see where it goes.", "evidence": "extract.one_line; extract.who_it_is_for (README.md:3-7; quick_add_income.sql:65-77)" },
+    { "sentence": "Whole rupiah, dates in Jakarta time", "evidence": "extract.who_it_is_for (README.md:6-7)" },
+    { "sentence": "Owner, editor and viewer roles enforced in Postgres", "evidence": "c3 (confirmed)" },
+    { "sentence": "Balances derived from every transaction, never stored", "evidence": "c7 (confirmed)" },
+    { "sentence": "Its paper is the cash book, which fits because Arus follows the same arithmetic of an opening balance plus money in and minus money out, though it holds one balance per account and has no running balance column.", "evidence": "extract.paper_link.fit ('a cash book in structure'; no per-row running balance column); schema comment (schema.sql:226-237): opening balance plus income and transfers received, minus expenses and transfers sent" },
+    { "sentence": "A shared household money ledger where Postgres enforces access and ledger validity.", "evidence": "c1 (confirmed); c3 (confirmed); c16 corrected wording ('authorization and ledger validity are enforced in the database')" },
+    { "sentence": "Sole committer", "evidence": "extract.owner_role_evidence (23 commits, one author and committer, no Co-authored-by trailers)" },
+    { "sentence": "Database schema and policies", "evidence": "extract.owner_role_evidence; git history of supabase/migrations" },
+    { "sentence": "Front-end engineering", "evidence": "extract.owner_role_evidence; git history of src/" },
+    { "sentence": "Code implements sign-in, shared workspaces, ledger, budgets, reports and exports; configured for Cloudflare Workers, with a live deploy not verified in the repository.", "evidence": "extract.status (wrangler.jsonc; CHECKLIST.md:41-45)" },
+    { "sentence": "Arus is a phone-first web app for a household or a small group of invited people who want one shared record of their money.", "evidence": "extract.who_it_is_for (README.md:3-4); extract.problem" },
+    { "sentence": "It records income, expenses and transfers in whole rupiah across cash, bank and e-wallet accounts, with monthly budgets and reports.", "evidence": "extract.one_line; extract.status" },
+    { "sentence": "There is no application server.", "evidence": "c1 (confirmed)" },
+    { "sentence": "The browser talks to Postgres through Supabase with a publishable key, so the database itself has to decide who may read or change a row and what a valid row is.", "evidence": "c1; extract.problem (README.md:43-75)" },
+    { "sentence": "That is the hard part.", "evidence": "extract.hard_problem.problem" },
+    { "sentence": "A household's money sits in several places: cash, a bank account, an e-wallet.", "evidence": "extract.problem" },
+    { "sentence": "Members need one record they can trust, without a bank integration and without paying for a server.", "evidence": "extract.problem" },
+    { "sentence": "Arus is built for a narrow job: record what it is told and add it up correctly.", "evidence": "extract.problem (README.md:9-10)" },
+    { "sentence": "The browser holds only a publishable key, so the rules on who sees a household's money and what counts as a valid entry have to hold against a request written by hand.", "evidence": "extract.hard_problem.problem (security.sql:3-5); c16 corrected wording" },
+    { "sentence": "No application server", "evidence": "c1 (confirmed)" },
+    { "sentence": "The app ships as static files, and the browser holds a publishable key anyone can read from the bundle.", "evidence": "c1; extract.hard_problem.problem" },
+    { "sentence": "Authorization and ledger validity have to live in Postgres.", "evidence": "c16 corrected wording" },
+    { "sentence": "Whole rupiah, Jakarta time", "evidence": "extract.who_it_is_for (README.md:6-7)" },
+    { "sentence": "Amounts are whole Indonesian rupiah and dates resolve in Asia/Jakarta.", "evidence": "extract.who_it_is_for (README.md:6-7)" },
+    { "sentence": "The input parser rejects any non-zero fraction of a rupiah.", "evidence": "extract.limitations (README.md:571-575); 'rejects any non-zero fraction' in evidence" },
+    { "sentence": "No paid plan needed", "evidence": "extract.decisions[0] ('the deploy section notes nothing needs a paid plan')" },
+    { "sentence": "Nothing in the setup needs a paid plan.", "evidence": "extract.decisions[0] (README.md:316,336)" },
+    { "sentence": "The free Supabase plan pauses a project after a week without activity and keeps no automatic backups.", "evidence": "extract.limitations (README.md:334-336,355-357)" },
+    { "sentence": "Several people, different rights", "evidence": "c3 (confirmed)" },
+    { "sentence": "A shared workspace has owners, editors and viewers.", "evidence": "c3; extract.who_it_is_for (README.md:213-219)" },
+    { "sentence": "Members read, owners and editors write, and viewers stay read-only.", "evidence": "c3 (confirmed)" },
+    { "sentence": "From a static page to a row in Postgres", "evidence": "extract.architecture" },
+    { "sentence": "Each request leaves a static single-page app and is judged by the database, which enforces access and ledger validity.", "evidence": "extract.architecture; c16 corrected wording" },
+    { "sentence": "Static app on Cloudflare Workers Static Assets", "evidence": "extract.architecture[0] (wrangler.jsonc:1-21)" },
+    { "sentence": "Vite builds a React 19 and TypeScript single-page app into static files.", "evidence": "extract.architecture[0] (vite.config.ts:6-12)" },
+    { "sentence": "Wrangler serves them with no Worker script and rewrites deep links to index.html.", "evidence": "extract.architecture[0] (wrangler.jsonc:1-21)" },
+    { "sentence": "Session and access gate", "evidence": "extract.architecture[1] (router.tsx:36-64)" },
+    { "sentence": "supabase-js is created with the publishable key only and signs in with Google using PKCE.", "evidence": "extract.architecture[1] (src/lib/supabase.ts:10-27); c1" },
+    { "sentence": "The app calls bootstrap_me(), and a gate decides which screen to render; the code comment says the real enforcement is row level security.", "evidence": "extract.architecture[1]; refute.other_problems ('once' removed)" },
+    { "sentence": "Signed out", "evidence": "extract.architecture[1] (router.tsx:36-64)" },
+    { "sentence": "The sign-in screen offers Google sign-in.", "evidence": "extract.architecture[1]" },
+    { "sentence": "Email not verified", "evidence": "extract.failure_states[3] (router.tsx:41-55)" },
+    { "sentence": "bootstrap_me() reports the person as not approved and creates no workspace.", "evidence": "extract.failure_states[3] (security.sql:18-25); refute.other_problems ('verified by Google' avoided)" },
+    { "sentence": "The gate shows \"Verify your email address\".", "evidence": "extract.failure_states[3] (screens.tsx:138,166)" },
+    { "sentence": "Supabase not configured", "evidence": "extract.failure_states; refute.other_problems (README.md:290-292)" },
+    { "sentence": "With the variables absent, the app shows \"Supabase is not configured\".", "evidence": "extract.failure_states; refute.other_problems" },
+    { "sentence": "A variable that exists but is empty builds a bundle that renders a blank page.", "evidence": "refute.other_problems (README.md:290-292)" },
+    { "sentence": "Approved", "evidence": "extract.architecture[1] (router.tsx:36-64)" },
+    { "sentence": "The app shell renders the person's workspace.", "evidence": "extract.architecture[1]" },
+    { "sentence": "Routing and a scoped cache", "evidence": "extract.architecture[2]" },
+    { "sentence": "TanStack Router defines eight gated routes plus an invitation route.", "evidence": "extract.architecture[2] (router.tsx:82-100); refute.other_problems (9 routes spot-checked)" },
+    { "sentence": "TanStack Query keys start with the user id or the workspace id, so one workspace's data is never served from another's cache.", "evidence": "extract.architecture[2] (query.ts:4-35)" },
+    { "sentence": "Data access through PostgREST", "evidence": "extract.architecture[3]" },
+    { "sentence": "Feature modules read and write tables directly and call database functions for anything aggregated or privileged.", "evidence": "extract.architecture[3] (transactions/api.ts)" },
+    { "sentence": "An update carries the updated_at value the form loaded with.", "evidence": "c13 corrected wording (lib/db.ts:3-19)" },
+    { "sentence": "Authorization in Postgres", "evidence": "extract.architecture[4]; c16 corrected wording" },
+    { "sentence": "Row level security is on for every table, with policies keyed on workspace membership, column-level grants, and SECURITY DEFINER role helpers with an empty search_path.", "evidence": "extract.architecture[4]; c2 corrected wording (RLS on all twelve tables); 'table by table' dropped per refute.other_problems" },
+    { "sentence": "Ledger model and integrity", "evidence": "extract.architecture[5]" },
+    { "sentence": "Amounts are bigint in a bounded domain, a transfer is one row holding both accounts, and composite foreign keys include the workspace id.", "evidence": "extract.architecture[5]; c8; c9" },
+    { "sentence": "Balances come from a view, and triggers protect ownership columns and write an append-only audit log of changes to accounts, transactions and budgets.", "evidence": "c7; c10 (confirmed, scope kept to accounts, transactions and budgets)" },
+    { "sentence": "Tests against the real migrations", "evidence": "c11 (confirmed)" },
+    { "sentence": "The database tests boot PGlite, an in-process Postgres, apply a small shim for Supabase's auth schema and run every migration file in order.", "evidence": "c11 (harness.ts:11-30; supabase-shim.sql:1-49)" },
+    { "sentence": "Assertions run as the authenticated role with the same request.jwt.claims setting PostgREST uses.", "evidence": "c11 (harness.ts:45-71)" },
+    { "sentence": "A finance app with no server, where the database is the trusted party", "evidence": "extract.hard_problem; c1" },
+    { "sentence": "The app ships as static files, and the browser holds a key anyone can read from the bundle.", "evidence": "c1; extract.hard_problem.problem" },
+    { "sentence": "The rules on who may see a household's money, who may change it and what a valid transaction is must therefore hold against a hand-written request that never touches the interface.", "evidence": "extract.hard_problem.problem (security.sql:3-5); c16 corrected wording" },
+    { "sentence": "Rules written as SQL policies are easy to get subtly wrong, and a UI test cannot see them.", "evidence": "extract.hard_problem.problem" },
+    { "sentence": "Authorization and ledger validity are written as Postgres objects: row policies, column grants, constraints, triggers and a few privileged functions.", "evidence": "extract.hard_problem.solution; refute.other_problems (README.md:53-57 lists the mechanisms); c16 corrected wording" },
+    { "sentence": "They are tested by running the real migration files in PGlite and issuing statements as the same database role with the same request.jwt.claims setting PostgREST uses, with a small hand-written shim standing in for Supabase's auth schema.", "evidence": "c11 tighter wording" },
+    { "sentence": "The claims are a minimal hand-built object, and the hosted project's default privileges are not reproduced.", "evidence": "c11 tighter wording" },
+    { "sentence": "The repository also records one hole and fixes it in its own migration, with a test added alongside.", "evidence": "refute.other_problems (replaces 'found a real hole'); c12" },
+    { "sentence": "Deny by default.", "evidence": "c2 corrected wording" },
+    { "sentence": "Privileges are revoked from the anon and authenticated roles and granted back explicitly, and row level security is on for all twelve tables.", "evidence": "c2 (overstated; corrected wording used)" },
+    { "sentence": "The two quick-add tables added later get explicit grants without a revoke of their own.", "evidence": "c2 corrected wording; refute.other_problems" },
+    { "sentence": "Answer the role question in one place.", "evidence": "extract.hard_problem.steps[1] (security.sql:7-47)" },
+    { "sentence": "app.role_in() reads the caller's membership, and is_member, can_write and is_owner build on it.", "evidence": "extract.hard_problem.steps[1] (security.sql:7-47)" },
+    { "sentence": "They run as SECURITY DEFINER with an empty search_path, so policies on workspace_members can call them without recursing.", "evidence": "extract.hard_problem.steps[1] (security.sql:7-47)" },
+    { "sentence": "Use one policy shape for the financial tables: members select, owners and editors insert, update and delete, and inserts must carry created_by = auth.uid().", "evidence": "extract.hard_problem.steps[2] (security.sql:91-98,154-214); c3" },
+    { "sentence": "Columns are narrowed as well: invitation token hashes are withheld and the audit table is select-only.", "evidence": "extract.hard_problem.steps[3] (security.sql:112-113,207-214); c10" },
+    { "sentence": "Make invalid rows unrepresentable.", "evidence": "extract.hard_problem.steps[4]" },
+    { "sentence": "Composite foreign keys include workspace_id, a category's kind must match the transaction type, a CHECK constraint defines the shape of a transfer, and triggers refuse rewriting ownership columns or removing the last owner.", "evidence": "extract.hard_problem.steps[4] (schema.sql:152-178; rpc.sql:23-41,105-130); c9" },
+    { "sentence": "Keep privileged work in a few functions.", "evidence": "extract.hard_problem.steps[5]" },
+    { "sentence": "create_invitation stores only a SHA-256 hash of the token, accept_invitation checks revoked, used, expired and email match in one transaction, and aggregates run as SECURITY INVOKER so row policies apply as written.", "evidence": "extract.hard_problem.steps[5-6]; c5 (confirmed)" },
+    { "sentence": "The recorded hole: role_in() returned null for a non-member, so guards written as \"if not app.is_owner(...)\" never fired for an outsider, and a signed-in user could invite themselves as owner of a shared workspace whose id they knew.", "evidence": "c12 (confirmed; shared workspaces only)" },
+    { "sentence": "The fix wraps the helpers in coalesce(..., false), and a regression test was committed with it.", "evidence": "c12; refute.other_problems (fix and test in commit 26035ba)" },
+    { "sentence": "No application server.", "evidence": "c1 (confirmed)" },
+    { "sentence": "The browser talks to Postgres through Supabase's REST layer with the publishable key only.", "evidence": "c1 (README.md:43-58)" },
+    { "sentence": "It is the founding choice in the README, and nothing in the setup needs a paid plan.", "evidence": "extract.decisions[0] (README.md:43-58,316,336); 'RLS as the backend' framing dropped per extract.limitations" },
+    { "sentence": "Every rule has to be written in SQL, and every feature costs a migration, its policies and its authorization tests as well as a screen.", "evidence": "extract.decisions[0]" },
+    { "sentence": "The app also depends on a free project that pauses after a week without activity.", "evidence": "extract.limitations (README.md:334-336,355-357)" },
+    { "sentence": "Balances are derived by a view and never stored.", "evidence": "c7 (confirmed)" },
+    { "sentence": "With no balance column, there is nothing to drift.", "evidence": "extract.decisions[1]; c7" },
+    { "sentence": "The view sums opening balance, income, expenses and transfers in and out on every read.", "evidence": "c7; schema.sql:226-237" },
+    { "sentence": "Each read recomputes the balance from all of an account's transactions, and the product has no per-row running balance.", "evidence": "extract.decisions[1]; extract.paper_link.fit caveat one" },
+    { "sentence": "A transfer is one row holding both account ids.", "evidence": "c8 (confirmed)" },
+    { "sentence": "It is atomic by construction, so it cannot be half-recorded or counted as income or spending.", "evidence": "extract.decisions[2]; c8" },
+    { "sentence": "Any query that asks which rows touch an account has to check both columns.", "evidence": "extract.decisions[2] (fee/split clause dropped per refute.other_problems)" },
+    { "sentence": "Money is whole rupiah stored as bigint in a domain bounded to plus or minus 10^15.", "evidence": "c6 corrected wording; extract.numbers (10^15 bound)" },
+    { "sentence": "To keep fractional money arithmetic out of the ledger.", "evidence": "extract.decisions[3]" },
+    { "sentence": "Sums and balances come back as text and are parsed by toMoney(), which throws rather than rounds.", "evidence": "c6 corrected wording; refute.other_problems (money decision)" },
+    { "sentence": "There are no cents and no second currency.", "evidence": "extract.limitations (README.md:571-575)" },
+    { "sentence": "Row amounts still arrive as ordinary JSON numbers, and a sum beyond JavaScript's safe-integer range makes toMoney() throw.", "evidence": "refute.other_problems (money.ts:45-48); c6" },
+    { "sentence": "No realtime subscriptions or polling.", "evidence": "extract.decisions[4] (README.md:358-361)" },
+    { "sentence": "Reads are cached for 30 seconds and the visible screen re-reads when the app returns to the foreground.", "evidence": "extract.decisions[4] (query.ts:37-55)" },
+    { "sentence": "To stay inside the free-tier request and egress budget while still showing a quick add made from the phone.", "evidence": "extract.decisions[4] (README.md:358-361)" },
+    { "sentence": "A change made by another member is not pushed.", "evidence": "extract.decisions[4]" },
+    { "sentence": "It appears on the next focus or after the stale window.", "evidence": "extract.decisions[4] (query.ts:37-55)" },
+    { "sentence": "Two people edit the same transaction, and the second save carries an out-of-date updated_at.", "evidence": "c13 corrected wording" },
+    { "sentence": "The update matches zero rows and the app shows \"This transaction was changed or removed by someone else. Reload and try again.\"", "evidence": "c13 corrected wording; extract.failure_states[0]" },
+    { "sentence": "The app's edit is not saved over the newer one.", "evidence": "c13 corrected wording ('shows a conflict message instead of overwriting')" },
+    { "sentence": "The check lives in the app's own update requests, so a request without it would overwrite, and deletes carry no such check.", "evidence": "c13 corrected wording" },
+    { "sentence": "A double tap or a retry submits the same transaction twice.", "evidence": "c13 corrected wording" },
+    { "sentence": "The pair of workspace id and client request id is unique in the database, and the form reuses its request id until a save succeeds, so the retry lands on one row.", "evidence": "c13 corrected wording (schema.sql:145-147,177; TransactionForm.tsx:89-94)" },
+    { "sentence": "The quick-add endpoint replies \"Already saved\".", "evidence": "extract.failure_states[1] (quick_add_income.sql:157-167,372-373)" },
+    { "sentence": "A member is removed from a workspace while still signed in.", "evidence": "extract.failure_states[2]" },
+    { "sentence": "Row policies stop returning rows, and aggregate functions raise \"You do not have access to this workspace\" instead of a zero that looks like an empty workspace.", "evidence": "extract.failure_states[2]; c3" },
+    { "sentence": "Permission errors are not retried, and the app falls back to the first workspace the person still belongs to.", "evidence": "extract.failure_states[2]" },
+    { "sentence": "An invitation link that is unknown, revoked, already used, expired, or opened by a different email address.", "evidence": "extract.failure_states[4]; c5" },
+    { "sentence": "accept_invitation() raises a specific message for each case, such as \"This invitation was issued to a different email address\", and adds no membership.", "evidence": "extract.failure_states[4]; c5" },
+    { "sentence": "It locks the invitation row while it checks.", "evidence": "refute.other_problems (FOR UPDATE true of the code, 20250101000400:35-40; no test claim made)" },
+    { "sentence": "A sign-in whose email is not marked verified.", "evidence": "extract.failure_states[3]; refute.other_problems (email_verified claim)" },
+    { "sentence": "bootstrap_me() reports the person as not approved and creates no workspace, and the gate shows \"Verify your email address\".", "evidence": "extract.failure_states[3] (router.tsx:41-55; screens.tsx:138,166)" },
+    { "sentence": "Aggregate in the database, page the list", "evidence": "extract.performance[0]" },
+    { "sentence": "Totals, spending by category, the monthly series and budget progress are computed by Postgres functions over the whole filtered set.", "evidence": "extract.performance[0]" },
+    { "sentence": "The list loads 25 rows at a time with an exact count, and exports read in chunks of 1000 so nothing is cut off.", "evidence": "extract.performance[0]; extract.numbers (page size 25, export chunk 1000)" },
+    { "sentence": "A short-lived cache instead of live subscriptions", "evidence": "extract.performance[1]" },
+    { "sentence": "Queries go stale after 30 seconds, are kept for 5 minutes and re-run when the window regains focus.", "evidence": "extract.performance[1] (query.ts:37-55)" },
+    { "sentence": "A previous month's result stays on screen only if it came from the same workspace, and in-flight requests are cancelled on a workspace switch.", "evidence": "extract.performance[1] (query.ts:56-75)" },
+    { "sentence": "Indexes shaped to the ledger", "evidence": "extract.performance[2]" },
+    { "sentence": "transactions_ledger_idx on workspace_id, occurred_on descending and created_at descending matches the default list order.", "evidence": "extract.performance[2]" },
+    { "sentence": "Partial indexes cover transfer and category lookups and unarchived accounts.", "evidence": "extract.performance[2]; refute.other_problems (indexes described as defined)" },
+    { "sentence": "No query plan is recorded.", "evidence": "refute.other_problems ('the repository contains no query plan')" },
+    { "sentence": "Small first-paint details", "evidence": "extract.performance[3]" },
+    { "sentence": "An inline script applies the dark class and theme color before first paint, and font hosts are preconnected.", "evidence": "extract.performance[3] (index.html:22-41)" },
+    { "sentence": "Route changes use a 0.16 second fade that is skipped under reduced motion.", "evidence": "extract.performance[3] (AppShell.tsx:112-120); 'preload on intent' dropped per refute.other_problems" },
+    { "sentence": "The repository records no measured load or runtime numbers.", "evidence": "extract.limitations" },
+    { "sentence": "Arus records income, expenses and transfers across cash, bank and e-wallet accounts, with monthly budgets that copy forward, reports, and CSV or .xlsx export written in the browser.", "evidence": "extract.status; c15 (confirmed)" },
+    { "sentence": "A household can share a workspace through single-use, expiring invitations with owner, editor and viewer roles, and a quick-add endpoint parses the text of a bank receipt sent from an iPhone Shortcut.", "evidence": "c3; c5; c14 corrected wording (the Shortcut posts OCR text, parsing in SQL)" },
+    { "sentence": "The repository does not prove a live deployment; hosted Google sign-in and a Cloudflare deploy were not verified.", "evidence": "extract.limitations (CHECKLIST.md:41-45)" },
+    { "sentence": "The only recorded test run predates the current tests, which have no recorded results, and the repository records that layouts were compiled but not visually inspected.", "evidence": "extract.limitations ('No test results newer than the CHECKLIST table exist'; CHECKLIST.md:30-33,46-48)" },
+    { "sentence": "The bundle is one unsplit chunk.", "evidence": "extract.limitations (CHECKLIST.md:54-55)" },
+    { "sentence": "Receipt parsing is tuned for BCA-style receipts.", "evidence": "extract.limitations (quick_add_income.sql:69)" },
+    { "sentence": "Git shows one author on every commit, with coding-agent tooling in the repository.", "evidence": "extract.limitations last entry; extract.owner_role_evidence" },
+    { "sentence": "No usage or performance numbers exist.", "evidence": "extract.limitations" },
+    { "sentence": "Security migration: revokes, row policies, column grants", "evidence": "source path supabase/migrations/20250101000100_security.sql" },
+    { "sentence": "Schema: money domain, transfers, balance view", "evidence": "source path supabase/migrations/20250101000000_schema.sql" },
+    { "sentence": "Null-safe role check fix", "evidence": "source path supabase/migrations/20250101000450_null_safe_role_checks.sql" },
+    { "sentence": "Database test harness on PGlite", "evidence": "source path tests/db/harness.ts" },
+    { "sentence": "Client cache rules", "evidence": "source path src/app/query.ts" }
+  ],
+  "left_out": [
+    "Test counts (232 call sites, 74 and 68 earlier passes): the only recorded run predates the current test files and nothing was run, so any count would read as a result.",
+    "The Playwright happy path: it likely fails at the stale 'Export CSV' step and skips without a local Supabase stack, so it is not presented as a working end-to-end check.",
+    "The workers.dev demo URL and claims that the live demo has .xlsx export or income quick add: the local build predates the last commits and no deploy is verified.",
+    "'Invite-only' and 'row-level security as the entire backend': both are inaccurate; sign-up is open to verified emails and the backend is several Postgres mechanisms.",
+    "'Only through an invitation': the database also lets an owner insert a membership row directly, so the text only says the app joins people to shared workspaces by invitation.",
+    "'A forged request gets the same answer as the interface' (c16): overstated, since the stale-edit check lives in the client.",
+    "'Routes preload on intent' and 'transactions_month_idx serves monthly aggregates': refuted or unproven.",
+    "The FOR UPDATE concurrency test: it does not exercise row locking, so only the code behavior is stated.",
+    "'Nothing is erased' and the History sheet's 'every change' copy: deletes keep only a before-image, categories and memberships are not audited, and the sheet loads at most 50 events.",
+    "Transfer 'cannot carry a fee or a split': an inference the repository does not state.",
+    "Bundle size figures (1.8 MB, 516 kB gzipped), the 10^15 bound written out in rupiah, receipt-matching thresholds and the logging streak: accurate, but they add numbers without helping the story; the bundle is mentioned without figures.",
+    "Stale repository text (approved_emails as the gate, CHECKLIST 'Allowlist bootstrap' and 'Glass surfaces', the README's all-SVG asset claim): not quoted.",
+    "The any-account quick-add token reaching every active account in its workspace, and same-bank accounts not being told apart: accepted trade-offs left out for length.",
+    "Visual design tokens and the jade palette: not needed for the case study text, and a 'dark green with a mint accent' description does not match the light-first jade theme the repository defines.",
+    "A 'family' cash book and a 'Saldo' column: the repository calls Arus a cash book in structure and has no per-row running balance column, so neither word is used."
+  ]
+}

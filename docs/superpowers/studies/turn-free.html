@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Turn study: read off</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..100,300..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@60..140,400..900&display=swap">
+<!-- study fonts: the waiter's hand, and the product's own sans -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500..700&family=Plus+Jakarta+Sans:wght@400..800&display=swap">
+<style>
+/* Layout: a shop counter with papers on it. Prose sits on the counter; anything you can touch is a piece of paper or a machine. */
+:root {
+  --counter: oklch(93.5% 0.012 285);
+  --counter-deep: oklch(89.5% 0.018 285);
+  --ink: oklch(24% 0.05 278);
+  --ink-soft: oklch(43% 0.035 278);
+  --rule: oklch(79% 0.022 282);
+  --accent: oklch(39% 0.17 272);
+  --stamp-ink: oklch(52% 0.21 27);
+  --shadow: oklch(25% 0.06 280 / 0.22);
+  --machine: oklch(27% 0.035 278);
+  --machine-edge: oklch(40% 0.04 278);
+
+  /* objects keep their own colours in both themes */
+  --paper: oklch(98.6% 0.004 250);
+  --paper-ink: oklch(23% 0.03 275);
+  --paper-soft: oklch(41% 0.02 275);
+  --paper-rule: oklch(84% 0.012 270);
+  --carbon: oklch(39% 0.17 272);
+  --carbon-line: oklch(39% 0.17 272 / 0.28);
+  --stamp: oklch(53% 0.21 27);
+  --nota-pink: oklch(89% 0.055 5);
+  --nota-yellow: oklch(94% 0.085 100);
+  --machine-ink: oklch(86% 0.02 280);
+  --machine-slot: oklch(12% 0.02 278);
+  --led: oklch(80% 0.19 150);
+  --b-bg: oklch(40% 0.13 252);
+  --b-deep: oklch(33% 0.12 252);
+  --b-ink: oklch(97% 0.01 240);
+  --b-grid: oklch(97% 0.01 240 / 0.09);
+  --b-warn: oklch(86% 0.15 88);
+  --b-ok: oklch(88% 0.15 160);
+  --c-bg: oklch(66% 0.2 36);
+  --c-ink: oklch(17% 0.03 30);
+  --c-paper: oklch(97% 0.012 85);
+
+  --f-display: "Big Shoulders Display", "Arial Narrow", "Helvetica Neue Condensed", Impact, sans-serif;
+  --f-body: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --f-mono: "Martian Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --counter: oklch(20% 0.055 277);
+    --counter-deep: oklch(24.5% 0.065 277);
+    --ink: oklch(93% 0.015 280);
+    --ink-soft: oklch(76% 0.03 280);
+    --rule: oklch(37% 0.06 277);
+    --accent: oklch(79% 0.11 272);
+    --stamp-ink: oklch(73% 0.17 27);
+    --shadow: oklch(8% 0.04 280 / 0.55);
+    --machine: oklch(31% 0.05 278);
+    --machine-edge: oklch(46% 0.06 278);
+    --paper: oklch(95.5% 0.006 250);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --counter: oklch(20% 0.055 277);
+  --counter-deep: oklch(24.5% 0.065 277);
+  --ink: oklch(93% 0.015 280);
+  --ink-soft: oklch(76% 0.03 280);
+  --rule: oklch(37% 0.06 277);
+  --accent: oklch(79% 0.11 272);
+  --stamp-ink: oklch(73% 0.17 27);
+  --shadow: oklch(8% 0.04 280 / 0.55);
+  --machine: oklch(31% 0.05 278);
+  --machine-edge: oklch(46% 0.06 278);
+  --paper: oklch(95.5% 0.006 250);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--counter); color: var(--ink); font: 400 1.0625rem/1.55 var(--f-body); -webkit-font-smoothing: antialiased; }
+p, h1, h2, h3, ol, ul, dl, dd, figure { margin: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.label { font: 500 0.6875rem/1.35 var(--f-mono); font-stretch: 87%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
+.cap { margin-top: 0.7rem; font-size: 0.8125rem; line-height: 1.45; color: var(--ink-soft); }
+.btn { min-height: 44px; padding: 0 0.95rem; border: 1.5px solid var(--ink); border-radius: 3px; background: transparent; color: var(--ink); font: 600 0.72rem/1 var(--f-mono); font-stretch: 87%; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; touch-action: manipulation; transition: background-color 120ms, color 120ms, border-color 120ms, transform 120ms; }
+.btn:active { transform: translateY(1px); }
+.btn--solid { background: var(--ink); color: var(--counter); }
+@media (hover: hover) { .btn:hover { background: var(--ink); color: var(--counter); } .btn--solid:hover { background: var(--accent); border-color: var(--accent); } }
+/* harness only: the study sits in a column like this on the real page */
+.harness { max-width: 36rem; margin: 0 auto; padding: 24px 16px 48px; }
+</style>
+<style>
+/* ---------------------------------------------------------------- study: the turn, "read off" */
+.harness { max-width: none; padding: 0; }
+
+#study-turn {
+  /* the chit */
+  --chit-w: 340px;
+  --hand-size: 30px;
+  /* the product's own look (Takar) */
+  --tk-font: "Plus Jakarta Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --tk-ground: oklch(95.2% 0.012 250);
+  --tk-card: oklch(100% 0 0);
+  --tk-ink: oklch(19% 0.012 260);
+  --tk-soft: oklch(50% 0.018 260);
+  --tk-line: oklch(91.5% 0.01 255);
+  --tk-line-strong: oklch(86% 0.012 255);
+  --tk-black: oklch(17% 0.008 260);
+  --ghost: oklch(23% 0.03 275 / 0.1);
+}
+
+/* filler */
+#study-turn .ct-fill { min-height: 60vh; display: grid; place-items: center; padding: 0 16px; }
+#study-turn.is-pose > .ct-fill:first-child { display: none; }
+#study-turn .ct-fill h2 { font: 800 clamp(3.5rem, 12vw, 9rem)/0.85 var(--f-display); text-transform: uppercase; letter-spacing: 0.01em; color: var(--ink); }
+
+/* the tall scroll track and its sticky stage */
+#study-turn .ct-track { position: relative; height: 320vh; }
+#study-turn .ct-stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; overflow: hidden; }
+#study-turn .ct-scene { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; display: grid; place-items: center; perspective: 1600px; }
+#study-turn .ct-scene > * { grid-area: 1 / 1; }
+
+/* ---------------- paper: the kitchen chit */
+#study-turn .ct-chit { position: relative; z-index: 1; width: var(--chit-w); transform: rotate(-3deg); }
+#study-turn .ct-shadow { position: absolute; inset: 0; border-radius: 2px; }
+#study-turn .ct-shadow--contact { box-shadow: 0 1px 1px oklch(25% 0.06 280 / 0.16), 0 4px 10px -4px var(--shadow); }
+#study-turn .ct-shadow--lift { opacity: 0; box-shadow: 0 42px 64px -30px var(--shadow), 0 18px 32px -18px var(--shadow); }
+#study-turn .ct-paper { position: relative; overflow: hidden; padding: 30px 30px 40px 34px; border-radius: 2px; background: var(--paper); background-image: var(--grain); color: var(--carbon); }
+/* gummed edge where it came off the pad */
+#study-turn .ct-paper::before { content: ""; position: absolute; inset: 0 0 auto; height: 9px; background: linear-gradient(oklch(88% 0.012 250 / 0.75), oklch(88% 0.012 250 / 0)); }
+#study-turn .ct-sheen { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(118deg, oklch(100% 0 0 / 0.7), oklch(100% 0 0 / 0) 42%, oklch(30% 0.03 275 / 0) 70%, oklch(30% 0.03 275 / 0.06)); }
+
+#study-turn .hand { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 600; font-size: var(--hand-size); line-height: 1.12; letter-spacing: 0.005em; color: var(--carbon); white-space: nowrap; }
+#study-turn .hand--lg { font-size: calc(var(--hand-size) * 1.22); font-weight: 700; }
+/* a slot is where a line was written; once its traveller leaves, the pen's impression stays */
+#study-turn .slot { display: inline-block; transform-origin: 0 0; color: var(--ghost); text-shadow: 0 1px 0 oklch(100% 0 0 / 0.7); opacity: 0; }
+
+#study-turn .ct-c-svc { margin: 6px 0 0 1.4em; }
+#study-turn .ct-c-lines { list-style: none; padding: 0; margin: 22px 0 6px; display: grid; gap: 6px; }
+#study-turn .ct-c-lines li { display: flex; align-items: baseline; }
+#study-turn .ct-c-q { min-width: 1.35em; }
+#study-turn .ct-c-rule { display: block; width: 92%; height: 12px; margin: 4px 0 0 -4px; overflow: visible; }
+#study-turn .ct-c-rule path, #study-turn .ct-c-circle path { fill: none; stroke: var(--carbon); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+#study-turn .ct-c-total { margin-top: 18px; text-align: right; padding-right: 12px; }
+#study-turn .ct-c-totalwrap { position: relative; display: inline-block; }
+#study-turn .ct-c-circle { position: absolute; left: -16%; top: -26%; width: 132%; height: 156%; overflow: visible; }
+
+/* ---------------- software: the order panel */
+#study-turn .ct-panel { position: relative; z-index: 2; width: min(460px, calc(100% - 32px)); padding: 34px; font-family: var(--tk-font); color: var(--tk-ink); }
+#study-turn .ct-ground { position: absolute; z-index: -1; inset: 0; border-radius: 28px; background: var(--tk-ground); box-shadow: 0 1px 0 oklch(100% 0 0 / 0.7) inset, 0 2px 6px -2px var(--shadow), 0 34px 60px -34px var(--shadow); }
+#study-turn .ct-cardbg { position: absolute; z-index: -1; inset: 12px; border-radius: 18px; background: var(--tk-card); box-shadow: 0 0 0 1px var(--tk-line), 0 1px 3px oklch(30% 0.02 260 / 0.07); }
+#study-turn .ct-panel [data-k] { opacity: 0; }
+#study-turn .ct-h { position: relative; margin-bottom: 18px; font: 700 20px/1.25 var(--tk-font); letter-spacing: -0.015em; }
+#study-turn .ct-seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 46px; margin-bottom: 12px; font: 600 14px/1.2 var(--tk-font); }
+#study-turn .ct-seg-track { position: absolute; inset: 0; border-radius: 12px; background: var(--tk-ground); }
+#study-turn .ct-seg-pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 9px; background: var(--tk-card); box-shadow: 0 1px 3px oklch(30% 0.02 260 / 0.16); }
+#study-turn .ct-seg-cell { position: relative; display: flex; align-items: center; justify-content: center; }
+#study-turn .ct-seg-cell--off { color: var(--tk-soft); }
+#study-turn .ct-field { position: relative; display: flex; align-items: center; height: 48px; padding: 0 14px; margin-bottom: 14px; font: 500 15px/1.2 var(--tk-font); }
+#study-turn .ct-field-box { position: absolute; inset: 0; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--tk-line-strong); }
+#study-turn .ct-rows { list-style: none; padding: 0; margin: 0; }
+#study-turn .ct-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; }
+#study-turn .ct-rowline { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--tk-line); }
+#study-turn .ct-name { font: 600 15px/1.25 var(--tk-font); }
+#study-turn .ct-price { margin-top: 3px; font: 500 13px/1.2 var(--tk-font); color: var(--tk-soft); font-variant-numeric: tabular-nums; }
+#study-turn .ct-step { display: flex; align-items: center; }
+#study-turn .ct-qty { width: 34px; text-align: center; font: 600 15px/1.2 var(--tk-font); font-variant-numeric: tabular-nums; }
+#study-turn .ct-btn { position: relative; width: 32px; height: 32px; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--tk-line-strong); }
+#study-turn .ct-btn--plus { background: var(--tk-black); box-shadow: none; }
+#study-turn .ct-btn::before, #study-turn .ct-btn--plus::after { content: ""; position: absolute; left: 50%; top: 50%; width: 11px; height: 1.75px; margin: -0.875px 0 0 -5.5px; border-radius: 1px; background: var(--tk-ink); }
+#study-turn .ct-btn--plus::before, #study-turn .ct-btn--plus::after { background: var(--tk-card); }
+#study-turn .ct-btn--plus::after { transform: rotate(90deg); }
+#study-turn .ct-div { height: 1px; margin: 6px 0 14px; background: var(--tk-line); }
+#study-turn .ct-sum { display: flex; justify-content: space-between; font: 500 14px/1.3 var(--tk-font); color: var(--tk-soft); }
+#study-turn .ct-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; }
+#study-turn .ct-total-l { font: 700 16px/1.2 var(--tk-font); }
+#study-turn .ct-total-v { font: 800 24px/1.15 var(--tk-font); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+/* ---------------- travellers: one element per fact, two glyph layers */
+#study-turn .tv { position: relative; display: inline-block; vertical-align: top; transform-origin: 0 0; white-space: nowrap; }
+#study-turn .tv-type { position: relative; display: inline-block; transform-origin: 0 0; opacity: 0; }
+#study-turn .tv-hand { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+#study-turn .tv-chip { position: absolute; left: -9px; top: -5px; right: -9px; bottom: -5px; transform-origin: 9px 5px; border-radius: 7px; background: var(--paper); box-shadow: 0 0 0 1px oklch(23% 0.03 275 / 0.07), 0 8px 18px -8px var(--shadow); opacity: 0; }
+#study-turn.is-measuring .ct-chit,
+#study-turn.is-measuring .ct-panel,
+#study-turn.is-measuring .tv,
+#study-turn.is-measuring .slot { transform: none !important; }
+
+/* ---------------- controls */
+#study-turn .ct-strip { position: relative; z-index: 3; flex: 0 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto 4.5rem; align-items: center; gap: 14px; width: 100%; max-width: 880px; margin: 0 auto; padding: 10px 24px calc(14px + env(safe-area-inset-bottom)); }
+#study-turn .ct-out { text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+#study-turn .ct-range { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: transparent; cursor: pointer; touch-action: pan-y; }
+#study-turn .ct-range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+#study-turn .ct-range::-webkit-slider-runnable-track { height: 2px; background: var(--rule); border-radius: 1px; }
+#study-turn .ct-range::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -10px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 4px var(--counter); }
+#study-turn .ct-range::-moz-range-track { height: 2px; background: var(--rule); border-radius: 1px; }
+#study-turn .ct-range::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 4px var(--counter); }
+
+/* ---------------- reduced motion: two stills, one 150ms cross-fade */
+#study-turn.is-still .ct-chit, #study-turn.is-still .ct-panel { transition: opacity 150ms ease; }
+#study-turn.is-still[data-still="paper"] .ct-panel, #study-turn.is-still[data-still="software"] .ct-chit { opacity: 0; }
+#study-turn.is-still .slot { opacity: 1; color: var(--carbon); text-shadow: none; }
+#study-turn.is-still .ct-panel [data-k], #study-turn.is-still .tv-type { opacity: 1; }
+#study-turn.is-still .tv-hand, #study-turn.is-still .tv-chip { display: none; }
+
+@media (max-width: 759px) {
+  #study-turn { --chit-w: 282px; --hand-size: 25px; }
+  #study-turn .ct-panel { padding: 30px; }
+  #study-turn .ct-cardbg { inset: 10px; }
+  #study-turn .ct-paper { padding: 24px 22px 32px 26px; }
+  #study-turn .ct-strip { grid-template-columns: 1fr auto 1fr; grid-template-areas: "range range range" "paper out soft"; gap: 4px 12px; padding: 6px 16px calc(12px + env(safe-area-inset-bottom)); }
+  #study-turn .ct-range { grid-area: range; }
+  #study-turn .ct-go--paper { grid-area: paper; justify-self: start; }
+  #study-turn .ct-go--soft { grid-area: soft; justify-self: end; }
+  #study-turn .ct-out { grid-area: out; text-align: center; }
+}
+@media (max-width: 359px) {
+  #study-turn { --chit-w: 252px; --hand-size: 23px; }
+  #study-turn .ct-panel { width: calc(100% - 24px); padding: 24px; }
+  #study-turn .ct-cardbg { inset: 8px; }
+  #study-turn .ct-name { font-size: 14px; }
+  #study-turn .ct-btn { width: 30px; height: 30px; }
+  #study-turn .ct-qty { width: 28px; }
+}
+</style>
+<script>
+/* harness only: ?theme=dark or ?theme=light forces the page theme for screenshots */
+(function () { var t = new URLSearchParams(location.search).get('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); })();
+</script>
+</head>
+<body>
+<div class="harness">
+<!-- FRAGMENT START -->
+<div id="study-turn">
+  <div class="ct-fill"><h2>Scroll</h2></div>
+
+  <section class="ct-track" aria-label="The turn: a kitchen order chit becomes the order panel">
+    <div class="ct-stage">
+      <div class="ct-scene">
+
+        <!-- PAPER. The written lines are slots; the travellers below are the text. -->
+        <div class="ct-chit" aria-hidden="true">
+          <div class="ct-shadow ct-shadow--contact"></div>
+          <div class="ct-shadow ct-shadow--lift"></div>
+          <div class="ct-paper">
+            <p><span class="slot hand hand--lg" data-slot="meja" data-r="-2.5">Meja 4</span></p>
+            <p class="ct-c-svc"><span class="slot hand" data-slot="svc" data-r="-1.2">Makan di sini</span></p>
+            <ol class="ct-c-lines">
+              <li><span class="slot hand ct-c-q" data-slot="q1" data-r="-1">2</span><span class="slot hand" data-slot="n1" data-r="-0.8">Ayam bakar madu</span></li>
+              <li><span class="slot hand ct-c-q" data-slot="q2" data-r="0.6">1</span><span class="slot hand" data-slot="n2" data-r="0.3">Nasi goreng kampung</span></li>
+              <li><span class="slot hand ct-c-q" data-slot="q3" data-r="-0.4">2</span><span class="slot hand" data-slot="n3" data-r="-0.9">Es teh manis</span></li>
+            </ol>
+            <svg class="ct-c-rule" viewBox="0 0 260 12" preserveAspectRatio="none"><path d="M2 8 C 50 5.5, 120 9, 180 6.5 S 240 4.5, 258 6"/></svg>
+            <p class="ct-c-total"><span class="ct-c-totalwrap"><span class="slot hand hand--lg" data-slot="total" data-r="-2">Rp101.000</span><svg class="ct-c-circle" viewBox="0 0 200 80" preserveAspectRatio="none"><path d="M34 60 C 12 46, 22 20, 70 12 C 118 4, 182 10, 192 34 C 200 56, 158 72, 100 73 C 52 74, 14 64, 12 44 C 11 30, 26 19, 52 13"/></svg></span></p>
+            <span class="ct-sheen"></span>
+          </div>
+        </div>
+
+        <!-- SOFTWARE. The product's order panel, drawn in its own look. -->
+        <div class="ct-panel">
+          <div class="ct-ground" data-k="ground"></div>
+          <div class="ct-cardbg" data-k="card"></div>
+          <h3 class="ct-h" data-k="head">Pesanan baru</h3>
+          <div class="ct-seg">
+            <span class="ct-seg-track" data-k="seg" aria-hidden="true"></span>
+            <span class="ct-seg-pill" data-k="seg" aria-hidden="true"></span>
+            <span class="ct-seg-cell"><span class="tv" data-tv="svc"><span class="tv-type">Makan di sini</span></span></span>
+            <span class="ct-seg-cell ct-seg-cell--off" data-k="seg">Bungkus</span>
+          </div>
+          <div class="ct-field">
+            <span class="ct-field-box" data-k="field" aria-hidden="true"></span>
+            <span class="tv" data-tv="meja"><span class="tv-type">Meja 4</span></span>
+          </div>
+          <ul class="ct-rows">
+            <li class="ct-row">
+              <div><div class="ct-name"><span class="tv" data-tv="n1"><span class="tv-type">Ayam bakar madu</span></span></div><div class="ct-price" data-k="p1">Rp64.000</div></div>
+              <div class="ct-step"><span class="ct-btn" data-k="r1" aria-hidden="true"></span><span class="ct-qty"><span class="tv" data-tv="q1"><span class="tv-type">2</span></span></span><span class="ct-btn ct-btn--plus" data-k="r1" aria-hidden="true"></span></div>
+            </li>
+            <li class="ct-row"><span class="ct-rowline" data-k="r2" aria-hidden="true"></span>
+              <div><div class="ct-name"><span class="tv" data-tv="n2"><span class="tv-type">Nasi goreng kampung</span></span></div><div class="ct-price" data-k="p2">Rp25.000</div></div>
+              <div class="ct-step"><span class="ct-btn" data-k="r2" aria-hidden="true"></span><span class="ct-qty"><span class="tv" data-tv="q2"><span class="tv-type">1</span></span></span><span class="ct-btn ct-btn--plus" data-k="r2" aria-hidden="true"></span></div>
+            </li>
+            <li class="ct-row"><span class="ct-rowline" data-k="r3" aria-hidden="true"></span>
+              <div><div class="ct-name"><span class="tv" data-tv="n3"><span class="tv-type">Es teh manis</span></span></div><div class="ct-price" data-k="p3">Rp12.000</div></div>
+              <div class="ct-step"><span class="ct-btn" data-k="r3" aria-hidden="true"></span><span class="ct-qty"><span class="tv" data-tv="q3"><span class="tv-type">2</span></span></span><span class="ct-btn ct-btn--plus" data-k="r3" aria-hidden="true"></span></div>
+            </li>
+          </ul>
+          <div class="ct-div" data-k="sum" aria-hidden="true"></div>
+          <p class="ct-sum" data-k="sum"><span>Subtotal</span><span>Rp101.000</span></p>
+          <p class="ct-total"><span class="ct-total-l" data-k="tot">Total</span><span class="ct-total-v"><span class="tv" data-tv="total"><span class="tv-type">Rp101.000</span></span></span></p>
+        </div>
+
+      </div>
+
+      <div class="ct-strip" role="group" aria-label="Turn controls">
+        <button class="btn ct-go--paper" type="button" data-go="0">Paper</button>
+        <input class="ct-range" type="range" min="0" max="1000" step="1" value="0" aria-label="Turn progress, paper to software">
+        <button class="btn ct-go--soft" type="button" data-go="1">Software</button>
+        <output class="label ct-out">0%</output>
+      </div>
+    </div>
+  </section>
+
+  <div class="ct-fill"><h2>End</h2></div>
+</div>
+
+<script>
+(() => {
+  const root = document.getElementById('study-turn');
+  if (!root) return;
+
+  /* ------------------------------------------------------------ easing */
+  function bezier(x1, y1, x2, y2) {
+    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+    const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    const X = (t) => ((ax * t + bx) * t + cx) * t;
+    const Y = (t) => ((ay * t + by) * t + cy) * t;
+    const dX = (t) => (3 * ax * t + 2 * bx) * t + cx;
+    return (x) => {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      let t = x;
+      for (let i = 0; i < 8; i++) {
+        const d = X(t) - x;
+        if (Math.abs(d) < 1e-6 && t >= 0 && t <= 1) return Y(t);
+        const s = dX(t);
+        if (Math.abs(s) < 1e-6) break;
+        t -= d / s;
+      }
+      let lo = 0, hi = 1;
+      t = x;
+      for (let i = 0; i < 30; i++) { if (X(t) < x) lo = t; else hi = t; t = (lo + hi) / 2; }
+      return Y(t);
+    };
+  }
+  const steps = (n) => (x) => (x <= 0 ? 0 : x >= 1 ? 1 : Math.ceil(x * n) / n); // steps(n, jump-start)
+  const EASE = {
+    linear: (x) => x,
+    paper: bezier(0.16, 1, 0.3, 1),   // weight, ease-out, settle; never past 1
+    travel: bezier(0.22, 1, 0.36, 1), // same family, a touch softer for the travellers
+    tween: bezier(0.45, 0, 0.2, 1),   // the Paper / Software buttons
+    steps3: steps(3),
+    steps4: steps(4),
+  };
+
+  /* ------------------------------------------------------------ the choreography: one data structure
+     A track is [[p, value, easing-into-this-key], ...]. A zero-length segment is a hard step. */
+  const on = (a) => [[a, 0], [a, 1]];
+  const TIMELINE = {
+    paper: {
+      hold: [[0.02, 0], [0.16, 1, 'paper']],                       // picked up, held to one side to be read
+      lift: [[0, 0], [0.10, 1, 'paper'], [0.72, 1], [0.86, 0, 'paper']], // off the counter, then set down
+      tuck: [[0.74, 0], [0.92, 1, 'paper']],                       // slid under the tablet, kept
+    },
+    software: [ // [data-k, 'reveal' (clip top-down) | 'show' (opacity), track]
+      ['ground', 'reveal', [[0.12, 0], [0.16, 1, 'steps4']]],
+      ['card', 'reveal', [[0.15, 0], [0.19, 1, 'steps3']]],
+      ['head', 'show', on(0.20)],
+      ['field', 'show', on(0.22)],
+      ['seg', 'show', on(0.28)],
+      ['r1', 'show', on(0.345)], ['p1', 'show', on(0.45)],
+      ['r2', 'show', on(0.415)], ['p2', 'show', on(0.52)],
+      ['r3', 'show', on(0.485)], ['p3', 'show', on(0.59)],
+      ['sum', 'show', on(0.61)],
+      ['tot', 'show', on(0.63)],
+    ],
+    // read top to bottom, as the cashier would read it; each line = [traveller, delay]
+    travellers: [
+      { win: [0.18, 0.34], ease: 'travel', parts: [['meja', 0]] },
+      { win: [0.24, 0.40], ease: 'travel', parts: [['svc', 0]] },
+      { win: [0.31, 0.47], ease: 'travel', parts: [['n1', 0], ['q1', 0.045]] },
+      { win: [0.38, 0.54], ease: 'travel', parts: [['n2', 0], ['q2', 0.045]] },
+      { win: [0.45, 0.61], ease: 'travel', parts: [['n3', 0], ['q3', 0.045]] },
+      { win: [0.56, 0.72], ease: 'travel', parts: [['total', 0]] },
+    ],
+  };
+
+  function resolve(track) { // easing names -> functions, once
+    for (let i = 0; i < track.length; i++) track[i][2] = EASE[track[i][2] || 'linear'];
+    return track;
+  }
+  function sample(track, p) {
+    if (p <= track[0][0]) return track[0][1];
+    for (let i = 1; i < track.length; i++) {
+      const b = track[i];
+      if (p < b[0]) {
+        const a = track[i - 1];
+        return a[1] + (b[1] - a[1]) * b[2]((p - a[0]) / (b[0] - a[0]));
+      }
+    }
+    return track[track.length - 1][1];
+  }
+  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+  /* ------------------------------------------------------------ elements */
+  const q = (s) => root.querySelector(s);
+  const track = q('.ct-track'), stage = q('.ct-stage'), scene = q('.ct-scene');
+  const chit = q('.ct-chit'), panel = q('.ct-panel');
+  const shContact = q('.ct-shadow--contact'), shLift = q('.ct-shadow--lift'), sheen = q('.ct-sheen');
+  const range = q('.ct-range'), out = q('.ct-out');
+
+  const PAPER = TIMELINE.paper;
+  resolve(PAPER.hold); resolve(PAPER.lift); resolve(PAPER.tuck);
+
+  const SW = TIMELINE.software.map(([k, mode, tr]) => ({
+    els: Array.prototype.slice.call(root.querySelectorAll('.ct-panel [data-k="' + k + '"]')),
+    reveal: mode === 'reveal', track: resolve(tr), last: -1,
+  }));
+  const chromeText = Array.prototype.filter.call(root.querySelectorAll('.ct-panel [data-k]'), (el) => el.textContent.trim() !== '');
+
+  // flatten travellers into parallel arrays for the frame loop
+  const TV = [], SLOT = [], HAND = [], TYPE = [], CHIP = [], EAS = [];
+  TIMELINE.travellers.forEach((line) => line.parts.forEach(([name, delay]) => {
+    const tv = q('[data-tv="' + name + '"]'), slot = q('[data-slot="' + name + '"]');
+    const hand = document.createElement('span');
+    hand.className = 'tv-hand ' + slot.className.replace('slot', '').trim();
+    hand.setAttribute('aria-hidden', 'true');
+    hand.textContent = slot.textContent;
+    const chip = document.createElement('span');
+    chip.className = 'tv-chip';
+    chip.setAttribute('aria-hidden', 'true');
+    tv.insertBefore(hand, tv.firstChild);
+    tv.insertBefore(chip, hand);
+    slot.style.transform = 'rotate(' + slot.dataset.r + 'deg)';
+    TV.push(tv); SLOT.push(slot); HAND.push(hand); TYPE.push(tv.querySelector('.tv-type')); CHIP.push(chip);
+    EAS.push({ a: line.win[0] + delay, b: line.win[1] + delay, ease: EASE[line.ease], r: parseFloat(slot.dataset.r) || 0 });
+  }));
+  const N = TV.length;
+  const WA = new Float64Array(N), WB = new Float64Array(N), SR = new Float64Array(N);
+  const EF = EAS.map((o, i) => { WA[i] = o.a; WB[i] = o.b; SR[i] = o.r; return o.ease; });
+  const FLY = new Int8Array(N); // 1 while a traveller is in the air: it is lifted above the others
+  const AX = new Float64Array(N), AY = new Float64Array(N), BX = new Float64Array(N), BY = new Float64Array(N), K = new Float64Array(N);
+
+  /* ------------------------------------------------------------ measured geometry (never per frame) */
+  const G = { cx: 0, cy: 0, cw: 1, ch: 1, restR: -3,
+    holdX: 0, holdY: 0, holdR: -1.5, holdS: 1, shiftX: 0, shiftY: 0,
+    tuckX: 0, tuckY: 0, tuckR: 1.5, tuckS: 0.9, top: 0, span: 1 };
+
+  function measure() {
+    root.classList.add('is-measuring');
+    const sr = scene.getBoundingClientRect();
+    const cr = chit.getBoundingClientRect();
+    const pr = panel.getBoundingClientRect();
+    for (let i = 0; i < N; i++) {
+      const a = SLOT[i].getBoundingClientRect(), b = TV[i].getBoundingClientRect();
+      AX[i] = a.left - sr.left; AY[i] = a.top - sr.top;
+      BX[i] = b.left - sr.left; BY[i] = b.top - sr.top;
+      K[i] = b.height > 0 ? a.height / b.height : 1;
+    }
+    root.classList.remove('is-measuring');
+
+    const W = sr.width, H = sr.height;
+    G.cw = cr.width; G.ch = cr.height;
+    G.cx = cr.left - sr.left + cr.width / 2; G.cy = cr.top - sr.top + cr.height / 2;
+    const px = pr.left - sr.left + pr.width / 2, py = pr.top - sr.top + pr.height / 2, gw = pr.width, gh = pr.height;
+
+    if (W >= 760) { // side by side: the chit is held to the left while the panel builds beside it
+      const gap = Math.min(72, W * 0.05);
+      const s = Math.max(0.5, Math.min(1, (W - 48 - gap - gw) / G.cw, (H - 56) / G.ch));
+      const left = (W - (G.cw * s + gap + gw)) / 2;
+      G.holdS = s; G.holdR = -1.5;
+      G.holdX = left + G.cw * s / 2; G.holdY = py;
+      G.shiftX = left + G.cw * s + gap + gw / 2 - px; G.shiftY = 0;
+    } else { // one column: the chit is held small above the panel, the panel waits lower down
+      const s = Math.max(0.42, Math.min(0.62, (H - gh - 56) / G.ch));
+      G.holdS = s; G.holdR = -4;
+      G.holdX = W / 2 - Math.min(36, W * 0.08); G.holdY = 28 + G.ch * s / 2;
+      G.shiftX = 0; // on short screens the waiting panel's empty foot is clipped by the scene until it rises
+      G.shiftY = Math.max(0, 28 + G.ch * s + 14 - (py - gh / 2));
+    }
+    G.tuckS = Math.min(0.92, 0.8 * gw / G.cw, 0.8 * gh / G.ch);
+    G.tuckX = px - gw * 0.02; G.tuckY = py + gh * 0.02;
+
+    G.top = track.getBoundingClientRect().top + window.scrollY;
+    G.span = Math.max(1, track.offsetHeight - stage.offsetHeight);
+    for (let i = 0; i < SW.length; i++) SW[i].last = -1;
+  }
+
+  /* ------------------------------------------------------------ render one pose from p */
+  const RAD = Math.PI / 180;
+  function render(p) {
+    const hold = sample(PAPER.hold, p), lift = sample(PAPER.lift, p), tuck = sample(PAPER.tuck, p);
+
+    // the sheet: rest -> held -> tucked, plus the lift
+    let x = G.cx + (G.holdX - G.cx) * hold, y = G.cy + (G.holdY - G.cy) * hold;
+    let r = G.restR + (G.holdR - G.restR) * hold, s = 1 + (G.holdS - 1) * hold;
+    x += (G.tuckX - x) * tuck; y += (G.tuckY - y) * tuck;
+    r += (G.tuckR - r) * tuck; s += (G.tuckS - s) * tuck;
+    y -= 7 * lift; s *= 1 + 0.025 * lift; r += 1.2 * lift;
+    chit.style.transform = 'translate(' + (x - G.cx) + 'px,' + (y - G.cy) + 'px) rotate(' + r + 'deg) scale(' + s +
+      ') rotateX(' + (-4 * lift) + 'deg) rotateY(' + (3 * lift) + 'deg)';
+    shContact.style.opacity = 1 - 0.9 * lift;
+    shLift.style.opacity = lift;
+    shLift.style.transform = 'translate(' + 9 * lift + 'px,' + 16 * lift + 'px)';
+    sheen.style.opacity = 0.8 * lift;
+
+    // the panel waits to one side while the chit is held, and settles as the chit goes under it
+    const amt = hold * (1 - tuck), shX = G.shiftX * amt, shY = G.shiftY * amt;
+    panel.style.transform = 'translate(' + shX + 'px,' + shY + 'px)';
+
+    // software: exact steps
+    for (let i = 0; i < SW.length; i++) {
+      const part = SW[i], v = sample(part.track, p);
+      if (v === part.last) continue;
+      part.last = v;
+      for (let j = 0; j < part.els.length; j++) {
+        const st = part.els[j].style;
+        st.opacity = v > 0 ? 1 : 0;
+        if (part.reveal) st.clipPath = v >= 1 ? 'none' : 'inset(0 0 ' + (100 - v * 100) + '% 0)';
+      }
+    }
+
+    // travellers: each fact leaves its line on the chit and lands in its field
+    const co = Math.cos(r * RAD) * s, si = Math.sin(r * RAD) * s;
+    for (let i = 0; i < N; i++) {
+      const t = clamp01((p - WA[i]) / (WB[i] - WA[i])), e = EF[i](t), k = K[i];
+      const ox = AX[i] - G.cx, oy = AY[i] - G.cy;
+      const sx = x + co * ox - si * oy, sy = y + si * ox + co * oy;
+      const dx = (1 - e) * (sx - BX[i] - shX), dy = (1 - e) * (sy - BY[i] - shY);
+      TV[i].style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + (1 - e) * (r + SR[i]) + 'deg) scale(' + (s + (1 - s) * e) + ')';
+      const f = clamp01((t - 0.42) / 0.16);              // handwriting -> type, mid-window
+      const ts = 'scale(' + (k + (1 - k) * e) + ')';
+      HAND[i].style.opacity = 1 - f;
+      HAND[i].style.transform = 'scale(' + (1 + (1 / k - 1) * e) + ')';
+      TYPE[i].style.opacity = f;
+      TYPE[i].style.transform = ts;
+      CHIP[i].style.opacity = clamp01(t * 16) * clamp01((1 - t) * 4); // a card under the fact while it is carried
+      CHIP[i].style.transform = ts;
+      SLOT[i].style.opacity = clamp01(t * 4);             // the pen's impression stays behind
+      const fly = t > 0 && t < 1 ? 1 : 0;                 // a discrete stacking flag, not an animated value
+      if (fly !== FLY[i]) { FLY[i] = fly; TV[i].style.zIndex = fly ? 3 : ''; }
+    }
+  }
+
+  /* ------------------------------------------------------------ state, controls, one rAF loop */
+  const PCT = [];
+  for (let i = 0; i <= 100; i++) PCT.push(i + '%');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let still = reduce.matches;
+  let p = 0, want = 0, raf = 0, forced = false;
+  let tweening = false, tFrom = 0, tTo = 0, tStart = 0, tDur = 1400;
+  let lastRange = -1, lastPct = -1, lastSide = -1;
+
+  const posFor = (v) => G.top + v * G.span;
+  const fromScroll = () => clamp01((window.scrollY - G.top) / G.span);
+
+  function setAria(software) {
+    const side = software ? 1 : 0;
+    if (side === lastSide) return;
+    lastSide = side;
+    chit.setAttribute('aria-hidden', still && !software ? 'false' : 'true');
+    panel.setAttribute('aria-hidden', still && !software ? 'true' : 'false');
+    for (let i = 0; i < chromeText.length; i++) chromeText[i].setAttribute('aria-hidden', software ? 'false' : 'true');
+    if (still) root.dataset.still = software ? 'software' : 'paper';
+  }
+  function controls(shown) {
+    const rv = Math.round(want * 1000);
+    if (rv !== lastRange) { lastRange = rv; range.value = rv; }
+    const pc = Math.round(shown * 100);
+    if (pc !== lastPct) { lastPct = pc; out.textContent = PCT[pc]; range.setAttribute('aria-valuetext', PCT[pc]); }
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (tweening) {
+      const k = clamp01((now - tStart) / tDur);
+      want = tFrom + (tTo - tFrom) * EASE.tween(k);
+      p = want;
+      window.scrollTo(0, posFor(want));
+      if (k >= 1) tweening = false;
+    } else {
+      const d = want - p;
+      p = Math.abs(d) < 0.0004 ? want : p + d * 0.24; // soak up wheel jumps, never overshoot
+    }
+    render(p);
+    controls(p);
+    setAria(p >= 0.5);
+    if (tweening || p !== want) raf = requestAnimationFrame(frame);
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
+  function update() { // after any change of `want`
+    if (still) { p = want; controls(p); setAria(p >= 0.5); } else kick();
+  }
+
+  function go(target) {
+    forced = false;
+    if (still) { tweening = false; want = target; window.scrollTo(0, posFor(target)); update(); return; }
+    tFrom = p; tTo = target; tStart = performance.now();
+    tDur = 1400 * (0.4 + 0.6 * Math.abs(target - p)); // the whole turn takes 1.4s
+    tweening = tDur > 0 && target !== p;
+    want = target;
+    kick();
+  }
+
+  function enterMode() {
+    still = reduce.matches;
+    lastSide = -1;
+    root.classList.toggle('is-still', still);
+    if (still) {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      tweening = false;
+      const clear = [chit, panel, shContact, shLift, sheen];
+      for (let i = 0; i < N; i++) clear.push(TV[i], HAND[i], TYPE[i], CHIP[i]);
+      SW.forEach((part) => part.els.forEach((el) => clear.push(el)));
+      clear.forEach((el) => { el.style.removeProperty('transform'); el.style.removeProperty('opacity'); el.style.removeProperty('clip-path'); el.style.removeProperty('z-index'); });
+      FLY.fill(0);
+      SLOT.forEach((el) => el.style.removeProperty('opacity'));
+      SW.forEach((part) => { part.last = -1; });
+      p = want;
+      controls(p);
+      setAria(p >= 0.5);
+    } else {
+      render(p);
+      setAria(p >= 0.5);
+    }
+  }
+
+  // inputs
+  const stopAuto = () => { tweening = false; forced = false; };
+  window.addEventListener('wheel', stopAuto, { passive: true });
+  window.addEventListener('touchstart', stopAuto, { passive: true });
+  window.addEventListener('keydown', (ev) => { if (ev.target !== range && /^(Arrow|Page|Home|End| )/.test(ev.key)) stopAuto(); });
+  window.addEventListener('scroll', () => {
+    if (tweening || forced) return;
+    want = fromScroll();
+    update();
+  }, { passive: true });
+  range.addEventListener('input', () => {
+    stopAuto();
+    want = range.value / 1000;
+    lastRange = +range.value;
+    window.scrollTo(0, posFor(want));
+    update();
+  });
+  root.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(+b.dataset.go)));
+  window.addEventListener('resize', () => { measure(); if (still) update(); else render(p); });
+  if (reduce.addEventListener) reduce.addEventListener('change', enterMode);
+
+  // boot
+  measure();
+  const qp = parseFloat(new URLSearchParams(location.search).get('p'));
+  if (qp >= 0 && qp <= 1) {
+    // test pose: hold p still with the stage at the top of the document. Headless screenshots capture
+    // from the document origin, so the lead-in filler is folded away instead of scrolling to the stage.
+    forced = true; want = p = qp;
+    root.classList.add('is-pose');
+    measure();
+  } else { want = p = fromScroll(); }
+  enterMode();
+  controls(p);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      measure();
+      if (!still) render(p);
+    });
+  }
+})();
+</script>
+<!-- FRAGMENT END -->
+</div>
+</body>
+</html>

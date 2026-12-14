@@ -1,221 +1,200 @@
-/* Reading layer of the city: the same ink, type, and landmark signals,
-   with opaque surfaces and normal document flow. No WebGL on these routes. */
+/* Case-study reading layout: opaque surfaces and normal document flow. Every value comes from tokens.css. */
 .case-study {
-  --case-accent: var(--cyan);
+  --case-accent: var(--accent);
+  --case-face: var(--f-sans); /* set per product on the root from its own --f-<slug> */
+  --case-ease: var(--dur-software) var(--ease-software-ui);
+  --case-wrap: min(100% - var(--gutter) * 2, var(--page));
   min-height: 100dvh;
 }
-.case-study--amber {
-  --case-accent: var(--amber);
+.case-study :focus-visible {
+  outline-color: var(--case-accent);
 }
-.case-study--magenta {
-  --case-accent: var(--magenta);
-}
-.case-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-  padding: 1.6rem clamp(1.25rem, 5vw, 5rem);
-  border-bottom: 1px solid var(--line);
-}
-.case-header nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem 1.5rem;
-  font-size: .8rem;
-}
-.case-header nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
-.case-header a:hover, .case-footer a:hover, .case-index a:hover {
-  color: var(--case-accent);
-}
+
+/* ---- Hero: the product name in its own face, over the laptop frame the home page shows ---- */
 .case-hero {
+  display: grid;
+  width: var(--case-wrap);
+  margin-inline: auto;
+  padding-block: var(--s-9) var(--s-7);
+}
+.case-hero > * {
+  grid-area: 1 / 1;
+}
+.case-hero__text {
   position: relative;
-  max-width: 1280px;
-  margin: auto;
-  padding: clamp(3rem, 8vw, 7rem) clamp(1.25rem, 5vw, 5rem) 4rem;
+  z-index: 1;
+  align-self: center;
+  max-width: var(--laptop-col);
+}
+.case-shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  mix-blend-mode: multiply; /* the frame's white studio ground takes the page's ground */
+  /* and its off-white edges fade out, so no rectangle shows (the mask reads only alpha) */
+  mask-image:
+    linear-gradient(to bottom, transparent, var(--ink) 18%, var(--ink) 82%, transparent),
+    linear-gradient(to right, transparent, var(--ink) 30%, var(--ink) 92%, transparent);
+  mask-composite: intersect;
 }
 .case-location {
-  color: var(--muted);
-  font: .75rem/1.6 var(--mono);
-}
-.case-concept {
-  margin: 2.5rem 0 1rem;
-  color: var(--case-accent);
-  font-size: .9rem;
+  margin: 0;
+  color: var(--ink-soft);
+  font: var(--t-label)/var(--lh-body) var(--f-mono);
 }
 .case-hero h1 {
-  margin: 0;
-  font: clamp(5rem, 13vw, 10rem)/1 var(--font-dirtyline), sans-serif;
-  letter-spacing: -.04em;
+  margin: var(--s-2) 0 0;
+  font: var(--t-display)/var(--lh-display) var(--case-face);
+  letter-spacing: var(--tr-display);
+}
+.case-formerly {
+  margin: var(--s-3) 0 0;
+  color: var(--ink-soft);
 }
 .case-positioning {
-  max-width: 30ch;
-  margin: 1.5rem 0 2rem;
-  font-size: clamp(1.4rem, 3vw, 2.3rem);
-  letter-spacing: -.035em;
-  line-height: 1.3;
+  max-width: var(--measure-cap);
+  margin: var(--s-5) 0 var(--s-6);
+  font-size: var(--t-h3);
+  letter-spacing: var(--tr-h3);
+  line-height: var(--lh-head);
   text-wrap: balance;
 }
 .case-hero__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem 2rem;
+  gap: var(--s-4) var(--s-6);
 }
 .case-hero__links a {
   display: inline-flex;
-  gap: 2rem;
+  gap: var(--s-6);
   align-items: center;
-  min-height: 44px;
-  padding: .5rem 0;
-  border-bottom: 1px solid var(--case-accent);
-  font-size: .85rem;
+  min-height: var(--hit);
+  padding: var(--s-2) 0;
+  border-bottom: var(--hair) solid var(--case-accent);
+  font-size: var(--t-body-sm);
 }
+
+/* ---- Body: a section index beside the reading column ---- */
 .case-layout {
   display: grid;
-  grid-template-columns: 200px minmax(0, 760px);
+  grid-template-columns: var(--col-key-l) minmax(0, var(--measure));
   justify-content: space-between;
-  gap: clamp(2rem, 5vw, 5rem);
-  max-width: 1280px;
-  margin: auto;
-  padding: 0 clamp(1.25rem, 5vw, 5rem);
+  gap: var(--s-8);
+  width: var(--case-wrap);
+  margin-inline: auto;
 }
 .case-index {
   position: sticky;
-  top: 2rem;
+  top: var(--s-6);
   align-self: start;
   display: grid;
-  border-left: 1px solid var(--case-accent);
-  padding-left: 1rem;
+  border-left: var(--hair) solid var(--case-accent);
+  padding-left: var(--s-4);
 }
 .case-index a {
-  min-height: 44px;
-  padding: .7rem 0;
-  color: var(--muted);
-  font-size: .8rem;
-  line-height: 1.5;
-}
-.case-section {
-  padding: 3rem 0;
-  border-top: 1px solid var(--line);
-  scroll-margin-top: 1.5rem;
-}
-.case-section h2 {
-  margin: 0 0 1.5rem;
-  font-size: clamp(1.8rem, 3vw, 2.6rem);
-  font-weight: 450;
-  line-height: 1.15;
-  letter-spacing: -.045em;
-  text-wrap: balance;
-}
-.case-section h3 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 550;
-}
-.case-section p, .case-section dd {
-  max-width: 68ch;
-  color: var(--muted);
-  font-size: 1rem;
-  line-height: 1.8;
-}
-.case-section .case-section-label {
-  margin: 0 0 .9rem;
-  color: var(--case-accent);
-  font-size: .85rem;
+  display: flex;
+  align-items: center;
+  min-height: var(--hit);
+  color: var(--ink-soft);
+  font-size: var(--t-label);
+  line-height: var(--lh-ui);
 }
 .case-content {
   min-width: 0;
 }
-.case-study :focus-visible {
-  outline-color: var(--case-accent);
+.case-section {
+  padding: var(--s-7) 0;
+  border-top: var(--hair) solid var(--rule);
+  scroll-margin-top: var(--s-5);
 }
-.case-index a, .case-header a, .case-footer a, .case-hero__links a {
-  transition: color 160ms;
+.case-section h2 {
+  margin: 0 0 var(--s-5);
+  font-size: var(--t-h2);
+  font-weight: 450;
+  line-height: var(--lh-head);
+  letter-spacing: var(--tr-h2);
+  text-wrap: balance;
 }
-.case-hero__links a:hover, .case-sources a:hover {
-  color: var(--case-accent);
+.case-section h3 {
+  margin: 0;
+  font-size: var(--t-body);
+  font-weight: 550;
+}
+.case-section p, .case-section dd {
+  max-width: var(--measure);
+  color: var(--ink-soft);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
 }
 .case-section .case-lede {
-  color: var(--paper);
-  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  color: var(--ink);
 }
+.case-section .case-lede + .case-lede {
+  margin-top: var(--s-4);
+}
+.case-index a, .case-footer a, .case-hero__links a, .case-sources a {
+  transition: color var(--case-ease);
+}
+.case-index a:hover, .case-hero__links a:hover, .case-sources a:hover, .case-footer a:hover {
+  color: var(--case-accent);
+}
+
 .case-facts {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1.5rem;
-  margin: 2.5rem 0;
+  gap: var(--s-5);
+  margin: var(--s-6) 0 0;
 }
 .case-facts > div:last-child {
   grid-column: 1 / -1;
 }
-.case-facts dt {
-  margin-bottom: .4rem;
+.case-facts dt, .case-constraints dt, .case-decisions dt {
+  margin-bottom: var(--s-2);
   color: var(--case-accent);
-  font-size: .8rem;
+  font-size: var(--t-label);
 }
 .case-facts dd, .case-constraints dd, .case-decisions dd {
   margin: 0;
 }
-.case-preview {
-  margin: 2rem 0 0;
-}
-.case-preview img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--line);
-}
-.case-preview figcaption {
-  margin-top: .75rem;
-  color: var(--muted);
-  font-size: .75rem;
-}
 .case-constraints {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0 2rem;
+  gap: 0 var(--s-6);
   margin: 0;
 }
 .case-constraints > div {
-  padding: 1.2rem 0;
-  border-top: 1px solid var(--line);
+  padding: var(--s-4) 0;
+  border-top: var(--hair) solid var(--rule);
 }
-.case-constraints dt {
-  margin-bottom: .6rem;
-  color: var(--case-accent);
-  font-size: .9rem;
-}
+
+/* ---- Architecture flow ---- */
 .architecture-flow {
-  margin: 2rem 0 3rem;
+  margin: var(--s-6) 0 var(--s-7);
 }
-.architecture-flow__hint {
-  font-size: .8rem !important;
+.architecture-flow .architecture-flow__hint {
+  font-size: var(--t-label);
 }
 .architecture-flow__steps {
   list-style: none;
-  margin: 1.5rem 0 0;
+  margin: var(--s-5) 0 0;
   padding: 0;
 }
 .architecture-flow__steps > li {
   position: relative;
-  padding: 0 0 2rem;
+  padding: 0 0 var(--s-6);
 }
 .architecture-flow__steps > li:not(:last-child)::after {
   position: absolute;
   content: "";
   left: 50%;
-  bottom: .3rem;
-  height: 1.35rem;
-  border-left: 1px solid var(--case-accent);
+  bottom: var(--s-1);
+  height: var(--s-5);
+  border-left: var(--hair) solid var(--case-accent);
 }
 .architecture-node {
-  border: 1px solid var(--line);
-  border-left: 2px solid var(--case-accent);
-  background: var(--ink-soft);
+  border: var(--hair) solid var(--rule);
+  border-left: var(--stroke-2) solid var(--case-accent);
+  background: var(--ground-deep);
 }
 .architecture-flow__steps > li.architecture-flow__step--branched::after {
   content: none;
@@ -224,10 +203,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 1rem;
-  min-height: 52px;
-  padding: 1rem 1.25rem;
-  font-size: .95rem;
+  gap: var(--s-4);
+  min-height: var(--row);
+  padding: var(--s-4) var(--s-5);
+  font-size: var(--t-body-sm);
   cursor: pointer;
   list-style: none;
 }
@@ -236,30 +215,30 @@
 }
 .architecture-node summary span, .case-failures summary span {
   color: var(--case-accent);
-  transition: transform 160ms;
+  transition: transform var(--case-ease);
 }
 .architecture-node[open] summary span, .case-failures details[open] summary span {
   transform: rotate(45deg);
 }
 .architecture-node p, .case-failures details p {
   margin: 0;
-  padding: 0 1.25rem 1.25rem;
+  padding: 0 var(--s-5) var(--s-5);
 }
 .architecture-branches {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  padding: 1rem 0 0;
+  gap: var(--s-4);
+  padding: var(--s-4) 0 0;
   list-style: none;
 }
 .architecture-branches li {
-  padding: 1rem;
-  border-top: 1px dashed var(--case-accent);
-  background: var(--ink-soft);
+  padding: var(--s-4);
+  border-top: var(--hair) dashed var(--case-accent);
+  background: var(--ground-deep);
 }
 .architecture-branches strong {
   color: var(--case-accent);
-  font-size: .8rem;
+  font-size: var(--t-label);
   font-weight: 500;
 }
 .architecture-branches li.architecture-branch--continues {
@@ -268,53 +247,78 @@
 .architecture-branch--continues::after {
   position: absolute;
   content: "↓";
-  left: calc(50% - .4rem);
-  bottom: -1.8rem;
+  left: 50%;
+  bottom: calc(var(--s-6) * -1);
+  transform: translateX(-50%);
   color: var(--case-accent);
 }
 .architecture-branches p {
-  margin: .6rem 0 0;
-  font-size: .85rem;
+  margin: var(--s-2) 0 0;
+  font-size: var(--t-body-sm);
 }
+.case-boundaries {
+  margin: var(--s-6) 0 0;
+  border-left: var(--stroke-2) solid var(--case-accent);
+  padding-left: var(--s-5);
+}
+
+/* ---- The hard problem, its steps and its recording ---- */
 .case-section--challenge h2 {
   color: var(--case-accent);
 }
 .case-sequence {
-  padding-left: 1.4rem;
+  padding-left: var(--s-5);
 }
 .case-sequence li {
-  padding: .7rem 0 .7rem .7rem;
-  font-size: .95rem;
-  line-height: 1.7;
+  padding: var(--s-2) 0 var(--s-2) var(--s-2);
+  font-size: var(--t-body-sm);
+  line-height: var(--lh-body);
 }
 .case-sequence li::marker {
   color: var(--case-accent);
-  font: .8rem var(--mono);
+  font: var(--t-label) var(--f-mono);
 }
+.case-clip {
+  margin: var(--s-6) 0 0;
+}
+.case-clip video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: var(--hair) solid var(--rule);
+  border-radius: var(--r-soft);
+  box-shadow: var(--shadow-rest);
+}
+.case-clip figcaption {
+  max-width: var(--measure);
+  margin-top: var(--s-3);
+  color: var(--ink-soft);
+  font-size: var(--t-label);
+}
+
+/* ---- Decisions, failures, performance ---- */
 .case-decisions article {
-  padding: 1.5rem 0;
-  border-top: 1px solid var(--line);
+  padding: var(--s-5) 0;
+  border-top: var(--hair) solid var(--rule);
 }
 .case-decisions dl {
   display: grid;
-  gap: 1rem;
-  margin: 1rem 0 0;
+  gap: var(--s-4);
+  margin: var(--s-4) 0 0;
 }
 .case-decisions dl > div {
   display: grid;
-  grid-template-columns: 5rem minmax(0, 1fr);
-  gap: 1rem;
+  grid-template-columns: var(--s-9) minmax(0, 1fr);
+  gap: var(--s-4);
 }
 .case-decisions dt {
-  padding-top: .25rem;
-  color: var(--case-accent);
-  font-size: .8rem;
+  padding-top: var(--s-1);
 }
 .case-failures details {
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--hair) solid var(--rule);
 }
 .case-failures details:first-child {
-  border-top: 1px solid var(--line);
+  border-top: var(--hair) solid var(--rule);
 }
 .case-failures summary {
   padding-left: 0;
@@ -326,7 +330,7 @@
   color: var(--case-accent);
 }
 .case-failures details[open] {
-  padding-bottom: .25rem;
+  padding-bottom: var(--s-1);
 }
 .case-failures details p {
   padding-left: 0;
@@ -337,115 +341,142 @@
   list-style: none;
 }
 .case-strategies li {
-  padding: 1.2rem 0;
-  border-bottom: 1px solid var(--line);
+  padding: var(--s-4) 0;
+  border-bottom: var(--hair) solid var(--rule);
 }
 .case-strategies p {
   margin-bottom: 0;
 }
-.case-boundaries {
-  margin: 2rem 0;
-  border-left: 2px solid var(--case-accent);
-  padding-left: 1.25rem;
-}
 .case-sources summary {
-  min-height: 44px;
-  padding: .8rem 0;
+  min-height: var(--hit);
+  padding-block: var(--s-3);
   cursor: pointer;
-  font-size: .9rem;
+  font-size: var(--t-body-sm);
 }
 .case-sources ul {
-  padding-left: 1rem;
+  padding-left: var(--s-4);
 }
 .case-sources a {
-  display: inline-block;
-  padding: .6rem 0;
-  color: var(--muted);
-  font-size: .85rem;
-  text-decoration: underline;
-  text-underline-offset: .25rem;
-}
-.case-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 2rem;
-  max-width: 1280px;
-  margin: 3rem auto 0;
-  padding: 2rem clamp(1.25rem, 5vw, 5rem) 3rem;
-  border-top: 1px solid var(--line);
-  font-size: .85rem;
-}
-.case-footer a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: .7rem 0;
+  min-height: var(--hit);
+  color: var(--ink-soft);
+  font-size: var(--t-body-sm);
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
 }
+
+/* ---- The ending: the next product in its own face, and the way to write ---- */
+.case-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--s-6);
+  width: var(--case-wrap);
+  margin: var(--s-7) auto 0;
+  padding-block: var(--s-7) var(--s-8);
+  border-top: var(--hair) solid var(--rule);
+}
+.case-footer a {
+  display: inline-grid;
+  align-content: center;
+  min-height: var(--hit);
+}
+.case-footer__label {
+  color: var(--ink-soft);
+  font: var(--t-label)/var(--lh-body) var(--f-mono);
+}
+.case-next__name {
+  font: var(--t-display)/var(--lh-display) var(--case-face);
+  letter-spacing: var(--tr-display);
+}
+.case-email {
+  justify-self: end;
+  text-align: end;
+}
+.case-email__address {
+  font-size: var(--t-h3);
+  text-decoration: underline;
+  text-decoration-thickness: var(--hair);
+  text-underline-offset: var(--underline-offset);
+}
+.case-home {
+  grid-column: 1 / -1;
+  justify-self: start;
+  color: var(--ink-soft);
+  font-size: var(--t-body-sm);
+}
+
+/* ---- A slug that is not a product ---- */
 .case-not-found {
-  max-width: 760px;
+  max-width: var(--measure);
   margin: auto;
-  padding: 20vh 1.5rem;
+  padding: var(--s-10) var(--s-5);
 }
 .case-not-found h1 {
-  font-size: clamp(2rem, 6vw, 4rem);
-  letter-spacing: -.04em;
+  font-size: var(--t-h1);
+  letter-spacing: var(--tr-h1);
 }
 .case-not-found p {
-  color: var(--muted);
-  line-height: 1.7;
+  color: var(--ink-soft);
+  line-height: var(--lh-body);
 }
 .case-not-found a {
   display: inline-block;
-  padding: 1rem 0;
-  color: var(--cyan);
+  padding: var(--s-4) 0;
+  color: var(--accent);
   text-decoration: underline;
 }
+
 @media (max-width: 800px) {
+  .case-hero {
+    padding-block: var(--s-8) var(--s-5);
+  }
+  .case-hero > * {
+    grid-area: auto;
+  }
+  .case-hero__text {
+    max-width: none;
+  }
+  .case-shot {
+    order: -1; /* the frame first, under the header, then the name */
+    width: calc(100% + var(--gutter) * 2);
+    max-width: none;
+    margin: 0 calc(var(--gutter) * -1) var(--s-2); /* bleeds to the screen's edges, as on the home page */
+  }
   .case-layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
+    gap: var(--s-4);
   }
   .case-index {
     position: static;
     display: flex;
     flex-wrap: wrap;
-    gap: 0 1.25rem;
-    padding: .5rem 0;
+    gap: 0 var(--s-5);
+    padding: var(--s-2) 0;
     border-left: 0;
-    border-block: 1px solid var(--line);
-  }
-  .case-index a {
-    font-size: .8rem;
-  }
-  .case-hero {
-    padding-bottom: 2rem;
+    border-block: var(--hair) solid var(--rule);
   }
   .case-section {
-    padding: 2rem 0;
+    padding: var(--s-6) 0;
+  }
+  .case-footer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .case-email {
+    justify-self: start;
+    text-align: start;
   }
 }
 @media (max-width: 480px) {
-  .case-header {
-    align-items: flex-start;
-  }
-  .case-header nav {
-    flex-direction: column;
-    gap: .5rem;
-  }
-  .case-header nav a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
   .case-facts, .case-constraints, .architecture-branches {
     grid-template-columns: 1fr;
   }
   .case-decisions dl > div {
     grid-template-columns: 1fr;
-    gap: .3rem;
+    gap: var(--s-1);
   }
-  .case-hero h1 {
+  .case-hero h1, .case-email__address {
     overflow-wrap: anywhere;
   }
 }
@@ -454,9 +485,8 @@
     transition: none;
   }
 }
-
 @media (prefers-contrast: more) {
-  .architecture-node, .case-preview img {
-    border-color: var(--paper);
+  .architecture-node, .case-clip video {
+    border-color: var(--ink);
   }
 }
