@@ -31,11 +31,6 @@
   width: 100%;
   height: auto;
   mix-blend-mode: multiply; /* the frame's white studio ground takes the page's ground */
-  /* and its off-white edges fade out, so no rectangle shows (the mask reads only alpha) */
-  mask-image:
-    linear-gradient(to bottom, transparent, var(--ink) 18%, var(--ink) 82%, transparent),
-    linear-gradient(to right, transparent, var(--ink) 30%, var(--ink) 92%, transparent);
-  mask-composite: intersect;
 }
 .case-location {
   margin: 0;

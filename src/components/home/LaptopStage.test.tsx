@@ -4,7 +4,8 @@ import { act, createEvent, fireEvent, render, screen, within } from "@testing-li
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mountStage, type AnchorFn, type StageOptions } from "@/laptop/stage";
 import { TALL_BELOW } from "@/paper-gl/show";
-import { LaptopStage } from "./LaptopStage";
+import { BEATS } from "@/laptop/beats";
+import { LaptopStage, framing } from "./LaptopStage";
 
 vi.mock("@/laptop/stage", () => ({ mountStage: vi.fn(() => () => {}), readLayout: () => "flow" }));
 const animate = vi.fn();
@@ -35,7 +36,7 @@ describe("LaptopStage", () => {
     const nav = screen.getByRole("navigation", { name: "On this page" });
     const links = within(within(nav).getByRole("list")).getAllByRole("link");
     expect(links.map((a) => [a.getAttribute("aria-label") ?? a.textContent, a.getAttribute("href")])).toEqual([
-      ["esc, back to top", "/#top"],
+      ["esc top, back to top", "/#top"],
       ["01 Takar", "/#takar"],
       ["02 Arus", "/#arus"],
       ["03 SiteOS", "/#siteos"],
@@ -43,7 +44,7 @@ describe("LaptopStage", () => {
       ["About", "/#about"],
       ["Contact", "/#contact"],
     ]);
-    expect(within(nav).getByRole("link", { name: "esc, back to top" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "esc top, back to top" })).toBeInTheDocument();
     expect(nav.querySelector("ol")).not.toBeNull();
   });
 
@@ -58,7 +59,7 @@ describe("LaptopStage", () => {
     act(() => engine().onProgress!(0.79, "pixy", nowhere, 0.79));
     expect(current().map((a) => a.textContent)).toEqual(["04 Pixy"]);
     act(() => engine().onProgress!(0.01, "intro", nowhere, 0.01));
-    expect(current().map((a) => a.getAttribute("aria-label"))).toEqual(["esc, back to top"]);
+    expect(current().map((a) => a.getAttribute("aria-label"))).toEqual(["esc top, back to top"]);
     act(() => engine().onProgress!(0.22, "work", nowhere, 0.22));
     expect(current()).toHaveLength(0);
   });
@@ -116,6 +117,54 @@ describe("LaptopStage", () => {
         .match(/@media \(scripting: enabled\)[^{]*\{/)![0]
         .replace(/\s+/g, " ");
     expect(pinned("LaptopStage.module.css")).toBe(pinned("LaptopHero.module.css"));
+  });
+
+  // the picture keeps out of the text: smaller under the statement until the lid is open, and from pixy's hold to
+  // the fold it moves aside (wide: right, tall: up) so the closing text never lies on the laptop
+  it("frames the picture by the show: in from the shut laptop to the open lid, out from pixy's hold to the fold", () => {
+    expect(framing(0)).toEqual({ in: 1, out: 0 });
+    expect(framing(BEATS.open / 2)).toEqual({ in: 0.5, out: 0 });
+    expect(framing(BEATS.open)).toEqual({ in: 0, out: 0 });
+    expect(framing(BEATS.takar)).toEqual({ in: 0, out: 0 });
+    expect(framing(BEATS["pixy.hold"])).toEqual({ in: 0, out: 0 });
+    expect(framing(BEATS.fold)).toEqual({ in: 0, out: 1 });
+    expect(framing(1)).toEqual({ in: 0, out: 1 });
+  });
+
+  it("writes the framing on the stage as it changes, by the picture's progress", () => {
+    const { container } = renderStage();
+    const root = container.querySelector<HTMLElement>("[data-laptop-stage]")!;
+    act(() => engine().onProgress!(0.96, "outro", nowhere, 0.93));
+    expect(root.style.getPropertyValue("--laptop-in")).toBe("0");
+    expect(root.style.getPropertyValue("--laptop-out")).toBe("1");
+    act(() => engine().onProgress!(0.02, "intro", nowhere, 0));
+    expect(root.style.getPropertyValue("--laptop-in")).toBe("1");
+    expect(root.style.getPropertyValue("--laptop-out")).toBe("0");
+  });
+
+  it("frames the picture under the same wide and tall conditions as the text, and moves only by transform", () => {
+    const read = (file: string) => readFileSync(join(__dirname, file), "utf8").replace(/\s+/g, " ");
+    const queries = (css: string) => Array.from(css.matchAll(/@media (\(scripting: enabled\)[^{]*)\{/g), (m) => m[1].trim());
+    const hero = queries(read("LaptopHero.module.css"));
+    const stage = read("LaptopStage.module.css");
+    const wide = hero.find((q) => q.includes("aspect-ratio >= 8/7") && !q.includes("aspect-ratio < 8/7") && !q.includes("height < 45rem"))!;
+    const tall = hero.find((q) => q.includes("aspect-ratio < 8/7") && !q.includes("aspect-ratio >= 8/7") && !q.includes("37.5rem"))!;
+    expect(queries(stage)).toEqual(expect.arrayContaining([wide, tall]));
+    expect(stage).toMatch(/--laptop-out-x: var\(--laptop-out-x-wide\)/);
+    expect(stage).toMatch(/--laptop-out-y: var\(--laptop-out-y-tall\)/);
+    // the framed layers are moved by transform alone, never by layout properties
+    const framed = stage.match(/\.poster, \.stills, \.floor, \.canvas \{([^}]*)\}/)![1];
+    expect(framed.trim()).toMatch(/^transform: /);
+    expect(framed).not.toMatch(/(^|;)\s*(left|top|width|height|margin)/);
+  });
+
+  it("lays a contact shadow on the floor under the laptop in live mode only, decorative", () => {
+    const { container } = renderStage();
+    const floor = container.querySelector("[data-laptop-stage] > span[aria-hidden='true']")!;
+    expect(floor.firstElementChild).not.toBeNull();
+    expect(floor.nextElementSibling?.tagName).toBe("CANVAS"); // under the scene
+    const show = JSON.parse(readFileSync(join(__dirname, "../../../public/models/mbp13.json"), "utf8"));
+    for (const c of ["tl", "tr", "br", "bl"]) expect(show.anchors[`floor.${c}`].node).toBe("Lp_BottomCase");
   });
 
   it("switches to the portrait layout, pictures and cameras at one aspect everywhere: 8/7", () => {
@@ -289,7 +338,7 @@ describe("LaptopStage", () => {
         expect(m[0] * 256).toBeCloseTo((20 * 44) / 12, 4); // grown about its centre until its short side is 44 px
         expect(m[5] * 160).toBeCloseTo(44, 4);
         const tag = container.querySelector<HTMLElement>("[data-scatter-tag]")!;
-        expect(tag.style.transform).toBe("translate(10px, 10px)"); // the chip stays on the window's own corner
+        expect(tag.style.transform).toBe("translate(11px, 10px)"); // (kept --hit / 4 from the left edge)  the chip stays on the window's own corner
       } finally {
         vi.mocked(window.matchMedia).mockImplementation(coarse);
         restore();

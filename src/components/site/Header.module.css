@@ -74,11 +74,25 @@
   color: var(--carbon);
 }
 
-/* phone (under 40rem): the name may take two lines so all four items stay on one row at 320px */
+/* phone (under 40rem): the first name shows so the four items stay on one row at 320px; the full name stays in the link's text for assistive tech */
+.short {
+  display: none;
+}
 @media (width < 40rem) {
   .header {
     gap: var(--s-2);
     padding-block: var(--s-2);
+  }
+  .full {
+    position: absolute;
+    width: var(--hair);
+    height: var(--hair);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .short {
+    display: inline;
   }
   .name {
     font-size: var(--t-body-sm);

@@ -6,7 +6,9 @@ import { clamp01 } from "@/motion/progress";
  * BEATS mirrors the `at` of every beat in public/models/mbp13.json, the show file the renderer samples. The file is
  * the one the scene draws from; this table exists so the page can lay its text out against the same moments.
  * STEPS are the blocks of text that scroll over the stage: a step's text docks at `from` and holds there until the
- * next step pushes it away, so each `from` is the beat at which that step's picture is ready.
+ * next step pushes it away. A project's `from` is the middle of the picture's travel to it (between the previous hold's
+ * end and its own arrival), so the card swaps as its window crosses the screen, not half a step after the previous
+ * window left; the intro and Work keep their beat.
  */
 export const BEATS = {
   shut: 0,
@@ -31,15 +33,47 @@ export const BEATS = {
 
 export type BeatId = keyof typeof BEATS;
 
+const mid = (a: number, b: number) => Number(((a + b) / 2).toFixed(4));
+
 export const STEPS = [
   { id: "intro", from: BEATS.shut }, // the statement, while the lid opens and the four windows appear
   { id: "work", from: BEATS.bang }, // the machine is apart and the windows have scattered
-  { id: "takar", from: BEATS.takar }, // each project's window has come forward
-  { id: "arus", from: BEATS.arus },
-  { id: "siteos", from: BEATS.siteos },
-  { id: "pixy", from: BEATS.pixy },
-  { id: "outro", from: BEATS.fold }, // back together, the lid closing
+  { id: "takar", from: mid(BEATS["bang.hold"], BEATS.takar) }, // each project's window has come forward
+  { id: "arus", from: mid(BEATS["takar.hold"], BEATS.arus) },
+  { id: "siteos", from: mid(BEATS["arus.hold"], BEATS.siteos) },
+  { id: "pixy", from: mid(BEATS["siteos.hold"], BEATS.pixy) },
+  { id: "outro", from: mid(BEATS["pixy.hold"], BEATS.fold) }, // back together, the lid closing
 ] as const;
+
+/**
+ * Where the picture and the text agree and may rest: the desktop, then each beat from its arrival to the end of its
+ * hold, then the folded outro. Everything between two of these is a grey area, where the picture is part way
+ * between two states.
+ */
+export const SETTLED: readonly (readonly [number, number])[] = [
+  [BEATS.desk, BEATS.desk],
+  [BEATS.bang, BEATS["bang.hold"]],
+  [BEATS.takar, BEATS["takar.hold"]],
+  [BEATS.arus, BEATS["arus.hold"]],
+  [BEATS.siteos, BEATS["siteos.hold"]],
+  [BEATS.pixy, BEATS["pixy.hold"]],
+  [BEATS.fold, BEATS.end],
+];
+
+/**
+ * Where a scroll that stopped at p should settle: null when p is already resting (or still in the boot, which is
+ * left to the visitor's hand), else the nearer edge of the two resting spans around it.
+ */
+export function settleAt(p: number): number | null {
+  if (!(p > BEATS.desk)) return null;
+  for (let i = 0; i < SETTLED.length; i++) {
+    const [from, to] = SETTLED[i];
+    if (p >= from && p <= to) return null;
+    const next = SETTLED[i + 1];
+    if (next && p > to && p < next[0]) return p - to <= next[0] - p ? to : next[0];
+  }
+  return null;
+}
 
 export type StepId = (typeof STEPS)[number]["id"];
 

@@ -1,4 +1,4 @@
-import { Anton, Barlow_Condensed, Bowlby_One, Caprasimo, Gloock, Kalam, Unbounded } from "next/font/google";
+import { Anton, Barlow_Condensed, Caprasimo, Gloock, Kalam, Shrikhand, Syne } from "next/font/google";
 import localFont from "next/font/local";
 
 // Four families, each with one job (see src/styles/tokens.css). Geist is self-hosted from
@@ -44,11 +44,11 @@ export const hand = Kalam({
 // next/font needs literal options, so each face spells them out.
 /** Tall heavy condensed, for the big words (stands in for Emotions Condensed). */
 export const tall = Anton({ subsets: ["latin"], display: "swap", preload: true, weight: "400", variable: "--font-tall" });
-/** Wide bold geometric (stands in for Against). */
-export const wide = Unbounded({ subsets: ["latin"], display: "swap", preload: false, weight: ["700", "900"], variable: "--font-wide" });
+/** Wide, art-school and extra bold: buttons, labels and stickers (stands in for Against). */
+export const wide = Syne({ subsets: ["latin"], display: "swap", preload: false, weight: ["700", "800"], variable: "--font-wide" });
 /** High-contrast display serif (stands in for Wolfgang Regular). */
 export const serif = Gloock({ subsets: ["latin"], display: "swap", preload: false, weight: "400", variable: "--font-serif" });
-/** Chunky and heavy (stands in for Pincoya Black). */
-export const chunk = Bowlby_One({ subsets: ["latin"], display: "swap", preload: false, weight: "400", variable: "--font-chunk" });
+/** Loud retro italic for the big headings (stands in for Pincoya Black). One weight, italic only. */
+export const chunk = Shrikhand({ subsets: ["latin"], display: "swap", preload: false, weight: "400", variable: "--font-chunk" });
 /** Soft playful serif (stands in for Felicidad). */
 export const soft = Caprasimo({ subsets: ["latin"], display: "swap", preload: false, weight: "400", variable: "--font-soft" });

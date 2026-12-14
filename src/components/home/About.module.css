@@ -6,18 +6,42 @@
   row-gap: var(--s-5);
   align-items: end;
 }
+/* the heading: chunky display type with a flat marigold blob tucked behind its first letters */
 .heading {
+  position: relative;
+  isolation: isolate;
   grid-column: 1 / -1;
-  font: 900 var(--t-display)/var(--lh-display) var(--f-wide);
+  justify-self: start;
+  padding-inline-start: var(--s-3);
+  font: 400 var(--t-display)/var(--lh-display) var(--f-chunk);
   letter-spacing: var(--tr-display);
+}
+.heading::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 50% 0 0;
+  border-radius: var(--r-blob);
+  background: var(--marigold);
+  transform: rotate(var(--sticker-tilt));
 }
 .desk {
   grid-column: 1 / 8;
   align-self: start;
+  padding: var(--mat-pad);
+  border: var(--stroke-sticker);
+  border-radius: var(--r-sticker);
+  background: var(--bright-card);
+  box-shadow: var(--shadow-pop-l);
 }
 .side {
   grid-column: 8 / -1;
   align-self: start;
+  padding: var(--s-5);
+  border: var(--stroke-sticker);
+  border-radius: var(--r-sticker);
+  background: var(--ground-about);
+  box-shadow: var(--shadow-pop);
 }
 .lead {
   max-width: var(--measure-cap);
@@ -89,19 +113,29 @@
     transition: transform var(--dur-paper-travel) var(--ease-paper);
   }
 }
+/* the picture sits in the cream mat like a print: a soft inner edge over it, the caption pinned under it */
 .desk img {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: var(--r-soft);
+  border-radius: var(--r-mat-inner);
+}
+.frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-mat-inner);
+  box-shadow: var(--mat-edge);
+  pointer-events: none;
 }
 .desk figcaption {
-  margin-top: var(--s-2);
+  margin-top: var(--s-3);
+  padding-inline: var(--s-1);
   font: 400 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
   color: var(--ink-soft);
 }
 
-@media (width < 40rem) {
+@media (width < 64rem) {
   .about > * {
     grid-column: 1 / -1;
   }
@@ -109,6 +143,8 @@
   .kit {
     margin-top: 0;
   }
+}
+@media (width < 40rem) {
   .rows {
     grid-template-columns: minmax(0, 1fr);
   }

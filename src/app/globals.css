@@ -6,8 +6,13 @@
 
 /* Base element styles only. Components style themselves in their own CSS modules. */
 
+html {
+  scrollbar-gutter: stable;
+  background: var(--bright);
+}
+
 body {
-  background: var(--counter);
+  background: var(--bright);
   color: var(--ink);
   font: 400 var(--t-body)/var(--lh-body) var(--f-sans);
   -webkit-font-smoothing: antialiased;
@@ -59,15 +64,18 @@ a:not([class]):active {
   background: var(--carbon-wash);
 }
 
-/* Focus is always a 2px carbon ring with a gap, never a fill. */
+/* Focus is a two-tone ring: a 2px ink ring with a gap, backed by a bright fill in the gap and a bright halo outside, so it reads on light and on dark imagery. */
 :focus-visible {
-  outline: var(--stroke-2) solid var(--carbon);
+  outline: var(--stroke-2) solid var(--focus);
   outline-offset: var(--focus-gap);
+  box-shadow:
+    0 0 0 var(--focus-gap) var(--bright),
+    0 0 0 calc(var(--focus-gap) + var(--stroke-2) * 2) var(--bright);
 }
 
 ::selection {
-  background: var(--carbon);
-  color: var(--on-carbon);
+  background: var(--marigold);
+  color: var(--ink); /* 10.34 */
 }
 
 .skip-link {
@@ -79,9 +87,11 @@ a:not([class]):active {
   align-items: center;
   min-height: var(--hit);
   padding-inline: var(--s-4);
-  border-radius: var(--r-soft);
-  background: var(--ink);
-  color: var(--counter); /* the ground's own colour, so the pair inverts on either ground: 13.13 light, 16.93 cabin */
+  border: var(--stroke-sticker);
+  border-radius: var(--r-pill);
+  background: var(--marigold);
+  color: var(--ink); /* 10.34; a marigold sticker that drops in from the top */
+  box-shadow: var(--shadow-pop);
   font: 600 var(--t-body-sm)/1 var(--f-sans);
   text-decoration: none;
   transform: translateY(calc(-100% - var(--s-4)));

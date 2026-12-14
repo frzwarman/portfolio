@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { BEATS, STEPS, STILLS, newStillMix, stepAt, stillMix, stillOf, type BeatId } from "./beats";
+import { BEATS, SETTLED, STEPS, settleAt, STILLS, newStillMix, stepAt, stillMix, stillOf, type BeatId } from "./beats";
 
 const file = JSON.parse(readFileSync(path.join(process.cwd(), "public/models/mbp13.json"), "utf8")) as { beats: { id: string; at: number }[] };
 
@@ -10,9 +10,16 @@ describe("BEATS", () => {
     expect(Object.entries(BEATS)).toEqual(file.beats.map((b) => [b.id, b.at]));
   });
 
-  it("starts every step on a beat", () => {
+  it("starts the intro and Work on a beat, and each project's card mid-way through its picture's travel", () => {
     const ats = Object.values(BEATS) as number[];
-    for (const s of STEPS) expect(ats, s.id).toContain(s.from);
+    for (const s of STEPS.slice(0, 2)) expect(ats, s.id).toContain(s.from);
+    const hold = (id: string) => BEATS[`${id}.hold` as keyof typeof BEATS];
+    const arrive = (id: string) => BEATS[id as keyof typeof BEATS];
+    const prev = ["bang", "takar", "arus", "siteos", "pixy"];
+    ["takar", "arus", "siteos", "pixy", "fold"].forEach((id, i) => {
+      const step = STEPS.find((s) => s.id === (id === "fold" ? "outro" : id))!;
+      expect(step.from, id).toBeCloseTo((hold(prev[i]) + arrive(id)) / 2, 4);
+    });
   });
 });
 
@@ -22,9 +29,11 @@ describe("stepAt", () => {
     expect(stepAt(0.2)).toBe("intro"); // the boot and the desktop play under the statement
     expect(stepAt(0.284)).toBe("intro");
     expect(stepAt(0.285)).toBe("work");
-    expect(stepAt(0.375)).toBe("takar");
-    expect(stepAt(0.504)).toBe("takar");
-    expect(stepAt(0.505)).toBe("arus");
+    expect(stepAt(0.344)).toBe("work");
+    expect(stepAt(0.375)).toBe("takar"); // takar's picture has arrived and its card has been up since .345
+    expect(stepAt(0.474)).toBe("takar");
+    expect(stepAt(0.475)).toBe("arus");
+    expect(stepAt(0.6)).toBe("arus"); // arus's window is leaving, its card not yet
     expect(stepAt(0.65)).toBe("siteos");
     expect(stepAt(0.8)).toBe("pixy");
     expect(stepAt(0.93)).toBe("outro");
@@ -104,5 +113,25 @@ describe("stillMix", () => {
     const out = newStillMix();
     expect(stillMix(0.5, out)).toBe(out);
     expect(stillMix(0.1, out)).toBe(out);
+  });
+});
+
+describe("settleAt", () => {
+  it("leaves the boot, the resting spans and the outro where they are", () => {
+    for (const p of [0, 0.1, BEATS.login, BEATS.desk, BEATS.bang, 0.3, BEATS["takar.hold"], BEATS.arus, 0.95, 1, NaN]) expect(settleAt(p)).toBeNull();
+  });
+  it("sends a stop in a grey area to the nearer edge of the spans around it", () => {
+    expect(settleAt(0.46)).toBe(BEATS["takar.hold"]);
+    expect(settleAt(0.49)).toBe(BEATS.arus);
+    expect(settleAt(0.23)).toBe(BEATS.desk);
+    expect(settleAt(0.28)).toBe(BEATS.bang);
+    expect(settleAt(0.9)).toBe(BEATS.fold);
+  });
+  it("only ever lands on a resting point", () => {
+    const edges = new Set(SETTLED.flat());
+    for (let k = 0; k <= 1000; k++) {
+      const to = settleAt(k / 1000);
+      if (to !== null) expect(edges.has(to)).toBe(true);
+    }
   });
 });
