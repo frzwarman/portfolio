@@ -123,6 +123,9 @@
   font: 500 var(--t-body)/var(--lh-ui) var(--f-sans);
   text-wrap: pretty;
 }
+.whole {
+  white-space: nowrap; /* a word with a hyphen in it never breaks there */
+}
 .cue {
   margin-top: var(--s-2);
   font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-mono);
@@ -450,6 +453,7 @@
     margin-inline: auto;
     padding: var(--s-1) var(--s-5) var(--s-2);
     translate: 0 calc(100svh - var(--dock) - var(--laptop-bar) - var(--laptop-bar-gap) * 2 - 100%);
+    background: none; /* the label floats on the stage: a ground-coloured box would show faint edges over the dot field */
     text-align: center;
     pointer-events: none;
   }

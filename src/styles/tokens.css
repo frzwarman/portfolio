@@ -448,13 +448,24 @@
   --laptop-floor-h: 15rem;
 }
 
-/* hero-liquid: the dot field behind the laptop that swirls away from the cursor like liquid (see HeroLiquid.tsx) */
+/* hero-fluid: coloured ink the cursor stirs behind the laptop, and the hero statement's warp (see HeroLiquid.tsx) */
 :root {
-  --liquid-gap:    1.75rem;                   /* between dots */
-  --liquid-dot:    0.1875rem;                 /* resting dot radius */
-  --liquid-reach:  9rem;                      /* how far from the cursor the field is pushed */
-  --liquid-push:   0.9;                       /* push strength: 1 is the cursor's own speed */
-  --liquid-spring: 0.035;                     /* how hard a dot pulls back home (per frame) */
-  --liquid-drag:   0.9;                       /* how much of a dot's speed survives a frame: lower is thicker liquid */
-  --liquid-alpha:  0.13;                      /* dot opacity */
+  --fluid-ink-1:    var(--tomato);              /* the ink cycles through these as the cursor moves */
+  --fluid-ink-2:    var(--teal);
+  --fluid-ink-3:    var(--bubble);
+  --fluid-ink-4:    var(--marigold);
+  --fluid-strength: 0.3;                        /* how much ink one cursor move adds */
+  --fluid-splat:    0.6;                        /* the stroke's radius, in hundredths of the stage */
+  --fluid-curl:     5;                          /* how hard the ink curls into eddies */
+  --fluid-fade:     0.97;                       /* ink kept per frame */
+  --fluid-drag:     0.98;                       /* motion kept per frame */
+  --fluid-warp:     24;                         /* the headline's largest displacement, in px, while the cursor stirs over it */
+}
+
+/* pages-fixes: the About desk's cream mat, the Earlier work pictures and the Contact envelope */
+:root {
+  --mat-pad:          var(--s-3);                                   /* cream mat round the desk picture */
+  --r-mat-inner:      calc(var(--r-sticker) - var(--s-3) / 2);      /* the picture's corner inside the mat */
+  --mat-edge:         inset 0 0 1.25rem color-mix(in oklch, var(--ink) 35%, transparent); /* soft inner edge laid over the picture */
+  --work-shot-ratio:  2 / 1;                                        /* the Earlier work screenshots (800 x 400) */
 }

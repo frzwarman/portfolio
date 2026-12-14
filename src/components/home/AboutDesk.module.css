@@ -325,6 +325,11 @@
   opacity: 0;
   transition: opacity var(--dur-software-l) var(--ease-software-ui);
 }
+.spot:focus-visible {
+  outline: var(--stroke-2) solid var(--bright-card);
+  outline-offset: var(--stroke-2);
+  box-shadow: 0 0 0 var(--stroke-2) var(--ink);
+}
 .spot:hover::before {
   opacity: 0.5;
 }

@@ -28,10 +28,15 @@
 .desk {
   grid-column: 1 / 8;
   align-self: start;
+  padding: var(--mat-pad);
+  border: var(--stroke-sticker);
+  border-radius: var(--r-sticker);
+  background: var(--bright-card);
+  box-shadow: var(--shadow-pop-l);
 }
 .side {
   grid-column: 8 / -1;
-  align-self: stretch;
+  align-self: start;
   padding: var(--s-5);
   border: var(--stroke-sticker);
   border-radius: var(--r-sticker);
@@ -108,22 +113,29 @@
     transition: transform var(--dur-paper-travel) var(--ease-paper);
   }
 }
-/* the picture is a window into the cabin, framed as a sticker: an ink outline (outside the box, so the live layer stays aligned) and a hard shadow */
+/* the picture sits in the cream mat like a print: a soft inner edge over it, the caption pinned under it */
 .desk img {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: var(--r-sticker);
-  outline: var(--stroke-sticker);
-  box-shadow: var(--shadow-pop-l);
+  border-radius: var(--r-mat-inner);
+}
+.frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-mat-inner);
+  box-shadow: var(--mat-edge);
+  pointer-events: none;
 }
 .desk figcaption {
-  margin-top: var(--s-2);
+  margin-top: var(--s-3);
+  padding-inline: var(--s-1);
   font: 400 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
   color: var(--ink-soft);
 }
 
-@media (width < 40rem) {
+@media (width < 64rem) {
   .about > * {
     grid-column: 1 / -1;
   }
@@ -131,6 +143,8 @@
   .kit {
     margin-top: 0;
   }
+}
+@media (width < 40rem) {
   .rows {
     grid-template-columns: minmax(0, 1fr);
   }

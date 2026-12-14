@@ -35,20 +35,19 @@ function Arrow() {
   );
 }
 
-/** A flat, hand-drawn dish beaming a message out: the section's one illustration. */
+/** A flat envelope with a paper plane and a speech bubble: the section's one illustration. */
 function Dish() {
   return (
     <svg className={styles.dish} viewBox="0 0 200 200" aria-hidden="true" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
-      <circle className={styles.planet} cx="100" cy="112" r="78" />
-      <path className={styles.ring} d="M14 132c30 22 142 12 176-30" fill="none" strokeWidth="6" />
-      <g className={styles.waves} fill="none" strokeWidth="6">
-        <path d="M122 46a22 22 0 0 1 22 22" />
-        <path d="M124 28a40 40 0 0 1 38 38" />
-        <path d="M126 10a58 58 0 0 1 54 54" />
+      <g className={styles.waves}>
+        <path className={styles.bubble} d="M104 14h82a10 10 0 0 1 10 10v36a10 10 0 0 1-10 10h-30l-16 16-2-16h-34a10 10 0 0 1-10-10V24a10 10 0 0 1 10-10z" />
+        <path d="M112 32h66M112 48h44" fill="none" />
       </g>
-      <path className={styles.bowl} d="M52 92a52 52 0 0 0 74-74z" />
-      <path className={styles.stem} d="M88 56 112 34M80 74l-10 58h34l-12-46" />
-      <circle className={styles.knob} cx="114" cy="32" r="7" />
+      <rect className={styles.planet} x="14" y="104" width="136" height="88" rx="10" />
+      <path className={styles.ring} d="M16 110l66 50 66-50" fill="none" />
+      <path className={styles.stem} d="M16 190l50-48M148 190l-50-48" fill="none" />
+      <path className={styles.bowl} d="M120 122l66-30-24 62-18-22z" />
+      <path className={styles.knob} d="M144 132l18 22 24-62z" />
     </svg>
   );
 }

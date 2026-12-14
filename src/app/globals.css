@@ -64,10 +64,13 @@ a:not([class]):active {
   background: var(--carbon-wash);
 }
 
-/* Focus is always a 2px ink ring with a gap, never a fill: ink reads on every ground and accent (3.38 to 17). */
+/* Focus is a two-tone ring: a 2px ink ring with a gap, backed by a bright fill in the gap and a bright halo outside, so it reads on light and on dark imagery. */
 :focus-visible {
   outline: var(--stroke-2) solid var(--focus);
   outline-offset: var(--focus-gap);
+  box-shadow:
+    0 0 0 var(--focus-gap) var(--bright),
+    0 0 0 calc(var(--focus-gap) + var(--stroke-2) * 2) var(--bright);
 }
 
 ::selection {

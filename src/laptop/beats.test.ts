@@ -10,9 +10,16 @@ describe("BEATS", () => {
     expect(Object.entries(BEATS)).toEqual(file.beats.map((b) => [b.id, b.at]));
   });
 
-  it("starts every step on a beat", () => {
+  it("starts the intro and Work on a beat, and each project's card mid-way through its picture's travel", () => {
     const ats = Object.values(BEATS) as number[];
-    for (const s of STEPS) expect(ats, s.id).toContain(s.from);
+    for (const s of STEPS.slice(0, 2)) expect(ats, s.id).toContain(s.from);
+    const hold = (id: string) => BEATS[`${id}.hold` as keyof typeof BEATS];
+    const arrive = (id: string) => BEATS[id as keyof typeof BEATS];
+    const prev = ["bang", "takar", "arus", "siteos", "pixy"];
+    ["takar", "arus", "siteos", "pixy", "fold"].forEach((id, i) => {
+      const step = STEPS.find((s) => s.id === (id === "fold" ? "outro" : id))!;
+      expect(step.from, id).toBeCloseTo((hold(prev[i]) + arrive(id)) / 2, 4);
+    });
   });
 });
 
@@ -22,9 +29,11 @@ describe("stepAt", () => {
     expect(stepAt(0.2)).toBe("intro"); // the boot and the desktop play under the statement
     expect(stepAt(0.284)).toBe("intro");
     expect(stepAt(0.285)).toBe("work");
-    expect(stepAt(0.375)).toBe("takar");
-    expect(stepAt(0.504)).toBe("takar");
-    expect(stepAt(0.505)).toBe("arus");
+    expect(stepAt(0.344)).toBe("work");
+    expect(stepAt(0.375)).toBe("takar"); // takar's picture has arrived and its card has been up since .345
+    expect(stepAt(0.474)).toBe("takar");
+    expect(stepAt(0.475)).toBe("arus");
+    expect(stepAt(0.6)).toBe("arus"); // arus's window is leaving, its card not yet
     expect(stepAt(0.65)).toBe("siteos");
     expect(stepAt(0.8)).toBe("pixy");
     expect(stepAt(0.93)).toBe("outro");

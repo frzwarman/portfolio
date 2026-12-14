@@ -282,7 +282,7 @@ describe("Laptop hero", () => {
     const steps = Array.from(pin.querySelectorAll<HTMLElement>("[data-step]"));
     expect(steps.map((step) => step.dataset.step)).toEqual(["intro", "work", "takar", "arus", "siteos", "pixy", "outro"]);
     // every step but the last is as long as its share of the show
-    expect(steps.map((step) => step.style.getPropertyValue("--span"))).toEqual(["0.285", "0.09", "0.13", "0.13", "0.13", "0.165", "0.07"]);
+    expect(steps.map((step) => step.style.getPropertyValue("--span"))).toEqual(["0.285", "0.06", "0.13", "0.13", "0.13", "0.1475", "0.1175"]);
   });
 
   // the outro used to dock centred across the top of the stage, where the shutting lid came back up under its links

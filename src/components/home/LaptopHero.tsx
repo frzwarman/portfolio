@@ -125,7 +125,7 @@ export function LaptopHero() {
           <div data-step="outro" className={`${styles.step} ${styles.last}`} style={span("outro")}>
             <div className={`${styles.dock} ${styles.outro}`}>
               <p className={styles.closing}>That is everything on the machine today.</p>
-              <p className={styles.lede}>Open to freelance projects and full-time roles.</p>
+              <p className={styles.lede}>Open to freelance projects and <span className={styles.whole}>full-time</span> roles.</p>
               <p className={`${styles.links} ${styles.ask}`}>
                 <a className={styles.cta} href={email.href}>
                   Email me

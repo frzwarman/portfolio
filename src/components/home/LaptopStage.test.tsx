@@ -36,7 +36,7 @@ describe("LaptopStage", () => {
     const nav = screen.getByRole("navigation", { name: "On this page" });
     const links = within(within(nav).getByRole("list")).getAllByRole("link");
     expect(links.map((a) => [a.getAttribute("aria-label") ?? a.textContent, a.getAttribute("href")])).toEqual([
-      ["esc, back to top", "/#top"],
+      ["esc top, back to top", "/#top"],
       ["01 Takar", "/#takar"],
       ["02 Arus", "/#arus"],
       ["03 SiteOS", "/#siteos"],
@@ -44,7 +44,7 @@ describe("LaptopStage", () => {
       ["About", "/#about"],
       ["Contact", "/#contact"],
     ]);
-    expect(within(nav).getByRole("link", { name: "esc, back to top" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "esc top, back to top" })).toBeInTheDocument();
     expect(nav.querySelector("ol")).not.toBeNull();
   });
 
@@ -59,7 +59,7 @@ describe("LaptopStage", () => {
     act(() => engine().onProgress!(0.79, "pixy", nowhere, 0.79));
     expect(current().map((a) => a.textContent)).toEqual(["04 Pixy"]);
     act(() => engine().onProgress!(0.01, "intro", nowhere, 0.01));
-    expect(current().map((a) => a.getAttribute("aria-label"))).toEqual(["esc, back to top"]);
+    expect(current().map((a) => a.getAttribute("aria-label"))).toEqual(["esc top, back to top"]);
     act(() => engine().onProgress!(0.22, "work", nowhere, 0.22));
     expect(current()).toHaveLength(0);
   });
@@ -338,7 +338,7 @@ describe("LaptopStage", () => {
         expect(m[0] * 256).toBeCloseTo((20 * 44) / 12, 4); // grown about its centre until its short side is 44 px
         expect(m[5] * 160).toBeCloseTo(44, 4);
         const tag = container.querySelector<HTMLElement>("[data-scatter-tag]")!;
-        expect(tag.style.transform).toBe("translate(10px, 10px)"); // the chip stays on the window's own corner
+        expect(tag.style.transform).toBe("translate(11px, 10px)"); // (kept --hit / 4 from the left edge)  the chip stays on the window's own corner
       } finally {
         vi.mocked(window.matchMedia).mockImplementation(coarse);
         restore();

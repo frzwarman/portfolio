@@ -15,6 +15,7 @@
 }
 .signoff {
   max-width: var(--measure-short);
+  text-wrap: balance;
   font: 400 var(--t-h2)/var(--lh-head) var(--f-chunk);
 }
 /* secondary action style: carbon would sit too close to marigold */

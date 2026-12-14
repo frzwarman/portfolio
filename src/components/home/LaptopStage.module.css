@@ -269,21 +269,38 @@
     padding-inline: 0;
   }
   .esc {
-    flex-direction: column;
-    gap: 0;
+    gap: var(--s-1);
   }
   .sub {
-    display: block;
+    display: inline;
     color: var(--ink-soft);
   }
   .key[aria-current] .sub {
     color: inherit;
   }
-}
-/* the narrowest phones: seven 44px keys only just fit across the screen, so the labels drop to the machine's small print */
-@container (width < 20.5rem) {
+  /* seven 44px keys with 12px+ labels do not always fit one row: the row wraps between keys (never inside one),
+     each key keeps its 44px with a gap beside it */
+  .keys {
+    gap: var(--s-1);
+    height: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .keys li {
+    flex: 0 0 auto;
+  }
   .key {
-    font-size: var(--o-print-s);
+    flex: none;
+    padding-inline: var(--s-2);
+    font-size: var(--t-label);
+  }
+}
+
+/* the bar grows to a second row when seven keys do not fit one (it sits at the bottom, so it grows upward) */
+@media (width < 30rem) {
+  .bar {
+    height: auto;
+    min-height: var(--laptop-bar);
   }
 }
 

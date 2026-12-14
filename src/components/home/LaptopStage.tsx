@@ -77,7 +77,12 @@ export function LaptopStage() {
       if (hash === lit) return;
       lit = hash;
       for (const a of links) {
-        if (hash && a.hash === hash) a.setAttribute("aria-current", "location");
+        if (hash && a.hash === hash) {
+          a.setAttribute("aria-current", "location");
+          // the bar scrolls sideways on a phone: bring the lit key into view (the row only, never the page)
+          const row = a.closest("ol");
+          if (row && row.scrollWidth > row.clientWidth) row.scrollTo({ left: row.scrollLeft + a.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - a.offsetWidth) / 2 });
+        }
         else a.removeAttribute("aria-current");
       }
     };
@@ -175,9 +180,11 @@ export function LaptopStage() {
       if (!scattered) layer.hidden = false; // shown before measuring: a hidden link has no size
       size ??= { w: hits[0].offsetWidth, h: hits[0].offsetHeight, min: px(getComputedStyle(el).getPropertyValue("--hit").trim()) };
       const { w, h, min } = size;
+      const gap = min / 4; // a little air at the screen's edge
       for (let i = 0; i < hits.length; i++) {
         const on = quadOf(`win.${hits[i].dataset.scatterLink!}`, anchor, quad);
-        if (on) tags[i].style.transform = `translate(${quad[0]}px, ${quad[1]}px)`; // the chip sits on the window's top-left corner
+        // the chip sits on the window's top-left corner, kept whole on screen (a narrow phone's windows hug the edge)
+        if (on) tags[i].style.transform = `translate(${Math.max(gap, Math.min(quad[0], (layer.clientWidth || Infinity) - tags[i].offsetWidth - gap))}px, ${quad[1]}px)`;
         if (on) growQuad?.(quad, min);
         const m = on ? toMatrix(w, h, quad) : null;
         hits[i].style.visibility = m ? "" : "hidden";
@@ -337,7 +344,7 @@ export function LaptopStage() {
       <nav className={s.bar} aria-label="On this page">
         <ol ref={keys} className={s.keys}>
           <li>
-            <a className={`${s.key} ${s.esc}`} href="/#top" aria-label="esc, back to top">
+            <a className={`${s.key} ${s.esc}`} href="/#top" aria-label="esc top, back to top">
               esc <span className={s.sub}>top</span>
             </a>
           </li>

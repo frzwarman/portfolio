@@ -32,6 +32,8 @@
 
 /* the two stickers over the heading */
 .stickers {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-3);
@@ -159,7 +161,7 @@
   color: var(--carbon);
 }
 
-/* the dish: flat token fills, ink outlines; the arcs pulse outward unless motion is reduced */
+/* the envelope: flat token fills, ink outlines; the speech bubble pulses unless motion is reduced */
 .dish {
   color: var(--ink);
 }
@@ -176,7 +178,10 @@
   fill: var(--tomato);
 }
 .waves {
-  color: var(--carbon);
+  color: var(--ink);
+}
+.bubble {
+  fill: var(--bright-card);
 }
 
 .subhead {
@@ -305,14 +310,8 @@
   .marquee:hover .track {
     animation-play-state: paused;
   }
-  .waves path {
+  .waves path:not(.bubble) {
     animation: wave var(--contact-wave) var(--ease-out-soft) infinite;
-  }
-  .waves path:nth-child(2) {
-    animation-delay: calc(var(--contact-wave) / 6);
-  }
-  .waves path:nth-child(3) {
-    animation-delay: calc(var(--contact-wave) / 3);
   }
 
   /* the entrance: each block rises in as it scrolls into view (scroll-driven, no script; static where unsupported) */

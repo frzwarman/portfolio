@@ -40,7 +40,10 @@ export function Header() {
   return (
     <header className={styles.header}>
       <Link className={styles.name} href="/">
-        {owner.name}
+        <span className={styles.full}>{owner.name}</span>
+        <span className={styles.short} aria-hidden="true">
+          {owner.name.split(" ")[1]}
+        </span>
       </Link>
       <nav aria-label="Main">
         <ul className={styles.list}>

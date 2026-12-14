@@ -97,6 +97,14 @@
 .tile:nth-child(3n + 3) .face {
   background: var(--bubble);
 }
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--work-shot-ratio);
+  object-fit: cover;
+  border-bottom: var(--stroke-sticker);
+}
 .no {
   align-self: flex-start;
   white-space: nowrap;
@@ -175,6 +183,16 @@
   }
   .face {
     min-height: calc(var(--work-tile-h) * 0.6);
+  }
+  .tile:nth-child(even) {
+    margin-top: 0;
+  }
+}
+
+/* in the narrower right-hand column the two tiles would be thin strips: one column until there is room */
+@media (width < 64rem) {
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
   }
   .tile:nth-child(even) {
     margin-top: 0;
