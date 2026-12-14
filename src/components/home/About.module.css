@@ -1,4 +1,4 @@
-/* About spans the page on the parent's twelve columns: the desk beside the lead, then the record beside the tools. */
+/* About spans the page on the parent's twelve columns: the desk across all of them with the lead laid over it, then the record beside the tools. */
 .about {
   display: grid;
   grid-column: 1 / -1;
@@ -26,7 +26,7 @@
   transform: rotate(var(--sticker-tilt));
 }
 .desk {
-  grid-column: 1 / 8;
+  grid-column: 1 / -1;
   align-self: start;
   padding: var(--mat-pad);
   border: var(--stroke-sticker);
@@ -34,10 +34,19 @@
   background: var(--bright-card);
   box-shadow: var(--shadow-pop-l);
 }
+/* the picture and, over its lower right corner, the lead and whichever panel is open: the card scrolls inside the picture */
+.stage {
+  position: relative;
+}
 .side {
-  grid-column: 8 / -1;
-  align-self: start;
-  padding: var(--s-5);
+  position: absolute;
+  z-index: 2;
+  inset: auto var(--s-4) var(--s-4) auto;
+  width: var(--about-side-w);
+  max-height: calc(100% - 2 * var(--s-4));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--s-4);
   border: var(--stroke-sticker);
   border-radius: var(--r-sticker);
   background: var(--ground-about);
@@ -142,6 +151,30 @@
   .record,
   .kit {
     margin-top: 0;
+  }
+}
+/* touch and phones: the picture fills the screen's height and is cropped to the desk; the lead and panels are a sheet over its lower part */
+@media (width < 40rem), (pointer: coarse) {
+  .stage {
+    --pic-w: calc(var(--about-stage-h) * 16 / 9);
+    --pic-x: clamp(100% - var(--pic-w), 50% - var(--pic-w) * var(--about-focus), 0px);
+  }
+  .frame {
+    height: var(--about-stage-h);
+    overflow: hidden;
+    border-radius: var(--r-mat-inner);
+  }
+  .desk img {
+    width: var(--pic-w);
+    max-width: none;
+    height: 100%;
+    margin-left: var(--pic-x);
+  }
+  .side {
+    inset: auto var(--s-3) var(--s-3);
+    width: auto;
+    max-height: var(--about-sheet);
+    padding: var(--s-3);
   }
 }
 @media (width < 40rem) {
