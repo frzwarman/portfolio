@@ -381,6 +381,10 @@
 
 /* ---- About: the live desk (2026-12-13). Loops are slow and small; everything stops under reduced motion. ---- */
 :root {
+  --about-side-w:      min(24rem, 44%);         /* the lead and panel card laid over the desk picture */
+  --about-stage-h:     max(85svh, 56.25vw);     /* the picture's height on touch screens: most of the screen, never narrower than it */
+  --about-sheet:       42%;                     /* how much of the cropped picture the lead and panel sheet may cover */
+  --about-focus:       0.38;                    /* the point across the picture (0 to 1) kept centred when it is cropped: the person and the monitors */
   --about-tilt:        1.25deg;                 /* how far the desk leans toward a fine pointer */
   --about-flicker:     9s;                      /* the neon sign stutters once per this */
   --about-ping:        2.4s;                    /* a hotspot's beacon */

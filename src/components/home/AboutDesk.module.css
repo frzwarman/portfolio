@@ -198,16 +198,31 @@
   transform: rotate(var(--sticker-tilt-alt));
 }
 
-/* touch and phones: the objects become a row of chips under the picture, each always named; beacons mark them */
+/* touch and phones: the picture is cropped to the screen's height (the ambient layer keeps the whole picture's box, shifted
+   with it), and the objects become a row of chips over its upper edge, each always named; beacons mark them */
 @media (width < 40rem), (pointer: coarse) {
   .layer {
-    position: static;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: var(--s-3);
+    pointer-events: none;
+  }
+  .ambient {
+    inset: 0 auto auto var(--pic-x);
+    width: var(--pic-w);
+  }
+  .figure,
+  .spots {
+    position: relative;
+    z-index: 1;
+    pointer-events: auto;
   }
   .figure {
-    position: static;
+    left: auto;
+    top: auto;
     width: auto;
     height: auto;
-    margin-top: var(--s-4);
   }
   .figure .spot {
     width: 100%;
@@ -225,19 +240,26 @@
   .figure .spot[data-front] {
     background: var(--bright-card);
   }
+  /* one row that swipes sideways, bleeding to the picture's edges; the padding keeps the chips' shadows inside the scroller */
   .spots {
-    position: static;
+    inset: auto;
     display: flex;
-    flex-wrap: wrap;
     gap: var(--s-2);
-    margin-top: var(--s-3);
+    margin: var(--s-1) calc(-1 * var(--s-3)) 0;
+    padding: var(--s-2) var(--s-3);
+    overflow-x: auto;
+    scrollbar-width: none;
     aspect-ratio: auto;
   }
   .spots li {
     position: static;
+    flex: none;
     width: auto;
     height: auto;
     translate: none;
+  }
+  .spots .chip {
+    white-space: nowrap;
   }
   .spot {
     min-height: var(--hit);
@@ -268,7 +290,7 @@
   }
 }
 
-/* ---------------------------------------------------------------- the panel, beside the picture (below it on phones) */
+/* ---------------------------------------------------------------- the panel, in the card laid over the picture */
 .hint {
   margin-top: var(--s-5);
   font: 400 var(--t-body-sm)/var(--lh-ui) var(--f-sans);

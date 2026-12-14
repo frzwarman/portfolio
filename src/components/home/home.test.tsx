@@ -336,7 +336,7 @@ describe("Laptop hero", () => {
     const { container } = renderHome();
     const about = container.querySelector<HTMLElement>("#about")!;
     const desk = within(about).getByRole("img");
-    expect(desk.getAttribute("alt")).toMatch(/desk.*spaceship cabin/i);
+    expect(desk.getAttribute("alt")).toMatch(/desk.*apartment at night/i);
     expect(desk).toHaveAttribute("loading", "lazy");
     expect(within(about).getByText("The rest of the desk, modelled in Blender.")).toBeInTheDocument();
   });
