@@ -9,13 +9,23 @@
 }
 
 .copy {
-  grid-column: 1 / 7;
+  grid-column: 1 / 8;
   display: grid;
   justify-items: start;
   gap: var(--s-5);
 }
+.sticker {
+  padding: var(--s-1) var(--s-3);
+  border: var(--stroke-sticker);
+  border-radius: var(--r-pill);
+  background: var(--marigold);
+  box-shadow: var(--shadow-pop);
+  color: var(--on-accent);
+  font: 600 var(--t-label)/var(--lh-ui) var(--f-mono);
+  transform: rotate(var(--sticker-tilt));
+}
 .title {
-  font: 600 var(--t-display)/var(--lh-display) var(--f-sans);
+  font: 900 var(--t-display)/var(--lh-display) var(--f-wide);
   letter-spacing: var(--tr-display);
 }
 .text {
@@ -26,104 +36,87 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-4);
+  gap: var(--s-5);
 }
 
-/* Button: ink at rest, carbon under the hand, carbon-deep and pressed when active. */
+/* the primary action: red fill, ink outline, a hard shadow that lifts under the hand and presses under the thumb */
 .btn {
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
   min-height: var(--hit);
   padding: 0 var(--s-5);
-  border-radius: var(--r-soft);
-  background: var(--ink);
-  color: var(--paper);
-  font: 600 var(--t-body-sm)/1 var(--f-sans);
+  border: var(--stroke-sticker);
+  border-radius: var(--r-pill);
+  background: var(--carbon);
+  color: var(--on-carbon);
+  font: 700 var(--t-body-sm)/1 var(--f-sans);
   white-space: nowrap;
   text-decoration: none;
-  box-shadow: var(--shadow-rest);
+  box-shadow: var(--shadow-pop);
   touch-action: manipulation;
   transition:
-    background-color var(--dur-software) var(--ease-software-ui),
-    transform var(--dur-software) var(--ease-software-ui),
-    box-shadow var(--dur-software) var(--ease-software-ui);
+    transform var(--dur-pop) var(--ease-bounce),
+    box-shadow var(--dur-pop) var(--ease-out-soft);
 }
 .btn svg {
   width: var(--s-4);
   height: var(--s-4);
 }
 .btn:hover {
-  background: var(--carbon);
-  color: var(--on-carbon);
+  transform: translate(var(--pop-lift), var(--pop-lift));
+  box-shadow: var(--shadow-pop-l);
 }
 .btn:active {
   background: var(--carbon-deep);
-  color: var(--on-carbon);
-  box-shadow: var(--shadow-press);
-  transform: translateY(var(--hair));
+  transform: none;
+  box-shadow: var(--shadow-pop-press);
 }
 
-/* Text link, hit-sized because it stands alone beside the button. */
 .link {
   display: inline-flex;
   align-items: center;
   min-height: var(--hit);
-  border-radius: var(--r-paper);
-  font-size: var(--t-body-sm);
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: var(--rule-strong);
-  text-decoration-thickness: var(--hair);
-  text-underline-offset: var(--underline-offset);
-  transition:
-    color var(--dur-software) var(--ease-software-ui),
-    text-decoration-color var(--dur-software) var(--ease-software-ui),
-    background-color var(--dur-software) var(--ease-software-ui);
-}
-.link:hover {
+  font: 600 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
   color: var(--carbon);
-  text-decoration-color: var(--carbon);
+  text-decoration: underline;
   text-decoration-thickness: var(--stroke-2);
+  text-underline-offset: var(--underline-offset);
 }
 .link:active {
   color: var(--carbon-deep);
-  text-decoration-color: var(--carbon-deep);
-  text-decoration-thickness: var(--stroke-2);
   background: var(--carbon-wash);
 }
 
-/* The blank chit, turned a little; '404' struck through by hand, a question in the margin. */
-.paper {
-  grid-column: 8 / 12;
+/* the planet: flat token fills, ink outlines */
+.planet {
+  grid-column: 8 / -1;
   justify-self: center;
-  padding-block: var(--s-6);
+  width: var(--nf-planet);
+  height: auto;
+  color: var(--ink);
+  transform: rotate(var(--sticker-tilt));
 }
-.paper > * {
-  transform: rotate(3deg);
+.body {
+  fill: var(--sky);
 }
-.struck {
-  text-decoration: line-through;
-  text-decoration-color: var(--carbon);
-  text-decoration-thickness: var(--stroke-2);
+.crater {
+  fill: var(--bright-card);
 }
-.note {
-  --ht: -8deg;
-  position: absolute;
-  right: calc(var(--s-7) * -1);
-  bottom: var(--s-9);
-  z-index: 6;
+.star {
+  fill: var(--marigold);
 }
 
-@media (width < 40rem) {
+@media (width < 48rem) {
   .nf {
     grid-template-columns: minmax(0, 1fr);
   }
   .copy,
-  .paper {
+  .planet {
     grid-column: 1;
   }
-  .note {
-    right: calc(var(--s-2) * -1);
+  .planet {
+    grid-row: 1;
+    width: calc(var(--nf-planet) * 0.6);
   }
 }

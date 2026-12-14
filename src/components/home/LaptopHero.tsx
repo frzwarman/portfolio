@@ -1,13 +1,12 @@
 import type { CSSProperties, ReactNode } from "react";
-import { experience, owner, projects } from "@/config/portfolio";
+import { owner, projects } from "@/config/portfolio";
 import { STEPS, type StepId } from "@/laptop/beats";
 import { CaseLink } from "./CaseLink";
 import { email } from "./Contact";
+import { HeroLiquid } from "./HeroLiquid";
 import { HeroStatement } from "./HeroStatement";
 import { LaptopStage } from "./LaptopStage";
 import styles from "./LaptopHero.module.css";
-
-const now = experience[0];
 
 /** A step's share of the show: from its own `from` to the next step's (the last runs to 1). CSS multiplies it by --laptop-len. */
 function span(id: StepId): CSSProperties {
@@ -49,6 +48,7 @@ export function LaptopHero() {
   return (
     <div className={styles.pin} data-laptop-pin>
       <div className={styles.stage}>
+        <HeroLiquid />
         <LaptopStage />
       </div>
 
@@ -58,28 +58,9 @@ export function LaptopHero() {
             <HeroStatement text={owner.statement} className={styles.statement} />
             <div className={styles.foot}>
               <div>
-                <p className={styles.lede}>
-                  Four products for cafes, households, small shops and personal photos. I was the sole developer on each.
-                </p>
+                <p className={styles.lede}>Four products, built alone.</p>
                 <p className={styles.cue}>Scroll to open it</p>
-                <p className={styles.note}>On the lid: the four papers these products replaced.</p>
               </div>
-              <dl className={styles.owner}>
-                <div className={styles.field}>
-                  <dt>City</dt>
-                  <dd>
-                    {owner.city}
-                    <small>{owner.country}</small>
-                  </dd>
-                </div>
-                <div className={styles.field}>
-                  <dt>Now</dt>
-                  <dd>
-                    {now.role}
-                    <small>{now.company}</small>
-                  </dd>
-                </div>
-              </dl>
             </div>
           </div>
         </section>
@@ -91,7 +72,6 @@ export function LaptopHero() {
               <h2 id="work-heading" className={styles.heading}>
                 Work
               </h2>
-              <p className={styles.lede}>Four products, taken out of the machine one at a time.</p>
             </div>
           </div>
 
@@ -109,7 +89,8 @@ export function LaptopHero() {
               <div className={`${styles.dock} ${styles.card}`}>
                 <h3 id={`${project.slug}-name`} className={styles.name}>
                   <span className={styles.no} aria-hidden="true">
-                    {String(i + 1).padStart(2, "0")} ·
+                    {String(i + 1).padStart(2, "0")}
+                    <span className={styles.sep}> ·</span>
                   </span>{" "}
                   {/* each product's display face is a token: --f-takar, --f-arus, --f-siteos, --f-pixy */}
                   {/* named for the view transition into the case study, whose title carries the same name */}
@@ -119,7 +100,7 @@ export function LaptopHero() {
                 {/* on a phone the links shorten to their key words (the rest stays in the name) and the facts fold
                     into a native disclosure beside them; elsewhere the disclosure is always open and its summary unseen */}
                 <p className={styles.links}>
-                  <CaseLink className={styles.link} href={`/projects/${project.slug}`}>
+                  <CaseLink className={styles.pill} href={`/projects/${project.slug}`}>
                     <span>
                       <span className={styles.wordy}>Read the </span>case study
                     </span>
@@ -137,17 +118,6 @@ export function LaptopHero() {
                     </ExternalLink>
                   )}
                 </p>
-                <details className={styles.more}>
-                  <summary className={styles.link}>facts</summary>
-                  <ul className={styles.facts} aria-label={`${project.name} facts`}>
-                    {project.facts.map((fact) => (
-                      <li key={fact}>{fact}</li>
-                    ))}
-                  </ul>
-                  <p className={styles.paper}>
-                    <strong>Paper:</strong> {project.paper.name}.
-                  </p>
-                </details>
               </div>
             </article>
           ))}
@@ -160,16 +130,8 @@ export function LaptopHero() {
                 <a className={styles.cta} href={email.href}>
                   Email me
                 </a>
-                <a className={styles.link} href="/#contact">
+                <a className={styles.pill} href="/#contact">
                   Contact
-                </a>
-              </p>
-              <p className={styles.links}>
-                <a className={`${styles.link} ${styles.quiet}`} href="/#earlier">
-                  Earlier work
-                </a>
-                <a className={`${styles.link} ${styles.quiet}`} href="/#about">
-                  About
                 </a>
               </p>
             </div>

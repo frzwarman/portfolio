@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
-import { education, experience, owner, projects, skills } from "@/config/portfolio";
+import { contacts, education, experience, owner, projects, skills } from "@/config/portfolio";
 import s from "./AboutDesk.module.css";
 
 type Waapi = typeof import("animejs/waapi").waapi;
@@ -134,14 +134,73 @@ export const SPOTS: readonly Spot[] = [
   },
 ];
 
+/* ---------------------------------------------------------------- the person at the desk */
+
+/** The swivel's frames (00 = from behind at the monitor, 12 = facing the viewer), rendered from the same camera as desk.webp. */
+const LAST = 12;
+const frameSrc = (i: number, small: boolean) => `/laptop/me/swivel-${small ? "960-" : ""}${String(i).padStart(2, "0")}.webp`;
+
+/** Which frame shows at time t (0 to 1) of the turn to the front: a slow start, then an overshoot past the last frame that settles back. */
+export function swivelFrame(t: number, last = LAST) {
+  const x = Math.min(1, Math.max(0, t));
+  // an ease-in-out to 7% past the front over the first 80%, then an ease back onto it
+  const p = x < 0.8 ? (1.07 * (1 - Math.cos((Math.PI * x) / 0.8))) / 2 : 1 + (0.07 * (1 + Math.cos((Math.PI * (x - 0.8)) / 0.2))) / 2;
+  return Math.round(p > 1 ? last * (2 - p) : last * p);
+}
+/** And on the way back: an even ease-in-out, no overshoot. */
+export const backFrame = (t: number, last = LAST) => Math.round(last * (1 - t * t * (3 - 2 * t)));
+
+const email = contacts.find((c) => c.href.startsWith("mailto:"))!;
+const [current] = experience;
+
+/** The figure covers the chair and the person in both frame 00 and frame 12, stopping short of the monitor's box. */
+const ME = {
+  id: "me",
+  object: "Me",
+  title: "What I am like to work with",
+  hit: box(380, 300, 552, 790),
+  body: () => (
+    <>
+      <p className={s.say}>{owner.statement}</p>
+      <ul className={s.rows} data-stagger>
+        <li>
+          I was the sole developer on all four products here.
+        </li>
+        <li>
+          <span>
+            I built <Link href="/projects/takar">Takar</Link> to write to the device first and sync later, so a dead connection is a delay, not a stopped
+            queue, and a retry never becomes a second order.
+          </span>
+        </li>
+        <li>
+          <span>
+            In <Link href="/projects/arus">Arus</Link>, owner, editor and viewer roles are enforced in Postgres itself.
+          </span>
+        </li>
+        <li>Every case study lists its limitations, down to what I have not tested yet.</li>
+        <li>
+          Right now: {current.role} at {current.company}, {current.place}, since {current.period.split(" - ")[0]}.
+        </li>
+      </ul>
+      <p className={s.asks}>
+        <a href={email.href} className={s.pop}>
+          Email me
+        </a>
+        <a href="#contact">Other ways to reach me</a>
+      </p>
+    </>
+  ),
+};
+
 /** The scene's ambient life, aligned to the picture; decorative, so hidden from assistive tech. */
-function Ambient({ open }: { open: string | null }) {
+function Ambient({ open, canvas }: { open: string | null; canvas: Ref<HTMLCanvasElement> }) {
   const stars = [
     [8, 42], [14, 64], [20, 30], [24, 80], [30, 56], [36, 90], [42, 68], [50, 84], [58, 62],
     [66, 92], [72, 72], [80, 60], [86, 80], [18, 50], [46, 52], [90, 66],
   ];
   return (
     <div className={s.ambient} aria-hidden="true">
+      <canvas ref={canvas} className={s.swivel} />
       <div className={s.glass} style={box(821, 82, 1101, 362)}>
         <div className={s.stars}>
           {stars.map(([x, y], i) => (
@@ -151,7 +210,6 @@ function Ambient({ open }: { open: string | null }) {
         <i className={s.comet} />
         <i className={s.glint} />
       </div>
-      <i className={s.neon} style={box(606, 142, 758, 262)} />
       <div className={s.screen} style={box(562, 324, 725, 465)}>
         <i className={s.sweep} />
       </div>
@@ -173,18 +231,119 @@ function Ambient({ open }: { open: string | null }) {
   );
 }
 
+type Frame = ImageBitmap | HTMLImageElement;
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
 export default function AboutDeskLayer() {
   const root = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const figure = useRef<HTMLButtonElement>(null);
   const waapi = useRef<Waapi | null>(null);
+  const frames = useRef<(Frame | undefined)[]>([]);
+  const small = useRef(false);
+  const turning = useRef(false);
+  const raf = useRef(0);
   const [open, setOpen] = useState<string | null>(null);
+  const [front, setFront] = useState(false);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
-  const spot = SPOTS.find((x) => x.id === open);
+  const spot = open === ME.id ? ME : SPOTS.find((x) => x.id === open);
+
+  /** Fetches and decodes one frame off the main thread where the browser can; a failure leaves desk.webp showing. */
+  const load = async (i: number) => {
+    if (frames.current[i]) return frames.current[i];
+    const img = new Image();
+    img.src = frameSrc(i, small.current);
+    await img.decode();
+    return (frames.current[i] = typeof createImageBitmap === "function" ? await createImageBitmap(img) : img);
+  };
+  const draw = (i: number) => {
+    const f = frames.current[i];
+    const c = canvas.current;
+    if (!f || !c) return;
+    if (c.width !== f.width) [c.width, c.height] = [f.width, f.height];
+    c.getContext("2d")?.drawImage(f, 0, 0);
+    c.setAttribute("data-shown", "");
+  };
+  /** Plays frames on rAF, drawing only when the frame changes. */
+  const play = (duration: number, at: (t: number) => number) =>
+    new Promise<void>((done) => {
+      const t0 = performance.now();
+      let shown = -1;
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - t0) / duration);
+        const i = at(t);
+        if (i !== shown) draw((shown = i));
+        if (t < 1) raf.current = requestAnimationFrame(tick);
+        else done();
+      };
+      raf.current = requestAnimationFrame(tick);
+    });
+  /** Frames not all in yet, or motion reduced: go straight to one frame (fading it in over desk.webp where motion is allowed). */
+  const jump = async (i: number) => {
+    canvas.current?.removeAttribute("data-shown");
+    try {
+      await load(i);
+      if (!reduced()) await nextFrame();
+      draw(i);
+      return true;
+    } catch {
+      return false; // no frame: desk.webp stays, which is the back view
+    }
+  };
+  const turn = async (toFront: boolean) => {
+    if (turning.current) return;
+    turning.current = true;
+    if (!toFront) {
+      setOpen(null);
+      figure.current?.focus();
+    }
+    // on a phone the picture is in the flow: bring it on screen so the turn is seen
+    canvas.current?.scrollIntoView?.({ block: "nearest", behavior: reduced() ? "auto" : "smooth" });
+    const all = frames.current.filter(Boolean).length === LAST + 1;
+    const duration = parseFloat(getComputedStyle(root.current!).getPropertyValue("--about-swivel")) || 0;
+    let ok = true;
+    if (all && duration && !reduced()) await play(toFront ? duration : duration * 0.75, toFront ? swivelFrame : backFrame);
+    else ok = await jump(toFront ? LAST : 0);
+    turning.current = false;
+    if (!ok) return; // the frames did not load: say nothing turned
+    setFront(toFront);
+    if (toFront) setOpen(ME.id);
+  };
+
+  // the swivel's frames: the resting one first, then the front one (what a quick click needs), then the rest when idle
+  useEffect(() => {
+    let live = true;
+    const c = canvas.current!;
+    small.current = c.parentElement!.clientWidth * devicePixelRatio <= 960;
+    const idle = () => new Promise((r) => (typeof requestIdleCallback === "function" ? requestIdleCallback(r) : setTimeout(r)));
+    (async () => {
+      try {
+        await load(0);
+        if (live && !turning.current && !c.hasAttribute("data-shown")) draw(0);
+        for (const i of [LAST, ...Array.from({ length: LAST - 1 }, (_, k) => k + 1)]) {
+          await idle();
+          if (!live) return;
+          await load(i);
+        }
+      } catch {
+        // missing or undecodable frames: the button still works through jump()
+      }
+    })();
+    const held = frames.current;
+    return () => {
+      live = false;
+      cancelAnimationFrame(raf.current);
+      for (const f of held) if (f && "close" in f) f.close();
+      held.length = 0;
+    };
+  }, []);
 
   // the panel slot, the motion library (preloaded so the first panel already tweens), and the scene's life
   useEffect(() => {
     setSlot(document.getElementById("about-panel"));
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = reduced();
     if (!reduce) import("animejs/waapi").then((m) => (waapi.current = m.waapi)).catch(() => {});
     const el = root.current!;
     const frame = el.parentElement!;
@@ -227,7 +386,7 @@ export default function AboutDeskLayer() {
     if (!open || !el) return;
     el.focus();
     const w = waapi.current;
-    if (!w || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!w || reduced()) return;
     const css = getComputedStyle(el);
     const duration = parseFloat(css.getPropertyValue("--dur-paper-lift")) || 0;
     const ease = css.getPropertyValue("--ease-paper").trim();
@@ -240,6 +399,7 @@ export default function AboutDeskLayer() {
   }, [open]);
 
   const close = () => {
+    if (open === ME.id) return void turn(false);
     const id = open;
     setOpen(null);
     if (id) root.current?.querySelector<HTMLButtonElement>(`[data-spot="${id}"]`)?.focus();
@@ -253,7 +413,20 @@ export default function AboutDeskLayer() {
 
   return (
     <div ref={root} className={s.layer} data-open={open ?? undefined} onKeyDown={onKey}>
-      <Ambient open={open} />
+      <Ambient open={open} canvas={canvas} />
+      <div className={s.figure} style={ME.hit}>
+        <button
+          ref={figure}
+          type="button"
+          className={s.spot}
+          data-front={front || undefined}
+          aria-expanded={open === ME.id}
+          aria-controls={open === ME.id ? "about-desk-panel" : undefined}
+          onClick={() => turn(!front)}
+        >
+          <span className={s.chip}>{front ? "Turn the chair back" : "Meet the person at the desk"}</span>
+        </button>
+      </div>
       <ul className={s.spots} aria-label="Things on the desk">
         {SPOTS.map((x) => (
           <li key={x.id} style={x.hit}>
@@ -298,13 +471,13 @@ export default function AboutDeskLayer() {
                   {spot.title}
                 </h3>
                 <button type="button" className={s.close} onClick={close}>
-                  Close
+                  {spot === ME ? "Turn back" : "Close"}
                 </button>
               </div>
               {spot.body()}
             </div>
           ) : (
-            <p className={s.hint}>Everything glowing on the desk opens: pick one.</p>
+            <p className={s.hint}>Everything marked on the desk opens, the person in the chair too: pick one.</p>
           ),
           slot,
         )}

@@ -33,6 +33,7 @@
    ground never shows through between them (at p = 0 they are the same picture) */
 .stills,
 .stills picture,
+.floor,
 .canvas {
   position: absolute;
   inset: 0;
@@ -55,6 +56,26 @@
 .stage:not([data-mode="poster"]) .poster {
   opacity: 0;
   transition: opacity 0s linear var(--dur-laptop-fade);
+}
+
+/* the contact shadow: a soft ellipse on the floor quad under the base (the script places it; live mode only) */
+.floor {
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity var(--dur-laptop-fade) var(--ease-software-ui);
+}
+.stage:not([data-mode="live"]) .floor {
+  opacity: 0;
+}
+.contact {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--laptop-floor-w);
+  height: var(--laptop-floor-h);
+  background: var(--laptop-contact);
+  transform-origin: 0 0;
+  visibility: hidden;
 }
 
 /* a pointer shortcut over the held window, placed by a matrix3d from its own box (the script reads this size) */
@@ -110,9 +131,9 @@
 .plate {
   position: absolute;
   inset: 0;
-  border: var(--stroke-3) solid var(--carbon);
+  border: var(--stroke-3) solid var(--marigold);
   border-radius: inherit;
-  box-shadow: var(--shadow-lift);
+  box-shadow: var(--shadow-pop);
   opacity: 0;
   transform: scale(var(--laptop-plate-rest));
 }
@@ -129,11 +150,12 @@
 .ghost {
   grid-area: 1 / 1;
   display: block;
-  padding: var(--s-1) var(--s-3);
-  border: var(--hair) solid var(--carbon);
-  border-radius: var(--r-soft);
-  background: var(--carbon);
-  color: var(--on-carbon);
+  padding: var(--s-1) var(--s-4);
+  border: var(--stroke-sticker);
+  border-radius: var(--r-pill);
+  background: var(--marigold);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-pop);
   font-size: var(--t-h3);
   line-height: 1.1;
   white-space: nowrap;
@@ -148,8 +170,9 @@
    or focused one lights up over it */
 .ghost {
   border-color: var(--rule-strong);
-  background: var(--counter-deep);
+  background: var(--bright-card);
   color: var(--ink-soft);
+  box-shadow: none;
 }
 /* a touch screen has no hover: every name shows lit for as long as the scatter does, so a tap knows where it goes */
 @media (pointer: coarse) {
@@ -162,7 +185,7 @@
   }
 }
 
-/* ---------- the Touch Bar: a flat strip of flat keys, in the cabin's deep tone ---------- */
+/* ---------- the Touch Bar: a sticker strip of flat keys on the bright ground; the lit key is a marigold sticker ---------- */
 .bar {
   position: relative; /* holds the fill; offsets apply only once it floats */
   left: 0;
@@ -171,9 +194,10 @@
   height: var(--laptop-bar);
   margin: var(--laptop-bar-gap) auto 0;
   padding: var(--stroke-3);
-  border: var(--hair) solid var(--rule-strong);
-  border-radius: var(--r-soft);
-  background: var(--cabin-deep);
+  border: var(--stroke-sticker);
+  border-radius: var(--r-sticker);
+  background: var(--bright-card);
+  box-shadow: var(--shadow-pop);
   container-type: inline-size;
 }
 .keys {
@@ -195,7 +219,7 @@
   min-height: var(--hit);
   padding-inline: var(--s-1);
   border-radius: var(--laptop-key-r);
-  background: var(--cabin);
+  background: transparent;
   font: 500 var(--t-label)/1 var(--f-sans);
   color: var(--ink);
   text-decoration: none;
@@ -209,7 +233,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .key:hover {
-    background: var(--carbon-wash);
+    background: var(--bright-deep);
   }
 }
 /* pressed: the system's pressed fill and text, and the key sinks a hairline into the bar */
@@ -223,8 +247,8 @@
 }
 /* the docked step's key is lit: a filled key, heavier type */
 .key[aria-current] {
-  background: var(--carbon);
-  color: var(--on-carbon);
+  background: var(--marigold);
+  color: var(--on-accent);
   font-weight: 700;
 }
 .key[aria-current] .no {
@@ -273,7 +297,7 @@
   }
 }
 
-/* progress through the show, as a hairline of light along the bar's lower edge: decorative, scaleX only */
+/* progress through the show, as a red line along the bar's lower edge: decorative, scaleX only */
 .fill {
   position: absolute;
   bottom: 0;
@@ -303,6 +327,43 @@
     top: auto;
     bottom: var(--laptop-bar-gap);
     margin-top: 0;
+  }
+  /* the framed picture slides past the right edge on the widest screens: no sideways scroll for it */
+  .stage {
+    overflow-x: clip;
+  }
+  /* the framing: the picture (poster, stills, floor and scene together, so they always agree) scales and slides by the
+     script's --laptop-in and --laptop-out; the tokens leave it as it is unless a layout below says otherwise */
+  .poster,
+  .stills,
+  .floor,
+  .canvas {
+    transform: translate(calc(var(--laptop-out, 0) * var(--laptop-out-x)), calc(var(--laptop-in, 1) * var(--laptop-in-y) + var(--laptop-out, 0) * var(--laptop-out-y)))
+      scale(calc(1 - var(--laptop-in, 1) * (1 - var(--laptop-in-scale)) - var(--laptop-out, 0) * (1 - var(--laptop-out-scale))));
+  }
+}
+
+/* wide: the statement and its row sit above and below a smaller shut laptop, and at the end the laptop closes in the
+   right-hand part of the stage while the closing text takes the column on the left (the same conditions as wide in
+   LaptopHero.module.css) */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 60rem) and (height >= 45rem),
+  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem) {
+  .stage {
+    --laptop-in-scale: var(--laptop-in-scale-wide);
+    --laptop-out-scale: var(--laptop-out-scale-wide);
+    --laptop-out-x: var(--laptop-out-x-wide);
+  }
+}
+
+/* tall: the shut laptop sits a little smaller between the statement and the row under it, and the closing laptop
+   shrinks and rises so the closing text docks under it (the same conditions as tall in
+   LaptopHero.module.css) */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) {
+  .stage {
+    --laptop-in-scale: var(--laptop-in-scale-tall);
+    --laptop-in-y: var(--laptop-in-y-tall);
+    --laptop-out-scale: var(--laptop-out-scale-tall);
+    --laptop-out-y: var(--laptop-out-y-tall);
   }
 }
 

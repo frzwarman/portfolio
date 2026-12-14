@@ -27,7 +27,7 @@
  */
 import { clamp01, scrollForProgress, sectionProgress } from "@/motion/progress";
 import type { createScene, Scene, sceneDpr } from "@/paper-gl/scene";
-import { newStillMix, stepAt, stillMix, type StepId, type StillId } from "./beats";
+import { newStillMix, settleAt, stepAt, stillMix, type StepId, type StillId } from "./beats";
 import { loadLaptop, type LaptopAssets } from "./load";
 
 export type StageLayout = "flow" | "wide" | "tall";
@@ -113,6 +113,8 @@ export function seconds(css: string): number {
 const IDLE_TIMEOUT_MS = 2000;
 /** Without requestIdleCallback (Safari), wait this long after mount instead. */
 const NO_IDLE_DELAY_MS = 200;
+/** How long the scroll must be still before it settles on a resting point; a finger still down holds it off. */
+const SETTLE_MS = 180;
 
 const DEFAULTS: StageDeps = {
   load: () => loadLaptop(),
@@ -331,12 +333,27 @@ export function mountStage(o: StageOptions): () => void {
     report();
   };
 
+  // when a scroll stops in a grey area (the picture between two states), ease on to the nearer resting point
+  let settleTimer = 0;
+  let touching = 0;
+  const settle = () => {
+    settleTimer = 0;
+    if (dead || layout === "flow" || touching || document.hidden) return;
+    const to = settleAt(progress());
+    if (to !== null) window.scrollTo({ top: scrollForProgress(to, pinTop, pinH, stageH), behavior: "smooth" });
+  };
+  const touch = (e: TouchEvent) => {
+    touching = e.touches.length;
+    if (!touching) settleTimer = window.setTimeout(settle, SETTLE_MS);
+  };
   const onScroll = () => {
     if (layout === "flow") return;
     const was = p;
     p = progress();
     if (Math.abs(p - was) > JUMP) snap();
     if (p !== drawnP) kick();
+    clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(settle, SETTLE_MS);
   };
   // back from a hidden tab: land on p rather than replay the scroll that happened meanwhile
   const onVisible = () => {
@@ -349,6 +366,9 @@ export function mountStage(o: StageOptions): () => void {
   const passive = { passive: true };
   window.addEventListener("scroll", onScroll, passive);
   window.addEventListener("resize", relayout, passive);
+  window.addEventListener("touchstart", touch, passive);
+  window.addEventListener("touchend", touch, passive);
+  window.addEventListener("touchcancel", touch, passive);
   document.addEventListener("visibilitychange", onVisible);
   // ponytail: no watch on devicePixelRatio alone (moving the window to another display); the next resize picks it up.
   const queries =
@@ -379,6 +399,10 @@ export function mountStage(o: StageOptions): () => void {
     cancelIdle?.();
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", relayout);
+    window.removeEventListener("touchstart", touch);
+    window.removeEventListener("touchend", touch);
+    window.removeEventListener("touchcancel", touch);
+    clearTimeout(settleTimer);
     document.removeEventListener("visibilitychange", onVisible);
     queries.forEach((m) => m.removeEventListener?.("change", relayout));
     ro?.disconnect();

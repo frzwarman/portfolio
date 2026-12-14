@@ -41,6 +41,36 @@ export const STEPS = [
   { id: "outro", from: BEATS.fold }, // back together, the lid closing
 ] as const;
 
+/**
+ * Where the picture and the text agree and may rest: the desktop, then each beat from its arrival to the end of its
+ * hold, then the folded outro. Everything between two of these is a grey area, where the picture is part way
+ * between two states.
+ */
+export const SETTLED: readonly (readonly [number, number])[] = [
+  [BEATS.desk, BEATS.desk],
+  [BEATS.bang, BEATS["bang.hold"]],
+  [BEATS.takar, BEATS["takar.hold"]],
+  [BEATS.arus, BEATS["arus.hold"]],
+  [BEATS.siteos, BEATS["siteos.hold"]],
+  [BEATS.pixy, BEATS["pixy.hold"]],
+  [BEATS.fold, BEATS.end],
+];
+
+/**
+ * Where a scroll that stopped at p should settle: null when p is already resting (or still in the boot, which is
+ * left to the visitor's hand), else the nearer edge of the two resting spans around it.
+ */
+export function settleAt(p: number): number | null {
+  if (!(p > BEATS.desk)) return null;
+  for (let i = 0; i < SETTLED.length; i++) {
+    const [from, to] = SETTLED[i];
+    if (p >= from && p <= to) return null;
+    const next = SETTLED[i + 1];
+    if (next && p > to && p < next[0]) return p - to <= next[0] - p ? to : next[0];
+  }
+  return null;
+}
+
 export type StepId = (typeof STEPS)[number]["id"];
 
 /** The step whose text is docked at p: the last step whose `from` is at or before p. p is clamped; NaN reads as 0. */

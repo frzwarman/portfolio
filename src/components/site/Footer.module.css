@@ -1,39 +1,85 @@
+/* The sign-off: a full-colour marigold band, ink text and underlined ink links only (the --ground-bold rule). */
 .footer {
-  display: flex;
-  flex-wrap: wrap;
+  background: var(--ground-bold);
+  border-top: var(--rule-bold);
+  color: var(--ink);
+}
+.inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--s-2) var(--s-5);
+  gap: var(--s-5);
   width: min(100% - var(--gutter) * 2, var(--page));
   margin-inline: auto;
-  padding-block: var(--s-6);
-  border-top: var(--hair) solid var(--rule);
-  font-size: var(--t-body-sm);
-  line-height: var(--lh-ui);
-  color: var(--ink-soft);
+  padding-block: var(--s-8) var(--s-6);
+}
+.signoff {
+  max-width: var(--measure-short);
+  font: 400 var(--t-h2)/var(--lh-head) var(--f-chunk);
+}
+/* secondary action style: carbon would sit too close to marigold */
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--row);
+  padding: 0 var(--s-6);
+  border: var(--stroke-sticker);
+  border-radius: var(--r-pill);
+  background: var(--bright-card);
+  box-shadow: var(--shadow-pop);
+  color: var(--ink);
+  font: 700 var(--t-body)/1 var(--f-sans);
+  text-decoration: none;
+  transform: rotate(var(--sticker-tilt));
+  transition:
+    transform var(--dur-pop) var(--ease-bounce),
+    box-shadow var(--dur-pop) var(--ease-out-soft);
+}
+.button:hover {
+  transform: translate(var(--pop-lift), var(--pop-lift));
+  box-shadow: var(--shadow-pop-l);
+}
+.button:active {
+  transform: none;
+  box-shadow: var(--shadow-pop-press);
 }
 .links {
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--s-5);
+  padding-top: var(--s-4);
+  border-top: var(--rule-bold);
+}
+.links,
+.credit {
+  grid-column: 1 / -1;
 }
 .link {
   display: inline-flex;
   align-items: center;
   min-height: var(--hit);
+  font: 600 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
   color: var(--ink);
   text-decoration: underline;
-  text-decoration-color: var(--rule-strong);
   text-decoration-thickness: var(--hair);
   text-underline-offset: var(--underline-offset);
   overflow-wrap: anywhere;
-  transition: text-decoration-color var(--dur-software) var(--ease-software-ui);
 }
 .link:hover {
-  text-decoration-color: var(--carbon);
   text-decoration-thickness: var(--stroke-2);
 }
 .link:active {
-  color: var(--carbon-deep);
-  background: var(--carbon-wash);
+  background: var(--bright-card);
+}
+.credit {
+  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-mono);
+}
+
+@media (width < 40rem) {
+  .inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .button {
+    justify-self: start;
+  }
 }

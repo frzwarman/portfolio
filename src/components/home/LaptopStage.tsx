@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { projects } from "@/config/portfolio";
+import { clamp01 } from "@/motion/progress";
 import { BEATS, BEAT_SLACK, STILLS, type BeatId, type StepId, type StillId } from "@/laptop/beats";
 import { mountStage, readLayout, type AnchorFn } from "@/laptop/stage";
 import s from "./LaptopStage.module.css";
@@ -21,15 +22,25 @@ type Waapi = typeof import("animejs/waapi").waapi;
 type Math3d = typeof import("@/paper-gl/math3d");
 const corner = new Float32Array(4);
 
-/** Writes the four projected corners of a window into quad; false when one is missing or behind the eye. */
-function windowQuad(slug: string, anchor: AnchorFn, quad: Float32Array): boolean {
+/** Writes the four projected corners of a quad of anchors (`win.takar`, `floor`) into quad; false when one is missing or behind the eye. */
+function quadOf(name: string, anchor: AnchorFn, quad: Float32Array): boolean {
   for (let i = 0; i < 4; i++) {
-    if (!anchor(`win.${slug}.${CORNERS[i]}`, corner)) return false;
+    if (!anchor(`${name}.${CORNERS[i]}`, corner)) return false;
     quad[i * 2] = corner[0];
     quad[i * 2 + 1] = corner[1];
   }
   return true;
 }
+
+/**
+ * The picture's framing knobs, from the picture's progress v: `in` is 1 on the shut laptop under the statement and 0
+ * once the lid is open; `out` is 0 until pixy's hold ends and 1 by the fold, when the closing text docks. CSS scales
+ * and slides the picture by them, per layout, so the laptop keeps out of the text (LaptopStage.module.css).
+ */
+export const framing = (v: number) => ({
+  in: Number((1 - clamp01(v / BEATS.open)).toFixed(3)),
+  out: Number(clamp01((v - BEATS["pixy.hold"]) / (BEATS.fold - BEATS["pixy.hold"])).toFixed(3)),
+});
 
 /** A CSS length in rem or px, in px. */
 const px = (v: string) => parseFloat(v) * (/rem\s*$/.test(v) ? (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) : 1);
@@ -50,6 +61,7 @@ export function LaptopStage() {
   const win = useRef<HTMLAnchorElement>(null);
   const winTag = useRef<HTMLSpanElement>(null);
   const scatter = useRef<HTMLDivElement>(null);
+  const contact = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const box = root.current?.parentElement;
@@ -104,7 +116,7 @@ export function LaptopStage() {
     };
     const placeWindow = (v: number, anchor: AnchorFn) => {
       const project = projects.find((x) => v >= BEATS[x.slug as BeatId] && v <= BEATS[`${x.slug}.hold` as BeatId]);
-      if (!project || !link || !toMatrix || !windowQuad(project.slug, anchor, quad)) return hideWindow();
+      if (!project || !link || !toMatrix || !quadOf(`win.${project.slug}`, anchor, quad)) return hideWindow();
       const m = toMatrix(link.offsetWidth, link.offsetHeight, quad);
       if (!m) return hideWindow();
       if (link.getAttribute("href") !== project.href) link.href = project.href;
@@ -164,7 +176,7 @@ export function LaptopStage() {
       size ??= { w: hits[0].offsetWidth, h: hits[0].offsetHeight, min: px(getComputedStyle(el).getPropertyValue("--hit").trim()) };
       const { w, h, min } = size;
       for (let i = 0; i < hits.length; i++) {
-        const on = windowQuad(hits[i].dataset.scatterLink!, anchor, quad);
+        const on = quadOf(`win.${hits[i].dataset.scatterLink!}`, anchor, quad);
         if (on) tags[i].style.transform = `translate(${quad[0]}px, ${quad[1]}px)`; // the chip sits on the window's top-left corner
         if (on) growQuad?.(quad, min);
         const m = on ? toMatrix(w, h, quad) : null;
@@ -174,10 +186,38 @@ export function LaptopStage() {
       }
       scattered = true;
     };
+    // ---- the contact shadow: a soft ellipse laid on the floor under the base with a matrix3d, live mode only (the
+    // stills carry their own reflection). Without it the laptop floats on the bright ground.
+    const shadow = contact.current;
+    let grounded = false;
+    const placeShadow = (anchor: AnchorFn) => {
+      const m = shadow && toMatrix && quadOf("floor", anchor, quad) ? toMatrix(shadow.offsetWidth, shadow.offsetHeight, quad) : null;
+      if (!shadow || !m) {
+        if (grounded && shadow) shadow.style.visibility = "";
+        grounded = false;
+        return;
+      }
+      shadow.style.transform = `matrix3d(${m.join(",")})`;
+      if (!grounded) shadow.style.visibility = "visible";
+      grounded = true;
+    };
+
+    // ---- the framing: written only when it changes (at rest and through most of the show it does not)
+    let framed = "";
+    const frame = (v: number) => {
+      const f = framing(v);
+      const key = `${f.in}|${f.out}`;
+      if (key === framed) return;
+      framed = key;
+      el.style.setProperty("--laptop-in", String(f.in));
+      el.style.setProperty("--laptop-out", String(f.out));
+    };
+
     let last: { v: number; anchor: AnchorFn } | null = null;
     const place = (v: number, anchor: AnchorFn) => {
       placeWindow(v, anchor);
       placeScatter(v, anchor);
+      placeShadow(anchor);
     };
     const onHover = (e: Event) => {
       if ((e as PointerEvent).pointerType === "touch") return; // a tap is a click, not a hover: nothing moves under the finger
@@ -228,6 +268,7 @@ export function LaptopStage() {
         light(keyOf(step));
         if (fill.current) fill.current.style.transform = `scaleX(${p})`;
         last = { v: picture, anchor };
+        frame(picture);
         place(picture, anchor);
       },
     });
@@ -256,6 +297,11 @@ export function LaptopStage() {
           </picture>
         ))}
       </div>
+
+      {/* the floor under the laptop: its contact shadow, under the canvas and framed with it */}
+      <span className={s.floor} aria-hidden="true">
+        <span ref={contact} className={s.contact} />
+      </span>
 
       <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
       <p className="sr-only">{DESCRIPTION}</p>

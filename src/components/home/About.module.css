@@ -6,10 +6,24 @@
   row-gap: var(--s-5);
   align-items: end;
 }
+/* the heading: chunky display type with a flat marigold blob tucked behind its first letters */
 .heading {
+  position: relative;
+  isolation: isolate;
   grid-column: 1 / -1;
-  font: 900 var(--t-display)/var(--lh-display) var(--f-wide);
+  justify-self: start;
+  padding-inline-start: var(--s-3);
+  font: 400 var(--t-display)/var(--lh-display) var(--f-chunk);
   letter-spacing: var(--tr-display);
+}
+.heading::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 50% 0 0;
+  border-radius: var(--r-blob);
+  background: var(--marigold);
+  transform: rotate(var(--sticker-tilt));
 }
 .desk {
   grid-column: 1 / 8;
@@ -17,7 +31,12 @@
 }
 .side {
   grid-column: 8 / -1;
-  align-self: start;
+  align-self: stretch;
+  padding: var(--s-5);
+  border: var(--stroke-sticker);
+  border-radius: var(--r-sticker);
+  background: var(--ground-about);
+  box-shadow: var(--shadow-pop);
 }
 .lead {
   max-width: var(--measure-cap);
@@ -89,11 +108,14 @@
     transition: transform var(--dur-paper-travel) var(--ease-paper);
   }
 }
+/* the picture is a window into the cabin, framed as a sticker: an ink outline (outside the box, so the live layer stays aligned) and a hard shadow */
 .desk img {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: var(--r-soft);
+  border-radius: var(--r-sticker);
+  outline: var(--stroke-sticker);
+  box-shadow: var(--shadow-pop-l);
 }
 .desk figcaption {
   margin-top: var(--s-2);

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { BEATS, STEPS, STILLS, newStillMix, stepAt, stillMix, stillOf, type BeatId } from "./beats";
+import { BEATS, SETTLED, STEPS, settleAt, STILLS, newStillMix, stepAt, stillMix, stillOf, type BeatId } from "./beats";
 
 const file = JSON.parse(readFileSync(path.join(process.cwd(), "public/models/mbp13.json"), "utf8")) as { beats: { id: string; at: number }[] };
 
@@ -104,5 +104,25 @@ describe("stillMix", () => {
     const out = newStillMix();
     expect(stillMix(0.5, out)).toBe(out);
     expect(stillMix(0.1, out)).toBe(out);
+  });
+});
+
+describe("settleAt", () => {
+  it("leaves the boot, the resting spans and the outro where they are", () => {
+    for (const p of [0, 0.1, BEATS.login, BEATS.desk, BEATS.bang, 0.3, BEATS["takar.hold"], BEATS.arus, 0.95, 1, NaN]) expect(settleAt(p)).toBeNull();
+  });
+  it("sends a stop in a grey area to the nearer edge of the spans around it", () => {
+    expect(settleAt(0.46)).toBe(BEATS["takar.hold"]);
+    expect(settleAt(0.49)).toBe(BEATS.arus);
+    expect(settleAt(0.23)).toBe(BEATS.desk);
+    expect(settleAt(0.28)).toBe(BEATS.bang);
+    expect(settleAt(0.9)).toBe(BEATS.fold);
+  });
+  it("only ever lands on a resting point", () => {
+    const edges = new Set(SETTLED.flat());
+    for (let k = 0; k <= 1000; k++) {
+      const to = settleAt(k / 1000);
+      if (to !== null) expect(edges.has(to)).toBe(true);
+    }
   });
 });

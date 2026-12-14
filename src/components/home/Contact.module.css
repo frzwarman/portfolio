@@ -1,90 +1,401 @@
-/* The closing scene: the whole width, the heading in the hero's wide face, the address as the one big line. */
+/* The closing act on its own pale-sun ground, full bleed: the ask and the dish, then what I help with beside the tiles,
+   then the product names rolling past like credits. Flat colour, ink outlines, hard shadows; no gradients or glows. */
 .contact {
-  grid-column: 1 / -1;
-  padding-top: var(--s-9);
-  border-top: var(--hair) solid var(--rule);
+  overflow: hidden;
+  background: var(--ground-contact);
+  border-top: var(--rule-bold);
 }
+.inner {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--s-8) var(--s-5);
+  width: min(100% - var(--gutter) * 2, var(--page));
+  margin-inline: auto;
+  padding-block: var(--s-10) var(--s-9);
+}
+.intro {
+  grid-column: 1 / 9;
+}
+.dish {
+  grid-column: 9 / -1;
+  align-self: center;
+  justify-self: center;
+  width: var(--contact-dish);
+  height: auto;
+}
+.help {
+  grid-column: 1 / 7;
+}
+.elsewhere {
+  grid-column: 7 / -1;
+}
+
+/* the two stickers over the heading */
+.stickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin-bottom: var(--s-5);
+}
+.sticker {
+  display: inline-block;
+  padding: var(--s-1) var(--s-3);
+  border: var(--stroke-sticker);
+  border-radius: var(--r-pill);
+  background: var(--marigold);
+  box-shadow: var(--shadow-pop);
+  color: var(--on-accent);
+  font: 600 var(--t-label)/var(--lh-ui) var(--f-sans);
+  transform: rotate(var(--sticker-tilt));
+}
+.stickerAlt {
+  background: var(--sky);
+  transform: rotate(var(--sticker-tilt-alt));
+}
+
 .heading {
   font: 900 var(--t-display)/var(--lh-display) var(--f-wide);
   letter-spacing: var(--tr-display);
-}
-
-.email {
-  margin-top: var(--s-7);
-}
-.address {
-  display: inline-block;
-  font: 600 var(--t-h1)/var(--lh-head) var(--f-sans);
-  letter-spacing: var(--tr-h1);
-  overflow-wrap: anywhere;
   color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: var(--carbon);
-  text-decoration-thickness: var(--stroke-2);
-  text-underline-offset: var(--underline-offset);
-  transition: color var(--dur-software) var(--ease-software-ui);
 }
-.address:hover {
-  color: var(--carbon);
+.heading {
+  max-width: 12ch;
 }
-.address:active {
-  color: var(--carbon-deep);
-}
-.label {
+.kicker {
   display: block;
-  margin-bottom: var(--s-2);
+  margin-bottom: var(--s-3);
   font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-mono);
   letter-spacing: normal;
   color: var(--ink-soft);
 }
-
-/* the other channels: one ruled row of three, stacked on a phone */
-.rows {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 var(--s-5);
-  margin-top: var(--s-7);
-}
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-  min-height: var(--s-8);
-  padding-inline: var(--s-2);
-  border-block: var(--hair) solid var(--rule-strong);
-  border-radius: var(--r-paper);
-  font: 600 var(--t-h3)/1 var(--f-sans);
+.lead {
+  max-width: var(--measure-cap);
+  margin-top: var(--s-4);
+  font: 500 var(--t-h3)/var(--lh-ui) var(--f-sans);
   letter-spacing: var(--tr-h3);
   color: var(--ink);
+}
+
+/* the ask: one red button nobody can miss, a sticker-style copy button beside it */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4);
+  margin-top: var(--s-6);
+}
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--hit);
+  border: var(--stroke-sticker);
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-pop);
   text-decoration: none;
-  transition: background-color var(--dur-software) var(--ease-software-ui);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform var(--dur-pop) var(--ease-bounce),
+    box-shadow var(--dur-pop) var(--ease-out-soft);
 }
-.row:hover {
-  background: var(--counter-deep);
+.primary {
+  min-height: var(--row);
+  padding: 0 var(--s-6);
+  background: var(--carbon);
+  color: var(--on-carbon);
+  font: 700 var(--t-h3)/1 var(--f-sans);
 }
-.row:active {
-  background: var(--counter-deep);
-  color: var(--carbon-deep);
+.secondary {
+  padding: 0 var(--s-5);
+  background: var(--bright-card);
+  color: var(--ink);
+  font: 600 var(--t-body-sm)/1 var(--f-sans);
 }
-.rows svg {
-  width: var(--icon);
-  height: var(--icon);
+.primary:hover,
+.secondary:hover {
+  transform: translate(var(--pop-lift), var(--pop-lift));
+  box-shadow: var(--shadow-pop-l);
+}
+.primary:active,
+.secondary:active {
+  transform: translate(0, 0);
+  box-shadow: var(--shadow-pop-press);
+}
+.primary:active {
+  background: var(--carbon-deep);
+}
+.status {
+  flex-basis: 100%;
+  min-height: 1lh;
+  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
+  color: var(--ink);
 }
 
-@media (width < 40rem) {
-  .address {
-    font-size: var(--t-h2);
-  }
-  .rows {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .rows li + li .row {
-    border-top: none;
-  }
+.email {
+  margin-top: var(--s-4);
 }
-
-.lead {
-  font: 400 var(--t-body)/var(--lh-ui) var(--f-sans);
+.label {
+  display: block;
+  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-mono);
   color: var(--ink-soft);
+}
+.address {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+  font: 700 var(--t-h2)/var(--lh-head) var(--f-sans);
+  letter-spacing: var(--tr-h2);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--carbon);
+  text-decoration-thickness: var(--stroke-3);
+  text-underline-offset: var(--underline-offset);
+}
+.address:hover,
+.address:active {
+  color: var(--carbon);
+}
+
+/* the dish: flat token fills, ink outlines; the arcs pulse outward unless motion is reduced */
+.dish {
+  color: var(--ink);
+}
+.planet {
+  fill: var(--marigold);
+}
+.bowl {
+  fill: var(--bright-card);
+}
+.stem {
+  fill: var(--sky);
+}
+.knob {
+  fill: var(--tomato);
+}
+.waves {
+  color: var(--carbon);
+}
+
+.subhead {
+  padding-bottom: var(--s-2);
+  margin-bottom: var(--s-4);
+  border-bottom: var(--rule-bold);
+  font: 700 var(--t-h3)/var(--lh-head) var(--f-sans);
+  letter-spacing: var(--tr-h3);
+}
+.helpList {
+  display: grid;
+  gap: var(--s-3);
+  font: 400 var(--t-body)/var(--lh-body) var(--f-sans);
+}
+.helpList li {
+  position: relative;
+  padding-left: var(--s-5);
+}
+/* a flat ink square as the marker, turned like a sticker */
+.helpList li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: calc(0.8lh - var(--s-2));
+  width: var(--s-3);
+  height: var(--s-3);
+  background: var(--tomato);
+  border: var(--stroke-sticker);
+  transform: rotate(var(--sticker-tilt));
+}
+.tag {
+  display: inline-block;
+  padding-inline: var(--s-2);
+  border-radius: var(--r-pill);
+  background: var(--bright-card);
+  border: var(--hair) solid var(--rule-strong);
+  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-mono);
+  color: var(--ink-soft);
+}
+
+/* the other channels: big friendly tiles, each a sticker that lifts under the hand and presses under the thumb */
+.tiles {
+  display: grid;
+  gap: var(--s-4);
+}
+.tile {
+  position: relative;
+  display: grid;
+  gap: var(--s-1);
+  min-height: var(--row);
+  padding: var(--s-4) var(--s-8) var(--s-4) var(--s-5);
+  border: var(--stroke-sticker);
+  border-radius: var(--r-sticker);
+  background: var(--bright-card);
+  box-shadow: var(--shadow-pop);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    transform var(--dur-pop) var(--ease-bounce),
+    box-shadow var(--dur-pop) var(--ease-out-soft);
+}
+.tiles li:nth-child(1) .tile {
+  background: var(--grass);
+}
+.tiles li:nth-child(2) .tile {
+  background: var(--sky);
+}
+.tiles li:nth-child(3) .tile {
+  background: var(--bubble);
+}
+.tile:hover {
+  transform: translate(var(--pop-lift), var(--pop-lift));
+  box-shadow: var(--shadow-pop-l);
+}
+.tile:active {
+  transform: translate(0, 0);
+  box-shadow: var(--shadow-pop-press);
+}
+.tileName {
+  font: 700 var(--t-h3)/var(--lh-head) var(--f-sans);
+}
+/* ink on the accent fills (ink-soft fails on grass) */
+.tileHandle {
+  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-mono);
+  overflow-wrap: anywhere;
+}
+.arrow {
+  position: absolute;
+  right: var(--s-5);
+  top: 50%;
+  width: var(--s-6);
+  height: var(--s-6);
+  translate: 0 -50%;
+}
+
+/* the credits roll: a sky band, ink names; static and wrapped under reduced motion */
+.marquee {
+  overflow: hidden;
+  padding-block: var(--s-3);
+  border-top: var(--rule-bold);
+  background: var(--sky);
+}
+.track {
+  display: flex;
+  width: max-content;
+}
+.credit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-5);
+  padding-right: var(--s-5);
+  font: 400 var(--t-h3)/1 var(--f-chunk);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.credit svg {
+  width: var(--s-5);
+  height: var(--s-5);
+  fill: var(--ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .track {
+    animation: credits var(--contact-marquee) linear infinite;
+  }
+  .marquee:hover .track {
+    animation-play-state: paused;
+  }
+  .waves path {
+    animation: wave var(--contact-wave) var(--ease-out-soft) infinite;
+  }
+  .waves path:nth-child(2) {
+    animation-delay: calc(var(--contact-wave) / 6);
+  }
+  .waves path:nth-child(3) {
+    animation-delay: calc(var(--contact-wave) / 3);
+  }
+
+  /* the entrance: each block rises in as it scrolls into view (scroll-driven, no script; static where unsupported) */
+  @supports (animation-timeline: view()) {
+    .intro,
+    .dish,
+    .help,
+    .tiles li {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    .dish {
+      animation-name: pop;
+    }
+    .tiles li:nth-child(2) {
+      animation-range: entry 10% entry 80%;
+    }
+    .tiles li:nth-child(3) {
+      animation-range: entry 20% entry 90%;
+    }
+  }
+}
+@keyframes credits {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes wave {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--s-7));
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(var(--sticker-tilt));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    flex-wrap: wrap;
+    width: auto;
+    justify-content: center;
+  }
+  .credit:nth-child(n + 5) {
+    display: none;
+  }
+  .credit {
+    white-space: normal;
+    padding-inline: var(--s-4);
+  }
+}
+
+@media (width < 48rem) {
+  .inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-7);
+  }
+  .intro,
+  .dish,
+  .help,
+  .elsewhere {
+    grid-column: 1;
+  }
+  .dish {
+    grid-row: 1;
+    justify-self: end;
+    width: calc(var(--contact-dish) * 0.7);
+    margin-bottom: calc(var(--s-8) * -1);
+  }
+  .primary {
+    flex: 1 1 100%;
+  }
 }

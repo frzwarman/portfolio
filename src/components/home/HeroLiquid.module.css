@@ -1,0 +1,10 @@
+/* the dot field fills the sticky stage and sits behind the laptop; it never takes a pointer event */
+.field {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--ink);
+  pointer-events: none;
+}

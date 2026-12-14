@@ -1,22 +1,88 @@
 /*
-  Tokens for "Paperwork, replaced". The :root block below is the art direction's final
-  token set (docs/superpowers/studies/ad-final.html), copied as written. Two grounds: the light
-  counter everywhere, where the papers are physical objects lit on a daytime counter, and the dark
-  cabin on the home page only, where the laptop hero sits. The cabin block at the end of this file
-  re-points the site-level tokens when a page marks its main with data-ground="cabin".
-  No colour, size, space, radius or shadow value may appear outside this file.
+  Tokens for the portfolio. No colour, size, space, radius or shadow value may appear outside this file.
+
+  PALETTE "Sunday matinee" (2026-12-14): the site moved off the dark navy cabin to a bright, flat, warm ground.
+  Cheerful, professional, creative: a warm paper ground, one deep ink, one action red, and a small box of
+  saturated friendly accents used FLAT, as colour blocks, big shapes, stickers and rules. No gradients, no glows,
+  no purple-to-blue. Dark survives only on things that are literally screens (--screen-*).
+
+    ground   --bright          #fcf6e9  oklch(97.5% 0.018 88)   warm paper, the site ground
+             --bright-deep     #f4ead5  oklch(94% 0.03 85)      wells, pressed fills, hover pills
+             --bright-card     #fffdf9  oklch(99.5% 0.006 90)   raised sheets and panels
+    text     --ink             #141a29  oklch(22% 0.03 265)     deep ink: all body text, icons, sticker outlines
+             --ink-soft        #495363  oklch(44% 0.03 260)     secondary text (pale grounds only)
+    lines    --rule            #d8d0bf  decorative hairlines (no meaning)
+             --rule-strong     #6f7c8c  control edges, underlines (3:1 on every pale ground)
+    action   --carbon          #b71d00  oklch(50% 0.19 32)      THE action colour: primary buttons, links, selection marks
+             --carbon-deep     #901400  pressed
+             --carbon-wash     #ffdfd6  pressed / hover tint
+             --on-carbon       #fffbf4  text on an action fill
+    accents  --marigold #ffbd29  --tomato #f45536  --grass #57ce70  --sky #8fd5f8  --teal #009a9b  --bubble #f8a9c7
+             flat blocks and stickers; text on them is --ink ONLY (never ink-soft, never carbon)
+    section  --ground-about #ceeefe (sky pale)  --ground-contact #fae7b3 (sun pale)  --ground-work #cff2da (mint pale)
+             pale enough that ink, ink-soft, carbon links and rule-strong edges all pass on them
+    screens  --screen #090f1c  --screen-deep #020511  --screen-ink #e9eff6  --screen-soft #a5b2c4  --screen-edge #6c7b92
+
+  ROLES
+    body text ............ --ink on any ground, accent block or section ground
+    secondary text ....... --ink-soft on --bright, -deep, -card and the three section grounds; never on a saturated accent
+    links ................ --carbon on pale grounds; --ink (underlined) on a saturated accent block
+    primary action ....... --carbon fill, --on-carbon text, --shadow-pop; pressed --carbon-deep
+    secondary action ..... --bright-card fill, --ink text, --stroke-sticker border, --shadow-pop
+    focus ring ........... --focus (= --ink) 2px with a 2px gap: 3.38 to 16.1 on every ground and accent
+    selection ............ --marigold with --ink
+    stickers / big shapes  an accent fill, --ink text, --stroke-sticker border, --shadow-pop, a --sticker-tilt
+    literal screens ...... --screen-* (laptop display, boot screen, monitor, Touch Bar if it stays a screen)
+
+  CONTRAST (WCAG 2, computed from the oklch values by scratchpad palette/pairs.mjs; need 4.5 text, 3 large/UI)
+    ink on bright 16.13 | on bright-deep 14.54 | on bright-card 17.09 | on carbon-wash 13.86
+    ink on ground-about 14.22 | ground-contact 14.12 | ground-work 14.36
+    ink on marigold 10.34 | sky 10.80 | bubble 9.51 | grass 8.60 | tomato 5.10 | teal 5.04
+    ink-soft on bright 7.23 | bright-deep 6.51 | bright-card 7.66 | about 6.37 | contact 6.32 | work 6.43
+    carbon on bright 6.15 | bright-deep 5.54 | bright-card 6.51 | about 5.42 | contact 5.38 | work 5.47
+    on-carbon on carbon 6.41 | on carbon-deep 8.89 | carbon-deep on carbon-wash 7.33
+    rule-strong (UI edge) on bright 3.98 | bright-deep 3.59 | about 3.51 | contact 3.48 | work 3.54
+    teal (UI) on bright 3.20 | tomato (UI) on bright 3.16 | marigold on ink 10.34
+    screen-ink on screen 16.56 | screen-soft on screen 8.93 | screen-ink on screen-deep 17.58 | screen-edge on screen 4.47
+    FAILS, do not use: ink-soft on grass 3.85, rule-strong on marigold 2.55, ink on carbon 2.63 (focus ring sits on the gap, not the fill)
 */
 :root {
   color-scheme: light;
 
-  /* ---- Colour: the counter (site ground and site text) ---------------- */
-  --counter:        oklch(91.5% 0.022 172);  /* site ground: pale celadon laminate */
-  --counter-deep:   oklch(87.5% 0.026 172);  /* stage wells, pressed fills, switch bed */
-  --ink:            oklch(23% 0.03 200);     /* site text: 13.13 on counter */
-  --ink-soft:       oklch(42% 0.03 195);     /* secondary text: 6.53 counter, 5.78 deep */
-  --rule:           oklch(80% 0.026 178);    /* decorative hairlines only (no meaning) */
-  --rule-strong:    oklch(56% 0.03 190);     /* meaningful marks: progress rail, control edges: 3.59 / 3.18 */
-  --shade:          oklch(26% 0.035 180);    /* the one shadow colour */
+  /* ---- Colour: the bright ground (site ground and site text, every page) ---- */
+  --bright:         oklch(97.5% 0.018 88);   /* site ground: warm paper */
+  --bright-deep:    oklch(94% 0.03 85);      /* wells, pressed fills, hover pills */
+  --bright-card:    oklch(99.5% 0.006 90);   /* raised sheets, panels, secondary buttons */
+  --counter:        var(--bright);           /* legacy name: now means "the site ground" */
+  --counter-deep:   var(--bright-deep);      /* legacy name: now means "the deeper surface" */
+  --ink:            oklch(22% 0.03 265);     /* deep ink: 16.13 on bright */
+  --ink-soft:       oklch(44% 0.03 260);     /* secondary text: 7.23 bright, 6.51 deep */
+  --rule:           oklch(86% 0.025 85);     /* decorative hairlines only (no meaning) */
+  --rule-strong:    oklch(58% 0.03 255);     /* meaningful marks, control edges: 3.98 bright, 3.59 deep */
+  --shade:          oklch(22% 0.03 265);     /* the one shadow colour: the ink */
+  --focus:          var(--ink);              /* focus ring on every ground and accent: 3.38 to 17 */
+
+  /* ---- Colour: the accent box. Flat fills only; text on them is --ink ---- */
+  --marigold:       oklch(84% 0.165 80);     /* ink 10.34; also the selection colour */
+  --tomato:         oklch(66% 0.2 33);       /* ink 5.10; 3.16 as a UI mark on bright */
+  --grass:          oklch(76% 0.17 148);     /* ink 8.60 */
+  --sky:            oklch(84% 0.085 230);    /* ink 10.80 */
+  --teal:           oklch(62% 0.11 195);     /* ink 5.04; 3.20 as a UI mark on bright */
+  --bubble:         oklch(82% 0.1 355);      /* ink 9.51 */
+  --on-accent:      var(--ink);              /* text on any accent above */
+
+  /* ---- Colour: section grounds. Each home section sits on its own flat pale ground ---- */
+  --ground-about:   oklch(93% 0.04 230);     /* sky pale: ink 14.22, ink-soft 6.37, carbon 5.42 */
+  --ground-contact: oklch(93% 0.07 90);      /* sun pale: ink 14.12, ink-soft 6.32, carbon 5.38 */
+  --ground-work:    oklch(93% 0.05 155);     /* mint pale: ink 14.36, ink-soft 6.43, carbon 5.47 */
+  --ground-bold:    var(--marigold);         /* a full-colour block (a contact band, a big shape): ink text and ink links only */
+
+  /* ---- Colour: literal screens (laptop display, boot screen, monitor). The only dark left ---- */
+  --screen:         oklch(17% 0.03 265);
+  --screen-deep:    oklch(12% 0.03 265);
+  --screen-ink:     oklch(95% 0.012 250);    /* 16.56 on screen */
+  --screen-soft:    oklch(76% 0.03 255);     /* 8.93 on screen */
+  --screen-edge:    oklch(58% 0.04 258);     /* 4.47 on screen */
 
   /* ---- Colour: paper stock (each paper keeps its own stock) ----------- */
   --paper:          oklch(98.3% 0.006 95);   /* HVS white: banner, stock card */
@@ -30,11 +96,11 @@
   --ledger-blue:    oklch(74% 0.07 235);     /* cash-book row rules */
   --ledger-red:     oklch(64% 0.13 20);      /* cash-book column and margin rules */
 
-  /* ---- Colour: the one accent, and the one second colour -------------- */
-  --carbon:         oklch(43% 0.16 264);     /* ACCENT = the hand: handwriting, and whatever the visitor's hand moves or presses */
-  --carbon-deep:    oklch(34% 0.15 264);     /* pressed / active state of the accent */
-  --carbon-wash:    oklch(92% 0.03 264);     /* opaque carbon tint: handle hover, pressed link, pressed switch thumb */
-  --on-carbon:      oklch(98.5% 0.005 264);  /* text on carbon fills: 8.04 / 11.67 deep */
+  /* ---- Colour: the action colour, and the one second colour ----------- */
+  --carbon:         oklch(50% 0.19 32);      /* ACTION (legacy name): primary buttons, links, what the hand presses. 6.15 on bright */
+  --carbon-deep:    oklch(42% 0.16 32);      /* pressed / active state: 7.33 on carbon-wash */
+  --carbon-wash:    oklch(93% 0.04 35);      /* opaque action tint: hover, pressed link, pressed key */
+  --on-carbon:      oklch(99% 0.01 80);      /* text on carbon fills: 6.41 / 8.89 deep */
   --numbering:      oklch(47% 0.19 25);      /* SECOND COLOUR, one job: serial numbers printed on paper. Nothing else. */
 
   /* ---- Colour: light on paper (one softbox, north-west) --------------- */
@@ -57,15 +123,17 @@
   --ar-soft:        oklch(74% 0.03 165);
   --ar-mint:        oklch(85% 0.12 165);     /* Arus: mint accent, money in */
 
-  /* ---- Colour: the cabin (the laptop's stage; the one dark ground, added 2026-12-13) ---- */
-  --cabin:          oklch(15.5% 0.035 265);  /* stage ground: deep navy, lit only by the laptop's rim lights */
-  --cabin-deep:     oklch(11.5% 0.03 265);   /* wells and bars on the stage */
-  --cabin-ink:      oklch(95% 0.012 250);    /* text on cabin: about 15 to 1 */
-  --cabin-soft:     oklch(76% 0.03 255);     /* secondary text on cabin: about 8 to 1 */
-  --cabin-rule:     oklch(34% 0.04 262);     /* hairlines on cabin, decorative */
-  --cabin-edge:     oklch(58% 0.04 258);     /* control edges and focus on cabin: 3 to 1 or more */
-  --neon-cyan:      oklch(84% 0.13 205);     /* the right rim light, and the owner's FW mark */
-  --neon-pink:      oklch(70% 0.22 355);     /* the left rim light */
+  /* ---- Colour: the cabin names (2026-12-13), re-mapped 2026-12-14 to the bright system.
+          The cabin is no longer dark: each name now means its bright equivalent, so every
+          cabin-X-on-cabin-Y pair a component wrote stays a readable pair. For real dark, use --screen-*. ---- */
+  --cabin:          var(--bright);           /* now: the stage / page ground */
+  --cabin-deep:     var(--bright-card);      /* now: panels, chips, bars that sit on the ground */
+  --cabin-ink:      var(--ink);              /* now: text on those (17.09 on card) */
+  --cabin-soft:     var(--ink-soft);         /* now: secondary text (7.66 on card) */
+  --cabin-rule:     var(--rule);             /* now: decorative hairline */
+  --cabin-edge:     var(--rule-strong);      /* now: control edges (3.98) */
+  --neon-cyan:      var(--teal);             /* now: the cool accent mark (3.20 on bright) */
+  --neon-pink:      var(--tomato);           /* now: the warm accent mark (3.16 on bright) */
 
   /* ---- Type: families -------------------------------------------------- */
   --f-sans:   var(--font-sans), "Helvetica Neue", Arial, sans-serif;
@@ -247,6 +315,26 @@
   --dur-type-stagger: 110ms;                  /* between words */
 }
 
+/* ---- Bright system: stickers, hard shadows, playful motion (2026-12-14) ---- */
+:root {
+  --stroke-sticker:    var(--stroke-2) solid var(--ink);  /* the outline of a sticker, chip or pop button */
+  --r-sticker:         1rem;                              /* a sticker's or colour block's corner */
+  --r-pill:            999px;                             /* tags, chips, pill buttons */
+  --r-blob:            40% 60% 55% 45% / 50% 45% 55% 50%;  /* an organic big shape behind a heading or portrait */
+  --shadow-pop:        0.25rem 0.25rem 0 var(--ink);      /* hard offset shadow, resting */
+  --shadow-pop-l:      0.5rem 0.5rem 0 var(--ink);        /* hard offset shadow, lifted (hover) */
+  --shadow-pop-press:  0.0625rem 0.0625rem 0 var(--ink);  /* hard offset shadow, pressed */
+  --pop-lift:          -0.25rem;                          /* translate on hover so the shadow reads as a lift (move in x and y) */
+  --sticker-tilt:      -3deg;                             /* a sticker's resting rotation */
+  --sticker-tilt-alt:  2.5deg;                            /* its neighbour's, the other way */
+  --rule-bold:         var(--stroke-3) solid var(--ink); /* a thick section rule */
+  --ease-bounce:       cubic-bezier(0.34, 1.56, 0.64, 1); /* playful overshoot for pops, stickers, hovers */
+  --ease-out-soft:     cubic-bezier(0.22, 1, 0.36, 1);    /* calm settle for big moves */
+  --dur-pop:           320ms;                             /* a hover pop or a sticker landing */
+  --dur-pop-l:         560ms;                             /* a section's shapes entering */
+  --stagger-pop:       70ms;                              /* between items entering */
+}
+
 /* Names the foundation components were written against. New code uses the names above. */
 :root {
   --ground: var(--counter);
@@ -281,25 +369,8 @@
   --dur-slow: var(--dur-paper-travel);
 }
 
-/*
-  The cabin ground (2026-12-13): the home page sits on the laptop's dark stage from header to footer.
-  A page opts in with <main data-ground="cabin">; this block re-points the site-level tokens, so every
-  component that reads them follows with no dark-specific rule of its own. Case studies, /lab and 404 stay light.
-  Ratios computed from the oklch values (WCAG 2 relative luminance), not estimated:
-*/
-:root:has([data-ground="cabin"]) {
-  color-scheme: dark;
-  --counter:      var(--cabin);       /* ground */
-  --counter-deep: var(--cabin-deep);  /* hover pills, wells */
-  --ink:          var(--cabin-ink);   /* text: 16.93 on cabin, 17.65 on cabin-deep */
-  --ink-soft:     var(--cabin-soft);  /* secondary text: 9.13 on cabin, 9.51 on cabin-deep */
-  --rule:         var(--cabin-rule);  /* decorative hairlines only: 1.66 */
-  --rule-strong:  var(--cabin-edge);  /* control edges, link underlines: 4.57 on cabin, 4.77 on cabin-deep */
-  --carbon:       var(--neon-cyan);   /* the hand on the cabin: links, focus ring, selection: 12.53 on cabin, 13.06 on cabin-deep */
-  --carbon-deep:  oklch(92% 0.08 205);  /* pressed text: 11.64 on carbon-wash */
-  --carbon-wash:  oklch(28% 0.05 215);  /* pressed fill: cyan 9.20, ink 12.43 on it */
-  --on-carbon:    var(--cabin-deep);  /* text on a cyan fill (selection): 13.06 */
-}
+/* The cabin ground's dark re-point block was removed 2026-12-14: the home page's <main data-ground="cabin">
+   now uses the same bright tokens as every page. The attribute stays as a hook (Header.module.css positions by it). */
 
 /* touch: momentum scrolling already eases, so the laptop's picture trails the finger by half as much */
 @media (pointer: coarse) {
@@ -330,7 +401,60 @@
   --about-enter:       var(--s-6);              /* how far the heading, record and tools rise into view */
   --about-glow-pink:   color-mix(in oklch, var(--neon-pink) 55%, transparent);
   --about-glow-cyan:   color-mix(in oklch, var(--neon-cyan) 60%, transparent);
-  --about-glass:       color-mix(in oklch, var(--cabin-ink) 16%, transparent);
+  --about-glass:       color-mix(in oklch, var(--screen-ink) 16%, transparent); /* light on the picture's dark porthole glass */
   --about-scan:        color-mix(in oklch, var(--neon-cyan) 14%, transparent);
-  --about-chip:        color-mix(in oklch, var(--cabin-deep) 92%, transparent); /* chip ground over the picture: cabin-ink on it is about 16 to 1 */
+  --about-chip:        color-mix(in oklch, var(--cabin-deep) 92%, transparent); /* chip ground over the picture: now a near-white sticker; ink on it is 13 or more even over the picture's darkest pixels */
+}
+
+/* ---- CONTACT, EARLIER WORK AND FRAME owner (2026-12-14) ---- */
+:root {
+  --contact-dish:     clamp(9rem, 6rem + 12vw, 17rem); /* the beaming dish illustration */
+  --contact-marquee:  36s;                             /* one lap of the product-name credits */
+  --contact-wave:     2.4s;                            /* the dish's signal arcs pulsing outward */
+  --work-tile-h:      clamp(14rem, 10rem + 10vw, 22rem); /* the typographic face of an earlier-work tile */
+  --nf-planet:        clamp(12rem, 8rem + 16vw, 24rem); /* the 404's planet */
+}
+
+/* ---- ABOUT owner (2026-12-14) ---- */
+:root {
+  --about-swivel:     1400ms;                           /* the chair's turn from the monitor to the viewer (the turn back takes 3/4 of it) */
+}
+
+/* ---- HERO AND OUTRO owner (2026-12-14): the laptop stage on the bright ground ---- */
+:root {
+  /* the picture's framing around the text, per layout (LaptopStage.module.css). The script writes --laptop-in
+     (1 at p = 0, 0 by the time the lid is open) and --laptop-out (0 until pixy's hold ends, 1 by the fold);
+     the picture scales by these and slides right by --laptop-out-x, so the closing laptop moves out of the text */
+  --laptop-in-scale:    1;                    /* the shut laptop's size under the statement, portrait and default */
+  --laptop-out-scale:   1;
+  --laptop-out-x:       0%;
+  --laptop-in-scale-wide:  0.8;               /* landscape: smaller, so the statement and the row under it clear the lid */
+  --laptop-out-scale-wide: 0.62;              /* landscape: the closing laptop shrinks into the right-hand column */
+  --laptop-out-x-wide:     20%;               /* and slides right by this share of the stage */
+  --laptop-out-y:       0%;
+  --laptop-in-y:        0%;
+  --laptop-in-scale-tall:  0.78;              /* portrait: the shut laptop between the statement and the row under it */
+  --laptop-in-y-tall:      2%;
+  --laptop-out-scale-tall: 0.75;              /* portrait: the closing laptop shrinks and rises, clear of the text docked under it */
+  --laptop-out-y-tall:     -10%;
+  --laptop-outro-h-wide:   16rem;             /* the closing step's own height past its share, per layout: about its docked text */
+  --laptop-outro-h-tall:   17rem;
+  --laptop-work-w:         26ch;              /* landscape: the Work line's width, clear of the scattered base on its right */
+  --laptop-pic-h:          min(100svh, 56.25vw); /* landscape: the 16:9 picture's height inside the stage (it is contained) */
+  --laptop-work-foot:      0.36;              /* landscape: the Work line ends this far below the picture's middle, in picture heights: above the floor's reflections */
+  /* the contact shadow under the laptop, painted on the floor plane (live mode; the stills carry their own) */
+  --laptop-contact: radial-gradient(closest-side, color-mix(in oklch, var(--shade) 30%, transparent), color-mix(in oklch, var(--shade) 12%, transparent) 55%, transparent);
+  --laptop-floor-w: 20rem;                    /* the DOM box mapped onto the floor quad (the script reads this size) */
+  --laptop-floor-h: 15rem;
+}
+
+/* hero-liquid: the dot field behind the laptop that swirls away from the cursor like liquid (see HeroLiquid.tsx) */
+:root {
+  --liquid-gap:    1.75rem;                   /* between dots */
+  --liquid-dot:    0.1875rem;                 /* resting dot radius */
+  --liquid-reach:  9rem;                      /* how far from the cursor the field is pushed */
+  --liquid-push:   0.9;                       /* push strength: 1 is the cursor's own speed */
+  --liquid-spring: 0.035;                     /* how hard a dot pulls back home (per frame) */
+  --liquid-drag:   0.9;                       /* how much of a dot's speed survives a frame: lower is thicker liquid */
+  --liquid-alpha:  0.13;                      /* dot opacity */
 }

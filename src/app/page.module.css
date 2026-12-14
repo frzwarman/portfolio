@@ -1,4 +1,4 @@
-/* About, then Contact, each across the twelve columns. */
+/* About, across the twelve columns. */
 .rest {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -15,28 +15,168 @@
   }
 }
 
-/* Earlier work: a short ruled list last, after the contact. */
+/* Earlier work: full bleed on the pale mint ground; a heading column, then tiles of unequal width and tilt. */
 .earlier {
+  background: var(--ground-work);
+  border-top: var(--rule-bold);
+}
+.earlierInner {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--s-7) var(--s-5);
   width: min(100% - var(--gutter) * 2, var(--page));
   margin-inline: auto;
-  padding-block: 0 var(--s-10);
+  padding-block: var(--s-10);
+}
+.earlierHead {
+  grid-column: 1 / 5;
 }
 .heading {
-  font-family: var(--f-wide);
-  font-weight: 900;
+  font: 900 var(--t-h1)/var(--lh-head) var(--f-wide);
+  letter-spacing: var(--tr-h1);
 }
-.archive {
-  max-width: var(--measure);
-  margin-top: var(--s-5);
-  font-size: var(--t-body-sm);
-  line-height: var(--lh-body);
+.earlierLead {
+  max-width: var(--measure-cap);
+  margin-top: var(--s-4);
+  font: 400 var(--t-body)/var(--lh-body) var(--f-sans);
+  color: var(--ink-soft);
 }
-.archive > li {
-  padding-top: var(--s-3);
-  border-top: var(--hair) solid var(--rule);
+
+.tiles {
+  grid-column: 5 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--s-6);
+  align-items: start;
+}
+/* every other tile is narrower in feel: dropped lower and turned the other way */
+.tile {
+  display: grid;
+  border: var(--stroke-sticker);
+  border-radius: var(--r-sticker);
+  background: var(--bright-card);
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+  transform: rotate(var(--sticker-tilt));
+  transition:
+    transform var(--dur-pop) var(--ease-bounce),
+    box-shadow var(--dur-pop) var(--ease-out-soft);
+}
+.tile:nth-child(even) {
+  margin-top: var(--s-8);
+  transform: rotate(var(--sticker-tilt-alt));
+}
+/* lift under the hand or the keyboard, settle under the thumb */
+.tile:hover,
+.tile:focus-within {
+  transform: translate(var(--pop-lift), var(--pop-lift)) rotate(0deg);
+  box-shadow: var(--shadow-pop-l);
+}
+.tile:active {
+  transform: rotate(0deg);
+  box-shadow: var(--shadow-pop-press);
+}
+
+/* the typographic face: the name set large on a flat colour, its number in the corner */
+.face {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4);
+  min-height: var(--work-tile-h);
+  padding: var(--s-5);
+  border-bottom: var(--stroke-sticker);
+  background: var(--marigold);
+  font: 400 var(--t-h2)/var(--lh-display) var(--f-chunk);
+  color: var(--on-accent);
+  overflow-wrap: break-word; /* only when a single word cannot fit */
+}
+.tile:nth-child(3n + 2) .face {
+  background: var(--sky);
+}
+.tile:nth-child(3n + 3) .face {
+  background: var(--bubble);
+}
+.no {
+  align-self: flex-start;
+  white-space: nowrap;
+  font: 500 var(--t-mono)/1 var(--f-mono);
+}
+
+.body {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-5);
+}
+.name {
+  font: 700 var(--t-h3)/var(--lh-head) var(--f-sans);
+  letter-spacing: var(--tr-h3);
+}
+.note {
+  font: 400 var(--t-body-sm)/var(--lh-body) var(--f-sans);
+  color: var(--ink-soft);
 }
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--s-5);
+  gap: var(--s-2) var(--s-5);
+}
+.view {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: var(--hit);
+  font: 600 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
+  color: var(--carbon);
+  text-decoration: underline;
+  text-decoration-thickness: var(--stroke-2);
+  text-underline-offset: var(--underline-offset);
+}
+.view:active {
+  color: var(--carbon-deep);
+}
+.view svg {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+}
+
+/* the entrance: tiles rise in one after another as they scroll into view; static under reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .earlierHead,
+    .tile {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    .tile:nth-child(even) {
+      animation-range: entry 15% entry 85%;
+    }
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 var(--s-7);
+  }
+}
+
+@media (width < 48rem) {
+  .earlierInner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .earlierHead,
+  .tiles {
+    grid-column: 1;
+  }
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .face {
+    min-height: calc(var(--work-tile-h) * 0.6);
+  }
+  .tile:nth-child(even) {
+    margin-top: 0;
+  }
 }

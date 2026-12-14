@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { usePathname } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import NotFound from "@/app/not-found";
@@ -73,7 +73,7 @@ describe("Home page without JavaScript", () => {
   it("names each card's product for the view transition into its case study", () => {
     const { container } = renderHome();
     for (const slug of ["takar", "arus", "siteos", "pixy"]) {
-      const name = container.querySelector<HTMLElement>(`#${slug}-name span:last-child`)!;
+      const name = container.querySelector<HTMLElement>(`#${slug}-name > span:last-child`)!;
       expect(name.style.getPropertyValue("view-transition-name")).toBe(`name-${slug}`);
     }
   });
@@ -113,24 +113,11 @@ describe("Home page without JavaScript", () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it("shows the paper and three facts under each product", () => {
+  it("keeps each link's short phone label inside its full name, and keeps the facts out of the hero", () => {
     const { container } = renderHome();
     for (const slug of ["takar", "arus", "siteos", "pixy"]) {
       const article = container.querySelector<HTMLElement>(`#${slug}`)!;
-      expect(within(article).getByText("Paper:")).toBeInTheDocument();
-      expect(within(article).getByRole("list", { name: /facts$/ }).children).toHaveLength(3);
-    }
-    expect(screen.queryByText("Replaces:")).not.toBeInTheDocument();
-  });
-
-  it("folds the facts into a native disclosure and keeps each link's short phone label inside its full name", () => {
-    const { container } = renderHome();
-    for (const slug of ["takar", "arus", "siteos", "pixy"]) {
-      const article = container.querySelector<HTMLElement>(`#${slug}`)!;
-      const details = article.querySelector("details")!;
-      expect(details.querySelector("summary")).toHaveTextContent("facts");
-      expect(details).toContainElement(within(article).getByText("Paper:"));
-      expect(details.querySelector("ul")).toHaveAttribute("aria-label", expect.stringMatching(/facts$/));
+      expect(article.querySelector("details")).toBeNull();
       // the words a phone shows (everything outside the hidden spans) are part of the accessible name (WCAG 2.5.3)
       const links = Array.from(article.querySelectorAll("p > a")).slice(0, 3);
       expect(links).toHaveLength(3);
@@ -152,24 +139,63 @@ describe("Home page without JavaScript", () => {
     expect(archive).toHaveTextContent(/follow-along/);
   });
 
-  it("orders the page hero, About, Contact, then the earlier work", () => {
+  it("orders the page hero, About, the earlier work, then Contact as the closing act", () => {
     const { container } = renderHome();
-    const order = ["top", "about", "contact", "earlier"].map((id) => container.querySelector(`#${id}`)!);
+    const order = ["top", "about", "earlier", "contact"].map((id) => container.querySelector(`#${id}`)!);
     for (let i = 1; i < order.length; i++) {
       expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
   });
 
-  it("closes on the contact: the address as text, then WhatsApp, LinkedIn and GitHub", () => {
+  it("closes on the contact: one Email me button, the address as text, then WhatsApp, LinkedIn and GitHub as tiles", () => {
     const { container } = renderHome();
     const contact = container.querySelector<HTMLElement>("#contact")!;
     const links = within(contact).getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("href")!.split(/[:/]+/)[1])).toEqual(["farizwarman@gmail.com", "wa.me", "www.linkedin.com", "github.com"]);
-    expect(contact).toHaveTextContent("farizwarman@gmail.com");
-    // the link's visible words are its name (no hidden verb column, WCAG 2.5.3); the mailto has no external arrow
-    expect(links[0]).toHaveAccessibleName("farizwarman@gmail.com");
-    expect(links[0].querySelector("svg")).toBeNull();
-    expect(contact.querySelector("[aria-hidden='true']:not(svg)")).toBeNull();
+    expect(links.map((link) => link.getAttribute("href")!.split(/[:/]+/)[1])).toEqual(["farizwarman@gmail.com", "farizwarman@gmail.com", "wa.me", "www.linkedin.com", "github.com"]);
+    expect(links[0]).toHaveAccessibleName("Email me");
+    // the link's visible words are its name (WCAG 2.5.3); the mailto has no external arrow
+    expect(links[1]).toHaveAccessibleName("farizwarman@gmail.com");
+    expect(links[1].querySelector("svg")).toBeNull();
+    // each tile shows the real handle from the config, not an invented one
+    expect(links[3]).toHaveTextContent("linkedin.com/in/frzwarman");
+    expect(links[4]).toHaveTextContent("github.com/frzwarman");
+    // the product-name credits are decoration; the only hidden things are it and the drawings
+    for (const hidden of Array.from(contact.querySelectorAll("[aria-hidden='true']:not(svg)"))) {
+      expect(hidden.querySelector("a, button")).toBeNull();
+    }
+  });
+
+  it("says what the owner can help with, each line tied to a product in the config", () => {
+    const { container } = renderHome();
+    const contact = container.querySelector<HTMLElement>("#contact")!;
+    const list = within(contact).getByRole("heading", { name: "What I can help with" }).nextElementSibling as HTMLElement;
+    expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+    expect(list).toHaveTextContent("sole developer");
+    for (const name of ["Takar", "Arus", "SiteOS", "Pixy"]) expect(list).toHaveTextContent(name);
+    expect(contact).not.toHaveTextContent(/rate|per hour|replies within|available from/i);
+  });
+
+  it("copies the address and confirms it politely, or says where to select it when the clipboard refuses", async () => {
+    const { container } = renderHome();
+    const contact = container.querySelector<HTMLElement>("#contact")!;
+    const status = within(contact).getByRole("status");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    fireEvent.click(within(contact).getByRole("button", { name: "Copy the address" }));
+    expect(await within(contact).findByText(/^Copied farizwarman@gmail\.com/)).toBe(status);
+    expect(writeText).toHaveBeenCalledWith("farizwarman@gmail.com");
+    writeText.mockRejectedValueOnce(new Error("denied"));
+    fireEvent.click(within(contact).getByRole("button", { name: "Copy the address" }));
+    expect(await within(contact).findByText(/blocked/)).toBe(status);
+  });
+
+  it("shows each earlier piece as a tile with its name, its note and a named way to view it", () => {
+    renderHome();
+    const tiles = within(screen.getByRole("list", { name: "Earlier work" })).getAllByRole("listitem");
+    expect(tiles).toHaveLength(2);
+    expect(within(tiles[0]).getByRole("heading", { level: 3 })).toHaveTextContent("3D Soda Can");
+    expect(within(tiles[0]).getByRole("link", { name: /^Visit 3D Soda Can/ })).toBeInTheDocument();
+    expect(within(tiles[1]).getByRole("link", { name: /^View the source of Pokédex/ })).toBeInTheDocument();
   });
 
   it("has the about section with the tools", () => {
@@ -217,27 +243,11 @@ describe("Hero", () => {
     expect(h1s[0]).toHaveTextContent(/^I build the software that replaces the paperwork\.$/);
   });
 
-  // the Title field repeated "Now" in other casing (C3, R9): the row keeps city and current job
-  it("shows the owner row as two fields: city and now", () => {
-    const owner = hero().querySelector("dl")!;
-    const fields = Array.from(owner.children).map((field) => [
-      field.querySelector("dt")!.textContent,
-      field.querySelector("dd")!.textContent,
-    ]);
-    expect(fields).toEqual([
-      ["City", "JakartaIndonesia"],
-      ["Now", "Front End EngineerPensieve"],
-    ]);
-    expect(hero().textContent!.match(/front.end engineer/gi)).toHaveLength(1);
-  });
-
-  it("says who the work is for, cues the scroll and names the stickers on the lid", () => {
+  it("says it in one line, cues the scroll, and keeps the first screen to the statement", () => {
     const top = hero();
-    expect(
-      within(top).getByText("Four products for cafes, households, small shops and personal photos. I was the sole developer on each."),
-    ).toBeInTheDocument();
+    expect(within(top).getByText("Four products, built alone.")).toBeInTheDocument();
     expect(within(top).getByText("Scroll to open it")).toBeInTheDocument();
-    expect(within(top).getByText("On the lid: the four papers these products replaced.")).toBeInTheDocument();
+    expect(top.querySelector("dl")).toBeNull();
   });
 });
 
@@ -247,12 +257,14 @@ describe("Laptop hero", () => {
     expect(document.getElementById("main")).toHaveAttribute("data-ground", "cabin");
   });
 
-  it("pins a stage that holds only the laptop, whose poster is decorative and loads first", () => {
+  it("pins a stage that holds the laptop over a decorative dot field, whose poster is decorative and loads first", () => {
     const { container } = renderHome();
     const pin = container.querySelector<HTMLElement>("[data-laptop-pin]")!;
     const stageBox = pin.firstElementChild!;
-    expect(stageBox.children).toHaveLength(1);
-    const stage = stageBox.firstElementChild!;
+    // the cursor's dot field (decorative, hidden until it runs) sits behind the laptop
+    expect(stageBox.children).toHaveLength(2);
+    expect(stageBox.firstElementChild).toHaveAttribute("aria-hidden", "true");
+    const stage = stageBox.lastElementChild!;
     expect(stage).toHaveAttribute("data-laptop-stage");
     const poster = stage.querySelector("img")!;
     expect(poster).toHaveAttribute("alt", "");
@@ -271,6 +283,20 @@ describe("Laptop hero", () => {
     expect(steps.map((step) => step.dataset.step)).toEqual(["intro", "work", "takar", "arus", "siteos", "pixy", "outro"]);
     // every step but the last is as long as its share of the show
     expect(steps.map((step) => step.style.getPropertyValue("--span"))).toEqual(["0.285", "0.09", "0.13", "0.13", "0.13", "0.165", "0.07"]);
+  });
+
+  // the outro used to dock centred across the top of the stage, where the shutting lid came back up under its links
+  it("docks the closing text like every card: in the column on a wide stage, under the laptop on a tall one", () => {
+    const css = readFileSync(path.join(__dirname, "LaptopHero.module.css"), "utf8");
+    const outro = Array.from(css.matchAll(/\.dock\.outro \{([^}]*)\}/g), (m) => m[1]).join(" ");
+    expect(outro).not.toMatch(/translate|margin-inline: auto|text-align: center/);
+    // on a wide stage Work keeps to the column's foot, clear of the scattered base, and above the Touch Bar
+    const work = css.match(/--laptop-layout: wide;[\s\S]*?\.dock\.work \{([^}]*)\}/)![1];
+    expect(work).toContain("width: min(var(--laptop-col), var(--laptop-work-w));");
+    expect(work).toContain("calc(100svh - var(--dock) - var(--laptop-bar) - var(--laptop-bar-gap) * 2 - 100%)");
+    // the closing step holds its text as long as the text is tall, per layout
+    expect(css).toContain("--laptop-outro-h: var(--laptop-outro-h-wide);");
+    expect(css).toContain("--laptop-outro-h: var(--laptop-outro-h-tall);");
   });
 
   it("makes the steps themselves the anchors, so /#top, /#work and /#takar land on docked text", () => {
@@ -295,16 +321,13 @@ describe("Laptop hero", () => {
   });
 
   // the show ends by inviting contact (C1, S1): email first, then the contact section, then the rest
-  it("opens the work on one line and closes it with the ask: email, contact, then the earlier work and About", () => {
+  it("opens the work on one line and closes it with the ask: email, then contact", () => {
     const { container } = renderHome();
-    expect(screen.getByText("Four products, taken out of the machine one at a time.")).toBeInTheDocument();
     const outro = container.querySelector<HTMLElement>("[data-step='outro']")!;
     expect(outro).toHaveTextContent("That is everything on the machine today.");
     expect(within(outro).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["Email me", "mailto:farizwarman@gmail.com"],
       ["Contact", "/#contact"],
-      ["Earlier work", "/#earlier"],
-      ["About", "/#about"],
     ]);
     expect(container.querySelector("#earlier")).toContainElement(screen.getByRole("list", { name: "Earlier work" }));
   });
@@ -336,6 +359,7 @@ describe("Footer", () => {
     const list = screen.getByRole("list", { name: "Contact" });
     expect(within(list).getAllByRole("link").map((link) => link.getAttribute("href")!.split(/[:/]+/)[1])).toEqual(["farizwarman@gmail.com", "wa.me", "www.linkedin.com", "github.com"]);
     expect(screen.getByRole("contentinfo")).not.toHaveTextContent("front-end engineer in Jakarta");
+    expect(screen.getByRole("link", { name: "Email me" })).toHaveAttribute("href", "mailto:farizwarman@gmail.com");
   });
 });
 
@@ -344,13 +368,12 @@ describe("404", () => {
     render(<NotFound />);
     const h1s = screen.getAllByRole("heading", { level: 1 });
     expect(h1s).toHaveLength(1);
-    expect(h1s[0]).toHaveTextContent("There is no table 404.");
+    expect(h1s[0]).toHaveTextContent("This is not the page you are looking for.");
     expect(screen.getByRole("link", { name: "See the work" })).toHaveAttribute("href", "/#work");
   });
 
-  it("shows the blank form, serial 0404, as decoration", () => {
+  it("keeps the planet drawing out of the accessibility tree", () => {
     const { container } = render(<NotFound />);
-    const serial = within(container).getByText("0404");
-    expect(serial.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(container.querySelector("main > svg")).toHaveAttribute("aria-hidden", "true");
   });
 });
