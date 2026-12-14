@@ -1,6 +1,6 @@
 /*
   The live desk: an ambient layer aligned to the picture (every box in percent of desk.webp), the five objects as
-  buttons, and the panel they open beside the picture. Ambient loops run only while the layer is [data-live]
+  buttons, and the panel they open beside the picture. The beacons pulse only while the layer is [data-live]
   (on screen, tab visible) and never under reduced motion. Animated: transform, opacity and clip-path only.
 */
 .layer {
@@ -35,100 +35,19 @@
   height: var(--h);
 }
 
-/* the swivel: frames of the person at the desk, drawn over desk.webp once the resting frame has decoded */
-.swivel {
+/* the swivel: frames of the person at the desk, drawn over desk.webp once the resting frame has decoded;
+   the loop: the same view as a short film of the desk at work, over the resting frame while the chair faces the desk */
+.swivel,
+.loop {
   inset: 0;
   width: 100%;
   height: 100%;
   border-radius: var(--r-sticker);
   opacity: 0;
 }
-.swivel[data-shown] {
+.swivel[data-shown],
+.loop[data-shown] {
   opacity: 1;
-}
-
-/* the porthole: stars drifting, one shooting star, a glint turning on the glass */
-.glass {
-  overflow: hidden;
-  border-radius: 50%;
-}
-.stars {
-  inset: 0;
-}
-.stars i {
-  position: absolute;
-  width: var(--about-star);
-  height: var(--about-star);
-  border-radius: 50%;
-  background: var(--screen-ink);
-  opacity: 0.25;
-}
-.comet {
-  left: 6%;
-  top: 34%;
-  width: 34%;
-  height: var(--about-star);
-  rotate: var(--about-comet-angle);
-  background: linear-gradient(to right, transparent, var(--screen-ink));
-  opacity: 0;
-}
-.glint {
-  inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(from 0turn, transparent 0 58%, var(--about-glass) 66%, transparent 74%);
-  opacity: 0.5;
-}
-
-/* the monitor's refresh line and cursor */
-.screen {
-  overflow: hidden;
-}
-.sweep {
-  inset: 0 0 auto;
-  height: 22%;
-  background: linear-gradient(to bottom, transparent, var(--about-scan), transparent);
-  transform: translateY(-100%);
-}
-.caret {
-  background: var(--ar-mint);
-  opacity: 0;
-}
-
-/* the boombox: an equaliser over its little display, rings off both speakers */
-.eq {
-  display: flex;
-  gap: 10%;
-  align-items: flex-end;
-}
-.eq i {
-  flex: 1;
-  height: 100%;
-  background: var(--sky);
-  transform-origin: bottom;
-  transform: scaleY(0.3);
-}
-.eq i:nth-child(even) {
-  background: var(--bubble);
-}
-.speaker {
-  border: var(--about-ring) solid var(--sky);
-  border-radius: 50%;
-  opacity: 0;
-}
-.speaker[data-pink] {
-  border-color: var(--bubble);
-}
-
-/* the toy robot's eyes and antenna */
-.eye {
-  border-radius: 50%;
-  background: var(--sky);
-  opacity: 0.8;
-}
-.antenna {
-  border-radius: 50%;
-  background: var(--tomato);
-  opacity: 0.6;
 }
 
 /* a beacon on each object that opens */
@@ -158,112 +77,11 @@
   .swivel[data-shown] {
     transition: opacity var(--dur-pop-l) var(--ease-out-soft);
   }
-  .layer[data-live] .stars {
-    animation: drift var(--about-drift) linear infinite alternate;
-  }
-  .layer[data-live] .stars i {
-    animation: twinkle var(--about-twinkle) ease-in-out infinite;
-    animation-delay: calc(var(--about-twinkle) * var(--i) / -7);
-  }
-  .layer[data-live] .comet {
-    animation: comet var(--about-comet) var(--ease-paper) infinite;
-  }
-  .layer[data-live] .glint {
-    animation: spin var(--about-glint) linear infinite;
-  }
-  .layer[data-live] .sweep {
-    animation: sweep var(--about-sweep) linear infinite;
-  }
-  .layer[data-live] .caret {
-    animation: caret var(--about-caret) step-end infinite;
-  }
-  .layer[data-live] .eq i {
-    animation: bar var(--beat, var(--about-beat)) ease-in-out infinite alternate;
-    animation-delay: calc(var(--beat, var(--about-beat)) * var(--i) / -3);
-  }
-  .layer[data-live] .speaker {
-    animation: ring var(--beat, var(--about-beat)) ease-out infinite;
-  }
-  .layer[data-live] [data-hot] {
-    --beat: var(--about-beat-hot);
-  }
-  .layer[data-live] .eye {
-    animation: blink var(--about-blink) linear infinite;
-  }
-  .layer[data-live] .antenna {
-    animation: twinkle var(--about-ping) ease-in-out infinite;
-  }
   .layer[data-live] .beacon::after {
     animation: ping var(--about-ping) var(--ease-paper) infinite;
   }
 }
 
-@keyframes drift {
-  to {
-    transform: translateX(-6%);
-  }
-}
-@keyframes twinkle {
-  50% {
-    opacity: 1;
-  }
-}
-@keyframes comet {
-  0% {
-    opacity: 0;
-    transform: translateX(-100%);
-  }
-  3% {
-    opacity: 0.9;
-  }
-  9%,
-  100% {
-    opacity: 0;
-    transform: translateX(240%);
-  }
-}
-@keyframes spin {
-  to {
-    transform: rotate(1turn);
-  }
-}
-@keyframes sweep {
-  to {
-    transform: translateY(460%);
-  }
-}
-@keyframes caret {
-  50% {
-    opacity: 1;
-  }
-}
-@keyframes bar {
-  to {
-    transform: scaleY(1);
-  }
-}
-@keyframes ring {
-  0% {
-    opacity: 0.9;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.35);
-  }
-}
-@keyframes blink {
-  0%,
-  94%,
-  100% {
-    opacity: 0.8;
-    transform: scaleY(1);
-  }
-  96% {
-    opacity: 0.2;
-    transform: scaleY(0.1);
-  }
-}
 @keyframes ping {
   0% {
     opacity: 0.9;

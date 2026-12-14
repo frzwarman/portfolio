@@ -382,27 +382,14 @@
 /* ---- About: the live desk (2026-12-13). Loops are slow and small; everything stops under reduced motion. ---- */
 :root {
   --about-tilt:        1.25deg;                 /* how far the desk leans toward a fine pointer */
-  --about-twinkle:     3.6s;                    /* one star's twinkle */
-  --about-drift:       90s;                     /* the starfield drifting past the porthole */
-  --about-glint:       28s;                     /* one turn of the light on the porthole glass */
-  --about-comet:       13s;                     /* a shooting star crosses the porthole once per this */
-  --about-beat:        0.5s;                    /* the boombox at 120 bpm */
-  --about-beat-hot:    0.25s;                   /* and double time while its panel is open */
-  --about-blink:       5.5s;                    /* the toy robot blinks once per this */
-  --about-caret:       1.1s;                    /* the monitor's cursor */
-  --about-sweep:       7s;                      /* a refresh line rolling down the monitor */
   --about-flicker:     9s;                      /* the neon sign stutters once per this */
   --about-ping:        2.4s;                    /* a hotspot's beacon */
-  --about-comet-angle: 28deg;                   /* its heading, down and to the right */
-  --about-star:        2px;                     /* a star */
   --about-beacon:      0.75rem;                 /* a hotspot's beacon dot */
   --about-ring:        var(--stroke-2);         /* the outline round an open object */
   --about-rise:        var(--s-4);              /* how far a panel rises as it opens */
   --about-enter:       var(--s-6);              /* how far the heading, record and tools rise into view */
   --about-glow-pink:   color-mix(in oklch, var(--neon-pink) 55%, transparent);
   --about-glow-cyan:   color-mix(in oklch, var(--neon-cyan) 60%, transparent);
-  --about-glass:       color-mix(in oklch, var(--screen-ink) 16%, transparent); /* light on the picture's dark porthole glass */
-  --about-scan:        color-mix(in oklch, var(--neon-cyan) 14%, transparent);
   --about-chip:        color-mix(in oklch, var(--cabin-deep) 92%, transparent); /* chip ground over the picture: now a near-white sticker; ink on it is 13 or more even over the picture's darkest pixels */
 }
 

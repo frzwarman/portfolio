@@ -64,38 +64,38 @@ describe("the live desk", () => {
   it("names each object as a button, left to right across the picture", async () => {
     const { buttons } = await renderDesk();
     expect(buttons.map((b) => b.textContent)).toEqual([
-      "Toy robot, Toolbox",
+      "Nightstand, Toolbox",
       "Frames, The work",
-      "Boombox, How I build",
+      "Speaker, How I build",
       "Monitor, Work and study",
-      "Porthole, Where I am",
+      "Window, Where I am",
     ]);
     for (const b of buttons) expect(b).toHaveAttribute("aria-expanded", "false");
   });
 
   it("opens a panel that takes focus, and Escape closes it and returns focus", async () => {
     const { user, buttons } = await renderDesk();
-    const porthole = buttons[4];
-    await user.click(porthole);
-    const panel = screen.getByRole("dialog", { name: /^Porthole\W+Where I am$/ });
-    expect(porthole).toHaveAttribute("aria-expanded", "true");
-    expect(porthole).toHaveAttribute("aria-controls", panel.id);
+    const pane = buttons[4];
+    await user.click(pane);
+    const panel = screen.getByRole("dialog", { name: /^Window\W+Where I am$/ });
+    expect(pane).toHaveAttribute("aria-expanded", "true");
+    expect(pane).toHaveAttribute("aria-controls", panel.id);
     expect(panel).toHaveFocus();
     expect(panel).toHaveTextContent("Jakarta, Indonesia");
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(porthole).toHaveFocus();
-    expect(porthole).toHaveAttribute("aria-expanded", "false");
+    expect(pane).toHaveFocus();
+    expect(pane).toHaveAttribute("aria-expanded", "false");
   });
 
   it("closes from its visible Close button too, and switches between objects", async () => {
     const { user, buttons } = await renderDesk();
     await user.click(buttons[2]);
-    const tracks = screen.getByRole("dialog", { name: /^Boombox\W+How I build$/ });
+    const tracks = screen.getByRole("dialog", { name: /^Speaker\W+How I build$/ });
     expect(within(tracks).getByText(/A retry never becomes a second order/)).toBeInTheDocument();
     expect(within(tracks).getAllByRole("link", { name: "Takar" })[0]).toHaveAttribute("href", "/projects/takar");
     await user.click(buttons[0]);
-    expect(screen.getByRole("dialog", { name: /^Toy robot\W+Toolbox$/ })).toHaveTextContent("Supabase and Postgres row-level security");
+    expect(screen.getByRole("dialog", { name: /^Nightstand\W+Toolbox$/ })).toHaveTextContent("Supabase and Postgres row-level security");
     expect(buttons[2]).toHaveAttribute("aria-expanded", "false");
     await user.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();

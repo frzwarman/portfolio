@@ -33,11 +33,11 @@ type Spot = { id: string; object: string; title: string; hit: CSSProperties; bea
 /** Left to right across the picture, which is also the tab order. */
 export const SPOTS: readonly Spot[] = [
   {
-    id: "robot",
-    object: "Toy robot",
+    id: "nightstand",
+    object: "Nightstand",
     title: "Toolbox",
-    hit: box(168, 422, 272, 669),
-    beacon: box(204, 594, 216, 606),
+    hit: box(111, 486, 300, 657),
+    beacon: box(199, 490, 211, 502),
     body: () => (
       <>
         <p>What I build with.</p>
@@ -67,11 +67,11 @@ export const SPOTS: readonly Spot[] = [
     ),
   },
   {
-    id: "boombox",
-    object: "Boombox",
+    id: "speaker",
+    object: "Speaker",
     title: "How I build",
-    hit: box(320, 142, 462, 234),
-    beacon: box(379, 144, 391, 156),
+    hit: box(331, 183, 457, 231),
+    beacon: box(388, 168, 400, 180),
     body: () => (
       <ol className={s.rows} data-stagger>
         {tracks.map(({ project, fact }, i) => (
@@ -116,11 +116,11 @@ export const SPOTS: readonly Spot[] = [
     ),
   },
   {
-    id: "porthole",
-    object: "Porthole",
+    id: "window",
+    object: "Window",
     title: "Where I am",
-    hit: box(778, 40, 1146, 405),
-    beacon: box(1106, 90, 1118, 102),
+    hit: box(793, 50, 1164, 400),
+    beacon: box(1120, 70, 1132, 82),
     body: () => (
       <>
         <p className={s.big}>
@@ -192,38 +192,15 @@ const ME = {
   ),
 };
 
+/** The loop of the desk at work (the same camera as desk.webp; its first frame is swivel frame 00). */
+const loopSrc = (small: boolean) => `/laptop/me/loop${small ? "-960" : ""}.mp4`;
+
 /** The scene's ambient life, aligned to the picture; decorative, so hidden from assistive tech. */
-function Ambient({ open, canvas }: { open: string | null; canvas: Ref<HTMLCanvasElement> }) {
-  const stars = [
-    [8, 42], [14, 64], [20, 30], [24, 80], [30, 56], [36, 90], [42, 68], [50, 84], [58, 62],
-    [66, 92], [72, 72], [80, 60], [86, 80], [18, 50], [46, 52], [90, 66],
-  ];
+function Ambient({ open, canvas, video }: { open: string | null; canvas: Ref<HTMLCanvasElement>; video: Ref<HTMLVideoElement> }) {
   return (
     <div className={s.ambient} aria-hidden="true">
       <canvas ref={canvas} className={s.swivel} />
-      <div className={s.glass} style={box(821, 82, 1101, 362)}>
-        <div className={s.stars}>
-          {stars.map(([x, y], i) => (
-            <i key={i} style={{ left: `${x}%`, top: `${y}%`, "--i": i } as CSSProperties} />
-          ))}
-        </div>
-        <i className={s.comet} />
-        <i className={s.glint} />
-      </div>
-      <div className={s.screen} style={box(562, 324, 725, 465)}>
-        <i className={s.sweep} />
-      </div>
-      <i className={s.caret} style={box(622, 383, 625, 397)} />
-      <div className={s.eq} data-hot={open === "boombox" || undefined} style={box(372, 186, 397, 200)}>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <i key={i} style={{ "--i": i } as CSSProperties} />
-        ))}
-      </div>
-      <i className={s.speaker} data-hot={open === "boombox" || undefined} style={box(324, 179, 372, 227)} />
-      <i className={s.speaker} data-hot={open === "boombox" || undefined} data-pink style={box(396, 179, 444, 227)} />
-      <i className={s.eye} style={box(181, 478, 196, 492)} />
-      <i className={s.eye} style={box(209, 478, 224, 492)} />
-      <i className={s.antenna} style={box(216, 419, 228, 431)} />
+      <video ref={video} className={s.loop} muted loop playsInline preload="none" tabIndex={-1} />
       {SPOTS.map((spot) => (
         <i key={spot.id} className={s.beacon} data-hot={open === spot.id || undefined} style={spot.beacon} />
       ))}
@@ -239,6 +216,9 @@ export default function AboutDeskLayer() {
   const root = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const hover = useRef(false);
+  const away = useRef(false); // turning, or facing the viewer: the frames have the picture then
   const figure = useRef<HTMLButtonElement>(null);
   const waapi = useRef<Waapi | null>(null);
   const frames = useRef<(Frame | undefined)[]>([]);
@@ -250,6 +230,14 @@ export default function AboutDeskLayer() {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const spot = open === ME.id ? ME : SPOTS.find((x) => x.id === open);
 
+  /** The loop plays while the desk is on screen and the chair faces it; a mouse over the picture holds everything still. */
+  const sync = () => {
+    const v = video.current;
+    if (!v || !v.getAttribute("src")) return; // reduced motion: no film at all
+    v.toggleAttribute("data-shown", !away.current && v.readyState >= 2);
+    if (root.current?.hasAttribute("data-live") && !away.current && !hover.current) v.play()?.catch(() => {});
+    else if (!v.paused) v.pause();
+  };
   /** Fetches and decodes one frame off the main thread where the browser can; a failure leaves desk.webp showing. */
   const load = async (i: number) => {
     if (frames.current[i]) return frames.current[i];
@@ -295,6 +283,9 @@ export default function AboutDeskLayer() {
   const turn = async (toFront: boolean) => {
     if (turning.current) return;
     turning.current = true;
+    away.current = true;
+    sync();
+    if (video.current?.readyState) video.current.currentTime = 0; // it comes back on the resting frame
     if (!toFront) {
       setOpen(null);
       figure.current?.focus();
@@ -307,6 +298,8 @@ export default function AboutDeskLayer() {
     if (all && duration && !reduced()) await play(toFront ? duration : duration * 0.75, toFront ? swivelFrame : backFrame);
     else ok = await jump(toFront ? LAST : 0);
     turning.current = false;
+    away.current = ok ? toFront : front;
+    sync();
     if (!ok) return; // the frames did not load: say nothing turned
     setFront(toFront);
     if (toFront) setOpen(ME.id);
@@ -348,7 +341,13 @@ export default function AboutDeskLayer() {
     const el = root.current!;
     const frame = el.parentElement!;
     let seen = typeof IntersectionObserver !== "function";
-    const live = () => el.toggleAttribute("data-live", seen && !document.hidden);
+    const live = () => (el.toggleAttribute("data-live", seen && !document.hidden), sync());
+    const film = video.current!;
+    if (!reduce) film.src = loopSrc(small.current);
+    film.addEventListener("loadeddata", sync);
+    const still = (e: PointerEvent) => e.pointerType === "mouse" && ((hover.current = e.type === "pointerenter"), sync());
+    frame.addEventListener("pointerenter", still);
+    frame.addEventListener("pointerleave", still);
     const io = typeof IntersectionObserver === "function" ? new IntersectionObserver(([e]) => ((seen = e.isIntersecting), live())) : null;
     io?.observe(frame);
     document.addEventListener("visibilitychange", live);
@@ -374,6 +373,9 @@ export default function AboutDeskLayer() {
     return () => {
       io?.disconnect();
       document.removeEventListener("visibilitychange", live);
+      film.removeEventListener("loadeddata", sync);
+      frame.removeEventListener("pointerenter", still);
+      frame.removeEventListener("pointerleave", still);
       frame.removeEventListener("pointermove", lean);
       frame.removeEventListener("pointerleave", rest);
       rest();
@@ -413,7 +415,7 @@ export default function AboutDeskLayer() {
 
   return (
     <div ref={root} className={s.layer} data-open={open ?? undefined} onKeyDown={onKey}>
-      <Ambient open={open} canvas={canvas} />
+      <Ambient open={open} canvas={canvas} video={video} />
       <div className={s.figure} style={ME.hit}>
         <button
           ref={figure}
