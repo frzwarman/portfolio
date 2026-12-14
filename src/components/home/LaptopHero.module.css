@@ -103,8 +103,31 @@
 }
 /* HeroStatement types its words in like keys */
 .statement > span {
+  position: relative;
   display: inline-block;
   white-space: pre;
+}
+/* under the cursor a word becomes ASCII art (HeroStatement): the real letters go clear, the art sits on top */
+.statement > span[data-ascii] {
+  color: transparent;
+}
+.statement > span[data-ascii]:last-child {
+  background: transparent;
+  box-shadow: none;
+}
+.statement > span > [data-ascii-art] {
+  position: absolute;
+  inset: 0;
+  font-family: var(--f-mono);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--ink);
+  text-transform: none;
+  white-space: pre;
+  pointer-events: none;
+  display: grid;
+  place-content: center;
 }
 /* the last word, the thing replaced, is a marigold sticker slapped on the line */
 .statement > span:last-child {
@@ -431,6 +454,10 @@
   }
   .dock.intro > * {
     max-width: none;
+  }
+  /* ...except the statement's words, which turn to ASCII under the cursor */
+  .dock.intro .statement > span {
+    pointer-events: auto;
   }
   .dock.intro .foot {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);

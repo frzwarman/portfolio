@@ -5,6 +5,10 @@ import { useEffect, useRef } from "react";
 /**
  * The statement, one word per span. The words type in one after another (a short step each, like keys); the timing
  * is the --dur-type-* tokens. The text is in the HTML from the first byte; reduced motion gets it still.
+ *
+ * Under a fine pointer, the word the cursor is on turns into black and white ASCII art drawn from its own letter
+ * shapes (the sticker word as a solid block with the letters cut out); the characters shuffle briefly, then settle.
+ * The real word stays in the DOM underneath, so reading and copying are untouched.
  */
 export function HeroStatement({ text, className }: { text: string; className?: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
@@ -31,6 +35,115 @@ export function HeroStatement({ text, className }: { text: string; className?: s
     return () => {
       anims.forEach((a) => a.cancel());
       delete el.dataset.live;
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof matchMedia !== "function" || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const scratch = document.createElement("canvas");
+    const ctx = scratch.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return;
+    const raf = new Map<HTMLElement, number>();
+
+    const art = (span: HTMLElement, sticker: boolean) => {
+      const cs = getComputedStyle(span);
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const cellRaw = cs.getPropertyValue("--ascii-cell").trim();
+      const cell = cellRaw.endsWith("rem") ? parseFloat(cellRaw) * rem : parseFloat(cellRaw) || 8;
+      const ramp = (cs.getPropertyValue("--ascii-ramp").trim().replace(/^["']|["']$/g, "") || " .:-=+*#%@").split("");
+      const mono = getComputedStyle(document.documentElement).getPropertyValue("--f-mono").trim() || "monospace";
+      ctx.font = `${cell}px ${mono}`;
+      const charW = ctx.measureText("M").width || cell * 0.6;
+      const w = span.offsetWidth;
+      const h = span.offsetHeight;
+      const cols = Math.max(1, Math.round(w / charW));
+      const rows = Math.max(1, Math.round(h / cell));
+      const S = 4; // samples per cell side
+      scratch.width = cols * S;
+      scratch.height = rows * S;
+      ctx.setTransform((cols * S) / w, 0, 0, (rows * S) / h, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#000";
+      if (sticker) {
+        // the sticker: a solid block with the letters knocked out
+        const r = parseFloat(cs.borderTopLeftRadius) || 0;
+        ctx.beginPath();
+        ctx.roundRect(0, 0, w, h, r);
+        ctx.fill();
+        ctx.globalCompositeOperation = "destination-out";
+      }
+      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      ctx.textBaseline = "middle";
+      const word = (span.firstChild?.textContent ?? "").trim().toUpperCase();
+      ctx.fillText(word, parseFloat(cs.paddingLeft) + (parseFloat(cs.borderLeftWidth) || 0), h / 2);
+      ctx.globalCompositeOperation = "source-over";
+      const data = ctx.getImageData(0, 0, cols * S, rows * S).data;
+      const lines: string[] = [];
+      for (let y = 0; y < rows; y++) {
+        let line = "";
+        for (let x = 0; x < cols; x++) {
+          let a = 0;
+          for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) a += data[((y * S + j) * cols * S + x * S + i) * 4 + 3];
+          const cover = a / (S * S * 255);
+          line += ramp[Math.min(ramp.length - 1, Math.round(cover * (ramp.length - 1)))];
+        }
+        lines.push(line);
+      }
+      return { lines, ramp, cell };
+    };
+
+    const enter = (e: PointerEvent) => {
+      const span = (e.target as HTMLElement).closest<HTMLElement>("[data-w]");
+      if (!span || span.dataset.ascii !== undefined) return;
+      const sticker = span === span.parentElement?.lastElementChild;
+      const { lines, ramp, cell } = art(span, sticker);
+      const pre = document.createElement("span");
+      pre.setAttribute("aria-hidden", "true");
+      pre.dataset.asciiArt = "";
+      pre.style.fontSize = `${cell}px`;
+      span.dataset.ascii = "";
+      span.append(pre);
+      if (still) {
+        pre.textContent = lines.join("\n");
+        return;
+      }
+      // shuffle: each character settles at its own moment inside the duration
+      const dur = parseFloat(getComputedStyle(span).getPropertyValue("--dur-ascii")) || 260;
+      const settle = lines.map((l) => Array.from(l, () => Math.random() * dur));
+      const t0 = performance.now();
+      const tick = (now: number) => {
+        const t = now - t0;
+        pre.textContent = lines
+          .map((l, y) => Array.from(l, (ch, x) => (t >= settle[y][x] || ch === " " ? ch : ramp[1 + ((Math.random() * (ramp.length - 1)) | 0)])).join(""))
+          .join("\n");
+        if (t < dur) raf.set(span, requestAnimationFrame(tick));
+        else raf.delete(span);
+      };
+      raf.set(span, requestAnimationFrame(tick));
+    };
+    const leave = (e: PointerEvent) => {
+      const span = (e.target as HTMLElement).closest<HTMLElement>("[data-w]");
+      if (!span || span.dataset.ascii === undefined) return;
+      cancelAnimationFrame(raf.get(span) ?? 0);
+      raf.delete(span);
+      span.querySelector("[data-ascii-art]")?.remove();
+      delete span.dataset.ascii;
+    };
+    const spans = Array.from(el.querySelectorAll<HTMLElement>("[data-w]"));
+    spans.forEach((s) => {
+      s.addEventListener("pointerenter", enter);
+      s.addEventListener("pointerleave", leave);
+    });
+    return () => {
+      raf.forEach((id) => cancelAnimationFrame(id));
+      spans.forEach((s) => {
+        s.removeEventListener("pointerenter", enter);
+        s.removeEventListener("pointerleave", leave);
+        s.querySelector("[data-ascii-art]")?.remove();
+        delete s.dataset.ascii;
+      });
     };
   }, []);
 

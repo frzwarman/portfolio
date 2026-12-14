@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import styles from "./HeroLiquid.module.css";
 
-const FILTER = "hero-smoke-warp";
 const SIM = 128; // velocity grid (short side)
 const DYE = 512; // colour grid (short side)
 const PRESSURE_STEPS = 10;
@@ -80,8 +79,7 @@ type Pair = { read: Target; write: Target; swap: () => void };
 
 /**
  * Coloured ink that the cursor stirs behind the laptop: a small GPU fluid (advection, curl, pressure solve) after the
- * well-known stable-fluids approach. Where the cursor sweeps the hero statement, an SVG displacement filter bends the
- * letters. It runs only on a fine pointer with motion allowed, in the pinned layouts, with WebGL2 float targets, and
+ * well-known stable-fluids approach. It runs only on a fine pointer with motion allowed, in the pinned layouts, with WebGL2 float targets, and
  * stops drawing a few seconds after the cursor rests. Strength, curl, fade and colours come from tokens (--fluid-*).
  */
 export function HeroLiquid() {
@@ -92,14 +90,11 @@ export function HeroLiquid() {
   useEffect(() => {
     const c = canvas.current;
     const pin = c?.closest<HTMLElement>("[data-laptop-pin]");
-    const warp = map.current;
-    const turb = noise.current;
-    if (!c || !pin || !warp || !turb || typeof matchMedia !== "function") return;
+    if (!c || !pin || typeof matchMedia !== "function") return;
     const gl = c.getContext("webgl2", { alpha: true, premultipliedAlpha: true, depth: false, stencil: false, antialias: false });
     if (!gl || !gl.getExtension("EXT_color_buffer_float")) return;
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
     const fine = matchMedia("(pointer: fine)");
-    const title = document.getElementById("statement");
 
     // ---- GL plumbing -------------------------------------------------------------------------------------------
     const shader = (type: number, src: string) => {
@@ -194,7 +189,6 @@ export function HeroLiquid() {
     let fade = 0.97;
     let drag = 0.98;
     let strength = 0.15;
-    let maxWarp = 24;
     let colors: number[][] = [[1, 0.4, 0.3]];
     const read = () => {
       const cs = getComputedStyle(c);
@@ -204,7 +198,6 @@ export function HeroLiquid() {
       fade = num("--fluid-fade", fade);
       drag = num("--fluid-drag", drag);
       strength = num("--fluid-strength", strength);
-      maxWarp = num("--fluid-warp", maxWarp);
       // paint each token colour into a pixel and read it back: works for oklch too
       const g = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
       const list = ["--fluid-ink-1", "--fluid-ink-2", "--fluid-ink-3", "--fluid-ink-4"].map((n) => cs.getPropertyValue(n).trim()).filter(Boolean);
@@ -306,15 +299,6 @@ export function HeroLiquid() {
       blit(null);
     };
 
-    // ---- headline warp: follows how hard the cursor stirs over the statement ----------------------------------------
-    let filtered = false;
-    let stir = 0;
-    const filter = (on: boolean) => {
-      if (!title || on === filtered) return;
-      filtered = on;
-      title.style.filter = on ? `url(#${FILTER})` : "";
-    };
-
     // ---- loop and input ----------------------------------------------------------------------------------------------
     const IDLE = 4000; // the ink has faded to nothing by then (0.97 per frame)
     let live = false;
@@ -335,15 +319,9 @@ export function HeroLiquid() {
       last = now;
       step(dt);
       show();
-      stir *= 0.92;
-      warp.setAttribute("scale", (maxWarp * Math.min(1, stir)).toFixed(1));
-      const f = now * 0.00012;
-      turb.setAttribute("baseFrequency", `${(0.008 + Math.sin(f) * 0.002).toFixed(4)} ${(0.02 + Math.cos(f * 1.3) * 0.004).toFixed(4)}`);
-      filter(stir > 0.03);
       if (now - lastInput < IDLE) raf = requestAnimationFrame(frame);
       else {
         gl.clear(gl.COLOR_BUFFER_BIT);
-        filter(false);
         last = 0;
       }
     };
@@ -368,10 +346,6 @@ export function HeroLiquid() {
           }
           splat(x / r.width, 1 - y / r.height, dx * 5, -dy * 5, colors[hue]);
           lastInput = now;
-          const b = title?.getBoundingClientRect();
-          if (b && e.clientX > b.left - 40 && e.clientX < b.right + 40 && e.clientY > b.top - 40 && e.clientY < b.bottom + 40) {
-            stir = Math.min(1.5, stir + Math.hypot(dx, dy) / 120);
-          }
           kick();
         }
       }
@@ -392,7 +366,6 @@ export function HeroLiquid() {
       if (!live) {
         if (raf) cancelAnimationFrame(raf);
         raf = 0;
-        filter(false);
       }
     };
     const resize = () => {
@@ -412,7 +385,6 @@ export function HeroLiquid() {
     return () => {
       live = false;
       if (raf) cancelAnimationFrame(raf);
-      filter(false);
       window.removeEventListener("pointermove", move);
       document.removeEventListener("pointerleave", leave);
       window.removeEventListener("resize", resize);
@@ -425,12 +397,6 @@ export function HeroLiquid() {
   return (
     <div className={styles.field} aria-hidden="true">
       <canvas ref={canvas} className={styles.smoke} hidden />
-      <svg className={styles.defs} width="0" height="0" focusable="false">
-        <filter id={FILTER} x="-4%" y="-12%" width="108%" height="124%" colorInterpolationFilters="sRGB">
-          <feTurbulence ref={noise} type="fractalNoise" baseFrequency="0.008 0.02" numOctaves="2" seed="4" result="n" />
-          <feDisplacementMap ref={map} in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </svg>
     </div>
   );
 }

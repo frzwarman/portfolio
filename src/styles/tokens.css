@@ -448,7 +448,7 @@
   --laptop-floor-h: 15rem;
 }
 
-/* hero-fluid: coloured ink the cursor stirs behind the laptop, and the hero statement's warp (see HeroLiquid.tsx) */
+/* hero-fluid: coloured ink the cursor stirs behind the laptop (see HeroLiquid.tsx) */
 :root {
   --fluid-ink-1:    var(--tomato);              /* the ink cycles through these as the cursor moves */
   --fluid-ink-2:    var(--teal);
@@ -459,7 +459,13 @@
   --fluid-curl:     5;                          /* how hard the ink curls into eddies */
   --fluid-fade:     0.97;                       /* ink kept per frame */
   --fluid-drag:     0.98;                       /* motion kept per frame */
-  --fluid-warp:     24;                         /* the headline's largest displacement, in px, while the cursor stirs over it */
+}
+
+/* hero-ascii: a statement word turns into black and white ASCII art under the cursor (see HeroStatement.tsx) */
+:root {
+  --ascii-cell:     0.3125rem;                    /* the ASCII text size: one character per cell of the word */
+  --ascii-ramp:     " .:-=+*#%@";               /* lightest to densest */
+  --dur-ascii:      260ms;                      /* how long the characters shuffle before they settle */
 }
 
 /* pages-fixes: the About desk's cream mat, the Earlier work pictures and the Contact envelope */
