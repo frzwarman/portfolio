@@ -154,6 +154,13 @@
   box-shadow: var(--shadow-pop);
   rotate: var(--sticker-tilt);
 }
+/* the sticker hugs the capitals themselves, so the word sits in its middle whatever the face's own spacing */
+@supports (text-box: trim-both cap alphabetic) {
+  .statement > span:last-child {
+    padding-block: var(--statement-sticker-pad);
+    text-box: trim-both cap alphabetic;
+  }
+}
 
 .lede {
   margin-top: var(--s-4);
@@ -425,6 +432,11 @@
   .pin {
     position: relative;
     display: block;
+  }
+  /* a link to a step lands inside it, where its own text is docked and its own window is held (landing at its top
+     edge, the previous step is still on the stage) */
+  .track article.step[id] {
+    scroll-margin-top: calc(var(--laptop-land) * -1);
   }
   .stage {
     position: sticky;
@@ -742,7 +754,7 @@
   }
   /* the closing text fits between the closed laptop and the Touch Bar on the smallest phone (320 x 568) */
   .dock.outro .closing {
-    font-size: var(--t-h2);
+    font-size: var(--t-closing-phone);
   }
   .dock.outro .lede,
   .dock.outro .ask {
@@ -789,4 +801,10 @@
   .dock.work {
     translate: 0 calc(var(--laptop-work-phone) - var(--dock) - 100%);
   }
+}
+
+/* the owner's display face on everything that is a name, a button or a label; running text stays in the sans */
+.pill {
+  font-family: var(--f-wide);
+  font-weight: 700; /* the free pack has one weight: the browser thickens it */
 }

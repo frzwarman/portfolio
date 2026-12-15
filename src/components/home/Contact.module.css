@@ -378,3 +378,16 @@
     flex: 1 1 100%;
   }
 }
+
+/* the owner's display face on everything that is a name, a button or a label; running text stays in the sans */
+.primary,
+.secondary {
+  font-family: var(--f-wide);
+  font-weight: 700; /* the free pack has one weight: the browser thickens it */
+}
+.subhead {
+  font-family: var(--f-chunk); /* the italic cut */
+}
+.tileName {
+  font-family: var(--f-wide);
+}
