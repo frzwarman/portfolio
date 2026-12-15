@@ -165,16 +165,6 @@ describe("Home page without JavaScript", () => {
     }
   });
 
-  it("says what the owner can help with, each line tied to a product in the config", () => {
-    const { container } = renderHome();
-    const contact = container.querySelector<HTMLElement>("#contact")!;
-    const list = within(contact).getByRole("heading", { name: "What I can help with" }).nextElementSibling as HTMLElement;
-    expect(within(list).getAllByRole("listitem")).toHaveLength(5);
-    expect(list).toHaveTextContent("sole developer");
-    for (const name of ["Takar", "Arus", "SiteOS", "Pixy"]) expect(list).toHaveTextContent(name);
-    expect(contact).not.toHaveTextContent(/rate|per hour|replies within|available from/i);
-  });
-
   it("copies the address and confirms it politely, or says where to select it when the clipboard refuses", async () => {
     const { container } = renderHome();
     const contact = container.querySelector<HTMLElement>("#contact")!;
@@ -192,29 +182,20 @@ describe("Home page without JavaScript", () => {
   it("shows each earlier piece as a tile with its name, its note and a named way to view it", () => {
     renderHome();
     const tiles = within(screen.getByRole("list", { name: "Earlier work" })).getAllByRole("listitem");
-    expect(tiles).toHaveLength(2);
+    expect(tiles).toHaveLength(6);
+    expect(within(tiles[2]).getByRole("link", { name: /^Visit Orbit/ })).toHaveAttribute("href", "https://orbit-ai-virid-three.vercel.app");
+    for (const [i, name] of [[3, "Atlas"], [4, "Forma Attendance"], [5, "React Kit"]] as const) expect(within(tiles[i]).getByRole("link", { name: new RegExp(`^View the source of ${name}`) })).toBeInTheDocument();
     expect(within(tiles[0]).getByRole("heading", { level: 3 })).toHaveTextContent("3D Soda Can");
     expect(within(tiles[0]).getByRole("link", { name: /^Visit 3D Soda Can/ })).toBeInTheDocument();
     expect(within(tiles[1]).getByRole("link", { name: /^View the source of Pokédex/ })).toBeInTheDocument();
   });
 
-  it("has the about section with the tools", () => {
+  it("has the about section", () => {
     const { container } = renderHome();
     expect(container.querySelector("#about")).toBeInTheDocument();
-    expect(screen.getByRole("list", { name: "Tools" })).toHaveTextContent("TypeScript");
     expect(container.querySelector("#top")).toBeInTheDocument();
   });
 
-  // the audit folded the jobs and schools tables into one compact record (J1, S3)
-  it("sets out jobs and schools as one record", () => {
-    renderHome();
-    const record = screen.getByRole("list", { name: "Work and study" });
-    expect(within(record).getAllByRole("listitem")).toHaveLength(5);
-    expect(record).toHaveTextContent("Front End Engineer, Pensieve");
-    expect(record).toHaveTextContent("South Jakarta");
-    expect(record).toHaveTextContent("Mar 2026 – Present");
-    expect(record).toHaveTextContent("University of Al Azhar Indonesia");
-  });
 
   it("marks every external link as leaving the site", () => {
     const { container } = renderHome();
@@ -243,10 +224,10 @@ describe("Hero", () => {
     expect(h1s[0]).toHaveTextContent(/^I build the software that replaces the paperwork\.$/);
   });
 
-  it("says it in one line, cues the scroll, and keeps the first screen to the statement", () => {
+  it("cues the scroll and keeps the first screen to the statement", () => {
     const top = hero();
-    expect(within(top).getByText("Four products, built alone.")).toBeInTheDocument();
-    expect(within(top).getByText("Scroll to open it")).toBeInTheDocument();
+    expect(within(top).queryByText("Four products, built alone.")).toBeNull();
+    expect(within(top).getByRole("img", { name: "Scroll down" })).toBeInTheDocument();
     expect(top.querySelector("dl")).toBeNull();
   });
 });
@@ -338,7 +319,6 @@ describe("Laptop hero", () => {
     const desk = within(about).getByRole("img");
     expect(desk.getAttribute("alt")).toMatch(/desk.*apartment at night/i);
     expect(desk).toHaveAttribute("loading", "lazy");
-    expect(within(about).getByText("The rest of the desk, modelled in Blender.")).toBeInTheDocument();
   });
 });
 
@@ -354,12 +334,12 @@ describe("Laptop hero layout", () => {
 });
 
 describe("Footer", () => {
-  it("carries the email and the other channels on every page", () => {
+  it("signs off with one line and the name, leaving the ways to write to the contact section", () => {
     render(<Footer />);
-    const list = screen.getByRole("list", { name: "Contact" });
-    expect(within(list).getAllByRole("link").map((link) => link.getAttribute("href")!.split(/[:/]+/)[1])).toEqual(["farizwarman@gmail.com", "wa.me", "www.linkedin.com", "github.com"]);
-    expect(screen.getByRole("contentinfo")).not.toHaveTextContent("front-end engineer in Jakarta");
-    expect(screen.getByRole("link", { name: "Email me" })).toHaveAttribute("href", "mailto:farizwarman@gmail.com");
+    const footer = screen.getByRole("contentinfo");
+    expect(footer).toHaveTextContent("Say hello any time.");
+    expect(footer).toHaveTextContent("Muhamad Fariz Warman");
+    expect(within(footer).queryAllByRole("link")).toHaveLength(0);
   });
 });
 

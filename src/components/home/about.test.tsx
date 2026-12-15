@@ -47,12 +47,10 @@ afterEach(() => {
 });
 
 describe("About without JavaScript", () => {
-  it("serves the picture, lead, record and tools, and no hotspots", () => {
+  it("serves the picture and the lead, and no hotspots", () => {
     const html = renderToStaticMarkup(<About />);
     expect(html).toContain('src="/laptop/desk.webp"');
     expect(html).toContain("Front-end engineer in Jakarta");
-    expect(html).toContain("Work and study");
-    expect(html).toContain("TypeScript");
     expect(html).not.toContain("<button");
     expect(html).not.toContain("Things on the desk");
     expect(html).not.toContain("Meet the person");
@@ -67,15 +65,15 @@ describe("the live desk", () => {
       "Nightstand, Toolbox",
       "Frames, The work",
       "Speaker, How I build",
-      "Monitor, Work and study",
       "Window, Where I am",
+      "Certificates, Work and study",
     ]);
     for (const b of buttons) expect(b).toHaveAttribute("aria-expanded", "false");
   });
 
   it("opens a panel that takes focus, and Escape closes it and returns focus", async () => {
     const { user, buttons } = await renderDesk();
-    const pane = buttons[4];
+    const pane = buttons[3];
     await user.click(pane);
     const panel = screen.getByRole("dialog", { name: /^Window\W+Where I am$/ });
     expect(pane).toHaveAttribute("aria-expanded", "true");
@@ -104,7 +102,7 @@ describe("the live desk", () => {
 
   it("puts the panel after the lead, so reading order follows the page", async () => {
     const { user, buttons } = await renderDesk();
-    await user.click(buttons[3]);
+    await user.click(buttons[4]);
     const panel = screen.getByRole("dialog");
     const lead = screen.getByText(/Front-end engineer in Jakarta/);
     expect(lead.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -184,6 +182,18 @@ describe("the person at the desk", () => {
     expect(within(panel).getByRole("link", { name: "Other ways to reach me" })).toHaveAttribute("href", "#contact");
   });
 
+  it("turns back to the desk and opens the object picked while it faces the viewer", async () => {
+    stubFrames();
+    const user = userEvent.setup();
+    render(<About />);
+    const figure = await meet();
+    await user.click(figure);
+    await screen.findByRole("dialog", { name: /^Me/ });
+    await user.click(document.querySelector<HTMLElement>('[data-spot="certificates"]')!);
+    await screen.findByRole("dialog", { name: /^Certificates/ });
+    await waitFor(() => expect(figure).toHaveAccessibleName("Meet the person at the desk"));
+  });
+
   it("says nothing turned when the frames cannot load", async () => {
     const user = userEvent.setup();
     render(<About />);
@@ -219,7 +229,7 @@ describe("the person at the desk", () => {
     let clock = 0;
     vi.spyOn(performance, "now").mockImplementation(() => clock);
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => setTimeout(() => cb((clock += 50))));
-    vi.stubGlobal("createImageBitmap", async (img: HTMLImageElement) => ({ width: 1440, height: 810, no: Number(img.src.slice(-7, -5)), close() {} }));
+    vi.stubGlobal("createImageBitmap", async (img: HTMLImageElement) => ({ width: 1440, height: 810, no: Number(/(\d\d)\.webp/.exec(img.src)![1]), close() {} }));
     const decode = vi.fn(() => Promise.resolve());
     Object.defineProperty(HTMLImageElement.prototype, "decode", { configurable: true, value: decode });
     const ctx = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ({ drawImage: (f: { no: number }) => drawn.push(f.no) })) as never);

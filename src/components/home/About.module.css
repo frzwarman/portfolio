@@ -1,4 +1,4 @@
-/* About spans the page on the parent's twelve columns: the desk across all of them with the lead laid over it, then the record beside the tools. */
+/* About spans the page on the parent's twelve columns: the desk across all of them with the lead laid over it, nothing else. */
 .about {
   display: grid;
   grid-column: 1 / -1;
@@ -34,7 +34,9 @@
   background: var(--bright-card);
   box-shadow: var(--shadow-pop-l);
 }
-/* the picture and, over its lower right corner, the lead and whichever panel is open: the card scrolls inside the picture */
+/* the picture and, over its lower right corner, the lead and whichever panel is open: no card and no backing, the type itself
+   is the object (light faces, an ink edge and an ink side extruded down and right, like a text mesh standing in the room),
+   turned a little to the wall's angle; it leans with the picture and scrolls inside it */
 .stage {
   position: relative;
 }
@@ -44,85 +46,50 @@
   inset: auto var(--s-4) var(--s-4) auto;
   width: var(--about-side-w);
   max-height: calc(100% - 2 * var(--s-4));
-  overflow: auto;
+  overflow: hidden auto;
   overscroll-behavior: contain;
-  padding: var(--s-4);
-  border: var(--stroke-sticker);
-  border-radius: var(--r-sticker);
-  background: var(--ground-about);
-  box-shadow: var(--shadow-pop);
+  scrollbar-color: var(--about-on-scrim-rule) transparent;
+  padding: var(--s-4) var(--s-5);
+  color: var(--about-on-scrim);
+  font-weight: 600;
+  -webkit-text-stroke: var(--about-type-edge) var(--ink);
+  paint-order: stroke fill;
+  text-shadow: var(--about-extrude);
+  transform: perspective(var(--persp)) rotateY(var(--about-wall));
+  transform-origin: right center;
+  /* everything inside is light on the picture: soft text, rules and control edges take their light versions */
+  --ink-soft: var(--about-on-scrim);
+  --rule: var(--about-on-scrim-rule);
+  --rule-strong: var(--about-on-scrim);
+  --focus: var(--about-on-scrim);
 }
 .lead {
   max-width: var(--measure-cap);
-  font: 500 var(--t-h3)/var(--lh-ui) var(--f-sans);
-  letter-spacing: var(--tr-h3);
+  font: 400 var(--t-h3)/var(--lh-head) var(--f-chunk);
 }
-.record {
-  grid-column: 1 / 8;
-  align-self: start;
-  margin-top: var(--s-6);
+/* each line of wording is its own piece: under a pointer it swings out of the wall toward the viewer and catches the light */
+.side :is(p, li, h3) {
+  transform-origin: left center;
 }
-.kit {
-  grid-column: 8 / -1;
-  align-self: start;
-  margin-top: var(--s-6);
+.side :is(p, li, h3):hover {
+  color: var(--marigold);
+  transform: var(--about-word-pop);
 }
-
-/* the heads: sentence-case Geist over a ruled line, never letterspaced caps */
-.caption {
-  padding-bottom: var(--s-2);
-  border-bottom: var(--hair) solid var(--ink);
-  font: 600 var(--t-body-sm)/1 var(--f-sans);
-  letter-spacing: var(--tr-label);
+@media (prefers-reduced-motion: no-preference) {
+  .side :is(p, li, h3) {
+    transition: transform var(--dur-pop) var(--ease-bounce);
+  }
 }
-
-/* the record: one ruled row per job or school, period first */
-.rows {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) auto;
-  column-gap: var(--s-5);
-  font-size: var(--t-body-sm);
-  line-height: var(--lh-ui);
-}
-.rows li {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  padding-block: var(--s-3);
-  border-bottom: var(--hair) solid var(--rule);
-}
-.rows b {
-  font-weight: 600;
-}
-.period {
-  font-family: var(--f-mono);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-soft);
-}
-.where {
-  color: var(--ink-soft);
-}
-
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-1) var(--s-4);
-  padding-block: var(--s-3);
-  border-bottom: var(--hair) solid var(--rule);
-  font-size: var(--t-body-sm);
-  line-height: var(--lh-ui);
-}
-
-/* The desk the laptop lives on, its caption beneath; the frame carries the live layer and leans toward a fine pointer. */
+/* the frame carries the live layer; the whole stage leans toward a fine pointer */
 .frame {
   position: relative;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .frame {
+  .stage {
     transition: transform var(--dur-paper-travel) var(--ease-paper);
   }
 }
-/* the picture sits in the cream mat like a print: a soft inner edge over it, the caption pinned under it */
+/* the picture sits in the cream mat like a print, with a soft inner edge over it */
 .desk img {
   display: block;
   width: 100%;
@@ -137,20 +104,9 @@
   box-shadow: var(--mat-edge);
   pointer-events: none;
 }
-.desk figcaption {
-  margin-top: var(--s-3);
-  padding-inline: var(--s-1);
-  font: 400 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
-  color: var(--ink-soft);
-}
-
 @media (width < 64rem) {
   .about > * {
     grid-column: 1 / -1;
-  }
-  .record,
-  .kit {
-    margin-top: 0;
   }
 }
 /* touch and phones: the picture fills the screen's height and is cropped to the desk; the lead and panels are a sheet over its lower part */
@@ -174,24 +130,14 @@
     inset: auto var(--s-3) var(--s-3);
     width: auto;
     max-height: var(--about-sheet);
-    padding: var(--s-3);
+    padding: var(--s-3) var(--s-4);
+    transform: none;
   }
 }
-@media (width < 40rem) {
-  .rows {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .where {
-    display: none;
-  }
-}
-
-/* the heading, record and tools rise into view as they scroll in, where the browser links animation to scroll */
+/* the heading rises into view as they scroll in, where the browser links animation to scroll */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .heading,
-    .record,
-    .kit {
+    .heading {
       animation: enter linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 80%;

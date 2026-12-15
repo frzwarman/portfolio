@@ -114,12 +114,35 @@ export const archive: readonly ArchiveEntry[] = [
     name: "3D Soda Can",
     note: "A follow-along of Prismic's Fizzi course, re-skinned.",
     href: "https://3d-soda-can-gilt.vercel.app/",
+    repository: "https://github.com/frzwarman/sodacan-cms",
   },
   {
     name: "Pokédex",
     note: "A take-home exercise: search, filter and compare with GraphQL.",
     href: "https://pensieve-test-two.vercel.app/",
     repository: "https://github.com/frzwarman/pensieve-test",
+  },
+  // the four below come from their repositories' READMEs and package.json files
+  {
+    name: "Orbit",
+    note: "An AI coworker in the browser: streaming chat, saved conversations and a 3D office.",
+    href: "https://orbit-ai-virid-three.vercel.app",
+    repository: "https://github.com/frzwarman/orbit-AI",
+  },
+  {
+    name: "Atlas",
+    note: "A cinematic travel front end: an interactive globe, destination stories and a journey inquiry.",
+    repository: "https://github.com/frzwarman/atlas",
+  },
+  {
+    name: "Forma Attendance",
+    note: "An event guest book and e-vote for attendees' own phones, on Expo for the web with Supabase.",
+    repository: "https://github.com/frzwarman/forma-attendance",
+  },
+  {
+    name: "React Kit",
+    note: "A React component library with Storybook in an Nx workspace, made for K3MART's UI.",
+    repository: "https://github.com/frzwarman/react-kit",
   },
 ];
 

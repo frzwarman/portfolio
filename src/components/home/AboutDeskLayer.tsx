@@ -89,11 +89,28 @@ export const SPOTS: readonly Spot[] = [
     ),
   },
   {
-    id: "monitor",
-    object: "Monitor",
+    id: "window",
+    object: "Window",
+    title: "Where I am",
+    hit: box(793, 50, 1164, 400),
+    beacon: box(1120, 70, 1132, 82),
+    body: () => (
+      <>
+        <p className={s.big}>
+          {owner.city}, {owner.country}
+        </p>
+        <p>
+          {owner.title}, {owner.subtitle.replace("&", "and")}. <a href="#contact">Get in touch</a>
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "certificates",
+    object: "Certificates",
     title: "Work and study",
-    hit: box(556, 322, 730, 500),
-    beacon: box(706, 332, 718, 344),
+    hit: box(1245, 132, 1428, 312),
+    beacon: box(1330, 118, 1342, 130),
     body: () => (
       <ul className={s.rows} data-stagger>
         {experience.map((job) => (
@@ -115,30 +132,15 @@ export const SPOTS: readonly Spot[] = [
       </ul>
     ),
   },
-  {
-    id: "window",
-    object: "Window",
-    title: "Where I am",
-    hit: box(793, 50, 1164, 400),
-    beacon: box(1120, 70, 1132, 82),
-    body: () => (
-      <>
-        <p className={s.big}>
-          {owner.city}, {owner.country}
-        </p>
-        <p>
-          {owner.title}, {owner.subtitle.replace("&", "and")}. <a href="#contact">Get in touch</a>
-        </p>
-      </>
-    ),
-  },
 ];
 
 /* ---------------------------------------------------------------- the person at the desk */
 
 /** The swivel's frames (00 = from behind at the monitor, 12 = facing the viewer), rendered from the same camera as desk.webp. */
 const LAST = 12;
-const frameSrc = (i: number, small: boolean) => `/laptop/me/swivel-${small ? "960-" : ""}${String(i).padStart(2, "0")}.webp`;
+/** The render these frames and films came from: bump it with every new render, or browsers keep showing the cached old one. */
+const RENDER = 14;
+const frameSrc = (i: number, small: boolean) => `/laptop/me/swivel-${small ? "960-" : ""}${String(i).padStart(2, "0")}.webp?v=${RENDER}`;
 
 /** Which frame shows at time t (0 to 1) of the turn to the front: a slow start, then an overshoot past the last frame that settles back. */
 export function swivelFrame(t: number, last = LAST) {
@@ -193,14 +195,15 @@ const ME = {
 };
 
 /** The loop of the desk at work (the same camera as desk.webp; its first frame is swivel frame 00). */
-const loopSrc = (small: boolean) => `/laptop/me/loop${small ? "-960" : ""}.mp4`;
+const loopSrc = (small: boolean, name = "loop") => `/laptop/me/${name}${small ? "-960" : ""}.mp4?v=${RENDER}`;
 
 /** The scene's ambient life, aligned to the picture; decorative, so hidden from assistive tech. */
-function Ambient({ open, canvas, video }: { open: string | null; canvas: Ref<HTMLCanvasElement>; video: Ref<HTMLVideoElement> }) {
+function Ambient({ open, canvas, video, facing }: { open: string | null; canvas: Ref<HTMLCanvasElement>; video: Ref<HTMLVideoElement>; facing: Ref<HTMLVideoElement> }) {
   return (
     <div className={s.ambient} aria-hidden="true">
       <canvas ref={canvas} className={s.swivel} />
       <video ref={video} className={s.loop} muted loop playsInline preload="none" tabIndex={-1} />
+      <video ref={facing} className={s.loop} muted loop playsInline preload="none" tabIndex={-1} />
       {SPOTS.map((spot) => (
         <i key={spot.id} className={s.beacon} data-hot={open === spot.id || undefined} style={spot.beacon} />
       ))}
@@ -217,8 +220,9 @@ export default function AboutDeskLayer() {
   const panel = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const hover = useRef(false);
-  const away = useRef(false); // turning, or facing the viewer: the frames have the picture then
+  const facing = useRef<HTMLVideoElement>(null); // the second film: the chair turned to the viewer, the orb turning over the palm
+  const away = useRef(false); // turning, or facing the viewer: the work film is hidden then
+  const settled = useRef(false); // facing the viewer and still: the second film plays
   const figure = useRef<HTMLButtonElement>(null);
   const waapi = useRef<Waapi | null>(null);
   const frames = useRef<(Frame | undefined)[]>([]);
@@ -230,13 +234,14 @@ export default function AboutDeskLayer() {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const spot = open === ME.id ? ME : SPOTS.find((x) => x.id === open);
 
-  /** The loop plays while the desk is on screen and the chair faces it; a mouse over the picture holds everything still. */
+  /** While the desk is on screen one film plays: the work loop with the chair at the desk, the other with it turned to the viewer. */
   const sync = () => {
-    const v = video.current;
-    if (!v || !v.getAttribute("src")) return; // reduced motion: no film at all
-    v.toggleAttribute("data-shown", !away.current && v.readyState >= 2);
-    if (root.current?.hasAttribute("data-live") && !away.current && !hover.current) v.play()?.catch(() => {});
-    else if (!v.paused) v.pause();
+    for (const [v, on] of [[video.current, !away.current], [facing.current, settled.current]] as const) {
+      if (!v || !v.getAttribute("src")) continue; // reduced motion: no film at all
+      v.toggleAttribute("data-shown", on && v.readyState >= 2);
+      if (root.current?.hasAttribute("data-live") && on) v.play()?.catch(() => {});
+      else if (!v.paused) v.pause();
+    }
   };
   /** Fetches and decodes one frame off the main thread where the browser can; a failure leaves desk.webp showing. */
   const load = async (i: number) => {
@@ -280,15 +285,17 @@ export default function AboutDeskLayer() {
       return false; // no frame: desk.webp stays, which is the back view
     }
   };
-  const turn = async (toFront: boolean) => {
+  /** Turn the chair; `then` is the object whose panel opens as it turns back to the desk (picked while it faced the viewer). */
+  const turn = async (toFront: boolean, then?: string) => {
     if (turning.current) return;
     turning.current = true;
     away.current = true;
+    settled.current = false;
     sync();
-    if (video.current?.readyState) video.current.currentTime = 0; // it comes back on the resting frame
+    for (const v of [video.current, facing.current]) if (v?.readyState) v.currentTime = 0; // each comes back on its resting frame
     if (!toFront) {
-      setOpen(null);
-      figure.current?.focus();
+      setOpen(then ?? null);
+      if (!then) figure.current?.focus();
     }
     // on a phone the picture is in the flow: bring it on screen so the turn is seen
     canvas.current?.scrollIntoView?.({ block: "nearest", behavior: reduced() ? "auto" : "smooth" });
@@ -298,7 +305,7 @@ export default function AboutDeskLayer() {
     if (all && duration && !reduced()) await play(toFront ? duration : duration * 0.75, toFront ? swivelFrame : backFrame);
     else ok = await jump(toFront ? LAST : 0);
     turning.current = false;
-    away.current = ok ? toFront : front;
+    away.current = settled.current = ok ? toFront : front;
     sync();
     if (!ok) return; // the frames did not load: say nothing turned
     setFront(toFront);
@@ -339,15 +346,14 @@ export default function AboutDeskLayer() {
     const reduce = reduced();
     if (!reduce) import("animejs/waapi").then((m) => (waapi.current = m.waapi)).catch(() => {});
     const el = root.current!;
-    const frame = el.parentElement!;
+    const frame = el.parentElement!.parentElement!; // the stage: the picture and the wording set into it lean together
     let seen = typeof IntersectionObserver !== "function";
     const live = () => (el.toggleAttribute("data-live", seen && !document.hidden), sync());
     const film = video.current!;
-    if (!reduce) film.src = loopSrc(small.current);
+    const film2 = facing.current!;
+    if (!reduce) (film.src = loopSrc(small.current)), (film2.src = loopSrc(small.current, "front"));
     film.addEventListener("loadeddata", sync);
-    const still = (e: PointerEvent) => e.pointerType === "mouse" && ((hover.current = e.type === "pointerenter"), sync());
-    frame.addEventListener("pointerenter", still);
-    frame.addEventListener("pointerleave", still);
+    film2.addEventListener("loadeddata", sync);
     const io = typeof IntersectionObserver === "function" ? new IntersectionObserver(([e]) => ((seen = e.isIntersecting), live())) : null;
     io?.observe(frame);
     document.addEventListener("visibilitychange", live);
@@ -374,8 +380,7 @@ export default function AboutDeskLayer() {
       io?.disconnect();
       document.removeEventListener("visibilitychange", live);
       film.removeEventListener("loadeddata", sync);
-      frame.removeEventListener("pointerenter", still);
-      frame.removeEventListener("pointerleave", still);
+      film2.removeEventListener("loadeddata", sync);
       frame.removeEventListener("pointermove", lean);
       frame.removeEventListener("pointerleave", rest);
       rest();
@@ -415,7 +420,7 @@ export default function AboutDeskLayer() {
 
   return (
     <div ref={root} className={s.layer} data-open={open ?? undefined} onKeyDown={onKey}>
-      <Ambient open={open} canvas={canvas} video={video} />
+      <Ambient open={open} canvas={canvas} video={video} facing={facing} />
       <div className={s.figure} style={ME.hit}>
         <button
           ref={figure}
@@ -438,14 +443,14 @@ export default function AboutDeskLayer() {
               data-spot={x.id}
               aria-expanded={open === x.id}
               aria-controls={open === x.id ? "about-desk-panel" : undefined}
-              onClick={() => setOpen(open === x.id ? null : x.id)}
+              onClick={() => (front ? void turn(false, x.id) : setOpen(open === x.id ? null : x.id))}
             >
               <span className={s.chip}>
                 <span className={s.object}>
                   {x.object}
                   <span className={s.sr}>,</span>
                 </span>{" "}
-                {x.title}
+                <span className={s.what}>{x.title}</span>
               </span>
             </button>
           </li>

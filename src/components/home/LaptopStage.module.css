@@ -400,3 +400,20 @@
     border-color: Highlight;
   }
 }
+
+/* phones: no Touch Bar; the header's links and the page's own scroll do the navigating */
+@media (width < 40rem) {
+  .bar {
+    display: none;
+  }
+}
+
+/* phones, pinned: the whole picture sits lower, so the room is shared above and below it instead of left under the text */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) and (width < 40rem) {
+  .stage {
+    translate: 0 var(--laptop-drop-phone);
+    --laptop-in-scale: var(--laptop-in-scale-phone);
+    --laptop-in-y: var(--laptop-in-y-phone);
+    --laptop-out-y: var(--laptop-out-y-phone);
+  }
+}
