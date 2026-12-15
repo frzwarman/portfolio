@@ -198,3 +198,11 @@
     margin-top: 0;
   }
 }
+
+/* the owner's display face on everything that is a name, a button or a label; running text stays in the sans */
+.name {
+  font-family: var(--f-chunk); /* the italic cut */
+}
+.view {
+  font-family: var(--f-wide);
+}

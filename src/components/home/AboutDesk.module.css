@@ -445,3 +445,10 @@
 .panel a.pop:active {
   box-shadow: var(--shadow-pop-press);
 }
+
+/* the owner's display face on everything that is a name, a button or a label; running text stays in the sans */
+.spot,
+.close {
+  font-family: var(--f-wide);
+  font-weight: 700; /* the free pack has one weight: the browser thickens it */
+}

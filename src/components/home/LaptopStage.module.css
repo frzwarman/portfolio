@@ -417,3 +417,10 @@
     --laptop-out-y: var(--laptop-out-y-phone);
   }
 }
+
+/* the owner's display face on everything that is a name, a button or a label; running text stays in the sans */
+.chip,
+.key {
+  font-family: var(--f-wide);
+  font-weight: 700; /* the free pack has one weight: the browser thickens it */
+}

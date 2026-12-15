@@ -108,3 +108,12 @@
     width: calc(100% - var(--s-1) * 2);
   }
 }
+
+/* the owner's display face on everything that is a name, a button or a label; running text stays in the sans */
+.name {
+  font-family: var(--f-chunk); /* the italic cut */
+}
+.item {
+  font-family: var(--f-wide);
+  font-weight: 700; /* the free pack has one weight: the browser thickens it */
+}

@@ -140,14 +140,14 @@
   --f-mono:   var(--font-mono), ui-monospace, Menlo, monospace;
   --f-print:  var(--font-print), "Arial Narrow", sans-serif;
   --f-hand:   var(--font-hand), "Bradley Hand", cursive;
-  --f-tall:  var(--font-tall), "Arial Narrow", sans-serif;     /* the laptop hero's display faces */
-  --f-wide:  var(--font-wide), var(--font-sans), sans-serif;
+  --f-tall:  var(--font-sitrus), var(--font-tall), "Arial Narrow", sans-serif;     /* the laptop hero's display faces */
+  --f-wide:  var(--font-sitrus), var(--font-wide), var(--font-sans), sans-serif;
   --f-serif: var(--font-serif), Georgia, serif;
-  --f-chunk: var(--font-chunk), var(--font-sans), sans-serif;
+  --f-chunk: var(--font-sitrus-italic), var(--font-chunk), var(--font-sans), sans-serif;
   --f-soft:  var(--font-soft), Georgia, serif;
-  --f-takar:  var(--f-chunk);   /* each product's name on its card: heavy and warm for the kitchen, */
+  --f-takar:  var(--font-chunk), var(--font-sans), sans-serif;   /* each product's name on its card: heavy and warm for the kitchen, */
   --f-arus:   var(--f-serif);   /* a ledger serif for the money, */
-  --f-siteos: var(--f-wide);    /* wide and engineered for the site builder, */
+  --f-siteos: var(--font-wide), var(--font-sans), sans-serif;    /* wide and engineered for the site builder, */
   --f-pixy:   var(--f-soft);    /* soft and round for the photos */
 
   /* ---- Type: site roles (fluid, 360px to 1440px) ----------------------- */
@@ -262,6 +262,7 @@
   --laptop-bar-gap: var(--s-4);               /* its distance from the stage's bottom edge */
   --laptop-bar-w: 40rem;                      /* its widest; on a narrow stage it spans the gutters */
   --laptop-bar-none: 0rem;                   /* the room kept for it on a phone, where it is not shown */
+  --laptop-land: 30svh;                       /* how far into a pinned step a link to it lands */
   --laptop-drop-phone: 8svh;                  /* how far the whole picture sits down on a phone (the dock above follows it) */
   --laptop-in-scale-phone: 1.02;              /* the shut laptop on a phone's first screen: big, under the statement */
   --laptop-in-y-phone: 6%;
@@ -275,9 +276,11 @@
   --laptop-plate-rest: 0.94;                  /* the hovered window's ring grows from this scale to the window's edge */
   --laptop-rise: 10svh;                       /* scroll over which a step's text fades in before it docks, and out before it leaves */
   --laptop-shift: var(--s-5);                 /* how far that text rises while it fades */
-  --t-statement: clamp(3.25rem, min(0.6rem + 6.6vw, 9.5svh), 8rem); /* the h1, set big in --f-tall above the shut laptop (by height too, so it clears the lid) */
+  --t-statement: clamp(2.5rem, min(0.4rem + 5vw, 8svh), 6.5rem); /* the h1, set big in --f-tall above the shut laptop (by height too, so it clears the lid) */
   --t-statement-tall: clamp(3.25rem, 8.5vw, 8rem);  /* the same on a portrait stage, where the room is above the laptop */
   --t-statement-phone: clamp(1.75rem, min(10vw, 5.2svh), 3.5rem); /* and on a phone: three lines between the header and the shut lid (near 30% down) */
+  --statement-sticker-pad: 0.16em;            /* the room above and below the capitals in the statement's sticker */
+  --t-closing-phone: clamp(1.25rem, 5.4vw, 2rem); /* the closing line on a phone: two lines inside the gutters */
   --case-title: clamp(5rem, 13vw, 10rem);    /* a case study's product name, set in the product's own face */
   --case-col: 47.5rem;                        /* a case study's reading column */
   --case-index-w: 12.5rem;                    /* and its side index */
