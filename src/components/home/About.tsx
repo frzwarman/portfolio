@@ -1,8 +1,8 @@
-import { education, experience, owner, skills } from "@/config/portfolio";
+import { owner } from "@/config/portfolio";
 import { AboutDesk } from "./AboutDesk";
 import styles from "./About.module.css";
 
-/** About: the desk across the whole section (alive and clickable once AboutDesk loads) with the lead and its panels laid over it, then one compact record of jobs and schools beside the tools. */
+/** About: the desk across the whole section (alive and clickable once AboutDesk loads) with the lead and its panels laid over it. Work, study and tools are things in the room: the certificates on the wall and the nightstand. */
 export function About() {
   return (
     <section id="about" className={styles.about} aria-labelledby="about-heading">
@@ -21,7 +21,7 @@ export function About() {
             height={810}
             loading="lazy"
             decoding="async"
-            alt="A desk in an apartment at night: a figure works at two monitors, a speaker sits on a shelf, a nightstand and a guitar stand nearby, and a window looks out on city lights."
+            alt="A desk in an apartment at night: a figure works at two monitors, a speaker sits on a shelf, a nightstand and a guitar stand nearby, a window looks out on city lights, and framed certificates and work badges hang beside it."
           />
           {/* with JavaScript, after the section nears the viewport: the scene's life and its clickable objects */}
           <AboutDesk />
@@ -35,44 +35,8 @@ export function About() {
             <div id="about-panel" />
           </div>
         </div>
-        <figcaption>The rest of the desk, modelled in Blender.</figcaption>
       </figure>
 
-      <div className={styles.record}>
-        <p id="record-heading" className={styles.caption}>
-          Work and study
-        </p>
-        <ul className={styles.rows} aria-labelledby="record-heading">
-          {experience.map((job) => (
-            <li key={`${job.company}-${job.period}`}>
-              <span className={styles.period}>{job.period.replace(" - ", " – ")}</span>
-              <span>
-                <b>{job.role}</b>, {job.company}
-              </span>
-              <span className={styles.where}>{job.place}</span>
-            </li>
-          ))}
-          {education.map((school) => (
-            <li key={school.school}>
-              <span className={styles.period}>Study</span>
-              <span>
-                <b>{school.program}</b>, {school.school}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className={styles.kit}>
-        <p id="tools-heading" className={styles.caption}>
-          Tools
-        </p>
-        <ul className={styles.tools} aria-labelledby="tools-heading">
-          {skills.map((skill) => (
-            <li key={skill}>{skill}</li>
-          ))}
-        </ul>
-      </div>
     </section>
   );
 }

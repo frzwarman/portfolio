@@ -58,8 +58,11 @@ export function LaptopHero() {
             <HeroStatement text={owner.statement} className={styles.statement} />
             <div className={styles.foot}>
               <div>
-                <p className={styles.lede}>Four products, built alone.</p>
-                <p className={styles.cue}>Scroll to open it</p>
+                <p className={styles.cue}>
+                  <svg viewBox="0 0 32 32" role="img" aria-label="Scroll down">
+                    <path d="M6 12l10 10 10-10" />
+                  </svg>
+                </p>
               </div>
             </div>
           </div>

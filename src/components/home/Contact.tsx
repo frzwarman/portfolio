@@ -15,17 +15,12 @@ export function handle(href: string) {
   return href.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
 }
 
-/**
- * What the owner can help with, each line a fact of one shipped product (src/config/portfolio.ts and the case
- * studies' role lists); nothing here is about availability, rates or reply time, which wait on the owner.
- */
-const help = [
-  { line: "Offline-first apps that write to the device first and sync later", slug: "takar" },
-  { line: "Shared data whose roles are enforced in Postgres, not just in the UI", slug: "arus" },
-  { line: "Site builders that let owners publish without touching CSS", slug: "siteos" },
-  { line: "GPU image work right in the browser, with no upload", slug: "pixy" },
-] as const;
-const nameOf = (slug: string) => projects.find((p) => p.slug === slug)!.name;
+/** A plain line glyph per channel (not the services' own marks): a chat bubble, a profile card, a branch. */
+const glyphs: Record<string, string> = {
+  WhatsApp: "M5 27l2-6a11 11 0 1 1 4 4zM12 13c0 4 3 7 7 7",
+  LinkedIn: "M6 4h20a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM10 14v8M10 9.5v.5M15 22v-8M15 17a3.5 3.5 0 0 1 7 0v5",
+  GitHub: "M9 12v8M9 20a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM9 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM23 8a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM23 14c0 4-6 3-11 5",
+};
 
 function Arrow() {
   return (
@@ -52,7 +47,7 @@ function Dish() {
   );
 }
 
-/** The closing act: a big ask, one unmistakable button, the address to copy, then the other channels as tiles. */
+/** The closing act: a big ask, one unmistakable button, the address to copy, then the other channels as a row of tiles. */
 export function Contact() {
   const [, ...others] = channels;
   const names = projects.map((p) => `${p.name} / ${p.type}`);
@@ -87,24 +82,15 @@ export function Contact() {
 
         <Dish />
 
-        <div className={styles.help}>
-          <h3 className={styles.subhead}>What I can help with</h3>
-          <ul className={styles.helpList}>
-            <li>Four products built and online as demos, each as the sole developer</li>
-            {help.map((item) => (
-              <li key={item.slug}>
-                {item.line} <span className={styles.tag}>{nameOf(item.slug)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
         <div className={styles.elsewhere}>
           <h3 className={styles.subhead}>Elsewhere</h3>
           <ul className={styles.tiles}>
             {others.map((contact) => (
               <li key={contact.href}>
                 <a className={styles.tile} href={contact.href} target="_blank" rel="noreferrer">
+                  <svg className={styles.glyph} viewBox="0 0 32 32" aria-hidden="true">
+                    <path d={glyphs[contact.value]} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                   <span className={styles.tileName}>{contact.value}</span>
                   <span className={styles.tileHandle}>{handle(contact.href)}</span>
                   <span className="sr-only"> (opens in a new tab)</span>

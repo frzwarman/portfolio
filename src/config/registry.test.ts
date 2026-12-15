@@ -29,8 +29,8 @@ describe("project registry", () => {
     for (const link of links) expect(link).toMatch(/^https:\/\//);
   });
 
-  it("keeps two archive entries that are not products", () => {
-    expect(archive).toHaveLength(2);
+  it("keeps six archive entries that are not products", () => {
+    expect(archive).toHaveLength(6);
     const slugs = new Set(projects.map((project) => project.slug));
     for (const entry of archive) expect(slugs.has(entry.name.toLowerCase())).toBe(false);
   });

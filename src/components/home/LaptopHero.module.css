@@ -117,7 +117,7 @@
 }
 .statement > span > [data-ascii-art] {
   position: absolute;
-  inset: 0;
+  transform-origin: 0 0;
   font-family: var(--f-mono);
   font-weight: 700;
   line-height: 1;
@@ -126,8 +126,22 @@
   text-transform: none;
   white-space: pre;
   pointer-events: none;
-  display: grid;
-  place-content: center;
+  opacity: 0;
+}
+.statement > span[data-ascii] > [data-ascii-art] {
+  opacity: 1;
+}
+/* the letters and the art cross-fade, both ways */
+@media (prefers-reduced-motion: no-preference) {
+  .statement > span {
+    transition:
+      color var(--dur-ascii-fade) var(--ease-out-soft),
+      background-color var(--dur-ascii-fade) var(--ease-out-soft),
+      box-shadow var(--dur-ascii-fade) var(--ease-out-soft);
+  }
+  .statement > span > [data-ascii-art] {
+    transition: opacity var(--dur-ascii-fade) var(--ease-out-soft);
+  }
 }
 /* the last word, the thing replaced, is a marigold sticker slapped on the line */
 .statement > span:last-child {
@@ -149,10 +163,31 @@
 .whole {
   white-space: nowrap; /* a word with a hyphen in it never breaks there */
 }
+/* the scroll cue: a chevron that dips, in place of words */
 .cue {
   margin-top: var(--s-2);
-  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-mono);
   color: var(--carbon);
+}
+.cue svg {
+  display: block;
+  width: var(--s-7);
+  height: var(--s-7);
+  margin-inline: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--stroke-3);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cue svg {
+    animation: dip var(--dur-cue) var(--ease-out-soft) infinite alternate;
+  }
+}
+@keyframes dip {
+  to {
+    transform: translateY(var(--s-2));
+  }
 }
 
 .owner {
@@ -741,5 +776,17 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/* phones: the stage has no Touch Bar (LaptopStage), so nothing is held back for it */
+@media (width < 40rem) {
+  .pin {
+    --laptop-bar: var(--laptop-bar-none);
+    --laptop-bar-gap: var(--laptop-bar-none);
+  }
+  /* the Work label sits just under the scattered windows instead of at the foot of an empty half screen */
+  .dock.work {
+    translate: 0 calc(var(--laptop-work-phone) - var(--dock) - 100%);
   }
 }

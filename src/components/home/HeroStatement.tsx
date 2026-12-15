@@ -7,7 +7,8 @@ import { useEffect, useRef } from "react";
  * is the --dur-type-* tokens. The text is in the HTML from the first byte; reduced motion gets it still.
  *
  * Under a fine pointer, the word the cursor is on turns into black and white ASCII art drawn from its own letter
- * shapes (the sticker word as a solid block with the letters cut out); the characters shuffle briefly, then settle.
+ * shapes (the sticker word as a solid block with the letters cut out). The art cross-fades with the letters, its
+ * characters settling in a sweep from the left; leaving fades it back out, and coming back before that is done picks it up again.
  * The real word stays in the DOM underneath, so reading and copying are untouched.
  */
 export function HeroStatement({ text, className }: { text: string; className?: string }) {
@@ -46,6 +47,8 @@ export function HeroStatement({ text, className }: { text: string; className?: s
     const ctx = scratch.getContext("2d", { willReadFrequently: true });
     if (!ctx) return;
     const raf = new Map<HTMLElement, number>();
+    const gone = new Map<HTMLElement, number>(); // art fading out, removed when the fade ends
+    const cache = new WeakMap<HTMLElement, { w: number; made: ReturnType<typeof art> }>(); // a word is sampled once per width
 
     const art = (span: HTMLElement, sticker: boolean) => {
       const cs = getComputedStyle(span);
@@ -53,9 +56,7 @@ export function HeroStatement({ text, className }: { text: string; className?: s
       const cellRaw = cs.getPropertyValue("--ascii-cell").trim();
       const cell = cellRaw.endsWith("rem") ? parseFloat(cellRaw) * rem : parseFloat(cellRaw) || 8;
       const ramp = (cs.getPropertyValue("--ascii-ramp").trim().replace(/^["']|["']$/g, "") || " .:-=+*#%@").split("");
-      const mono = getComputedStyle(document.documentElement).getPropertyValue("--f-mono").trim() || "monospace";
-      ctx.font = `${cell}px ${mono}`;
-      const charW = ctx.measureText("M").width || cell * 0.6;
+      const charW = cell * 0.6; // a monospace advance; the art is stretched to the word's box afterwards, so this only sets the grain
       const w = span.offsetWidth;
       const h = span.offsetHeight;
       const cols = Math.max(1, Math.round(w / charW));
@@ -75,9 +76,15 @@ export function HeroStatement({ text, className }: { text: string; className?: s
         ctx.globalCompositeOperation = "destination-out";
       }
       ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      ctx.textBaseline = "middle";
+      // the letters are drawn where the real ones sit: on the word's own baseline, found with a probe set on it
+      const probe = document.createElement("i");
+      probe.style.cssText = "display:inline-block;width:0;height:0";
+      span.prepend(probe);
+      const base = probe.getBoundingClientRect().bottom - span.getBoundingClientRect().top;
+      probe.remove();
+      ctx.textBaseline = "alphabetic";
       const word = (span.firstChild?.textContent ?? "").trim().toUpperCase();
-      ctx.fillText(word, parseFloat(cs.paddingLeft) + (parseFloat(cs.borderLeftWidth) || 0), h / 2);
+      ctx.fillText(word, parseFloat(cs.paddingLeft) + (parseFloat(cs.borderLeftWidth) || 0), base);
       ctx.globalCompositeOperation = "source-over";
       const data = ctx.getImageData(0, 0, cols * S, rows * S).data;
       const lines: string[] = [];
@@ -97,21 +104,35 @@ export function HeroStatement({ text, className }: { text: string; className?: s
     const enter = (e: PointerEvent) => {
       const span = (e.target as HTMLElement).closest<HTMLElement>("[data-w]");
       if (!span || span.dataset.ascii !== undefined) return;
+      if (gone.has(span)) {
+        // back before the fade-out ended: the settled art is still there, bring it up again
+        clearTimeout(gone.get(span));
+        gone.delete(span);
+        span.dataset.ascii = "";
+        return;
+      }
       const sticker = span === span.parentElement?.lastElementChild;
-      const { lines, ramp, cell } = art(span, sticker);
+      const hit = cache.get(span);
+      const made = hit?.w === span.offsetWidth ? hit.made : art(span, sticker);
+      cache.set(span, { w: span.offsetWidth, made });
+      const { lines, ramp, cell } = made;
       const pre = document.createElement("span");
       pre.setAttribute("aria-hidden", "true");
       pre.dataset.asciiArt = "";
       pre.style.fontSize = `${cell}px`;
-      span.dataset.ascii = "";
+      pre.textContent = lines.join("\n");
       span.append(pre);
-      if (still) {
-        pre.textContent = lines.join("\n");
-        return;
-      }
-      // shuffle: each character settles at its own moment inside the duration
+      // the art is stretched to the word's own box, edge to edge, so nothing around the word moves
+      const bw = parseFloat(getComputedStyle(span).borderLeftWidth) || 0;
+      const bt = parseFloat(getComputedStyle(span).borderTopWidth) || 0;
+      pre.style.left = `${-bw}px`;
+      pre.style.top = `${-bt}px`;
+      pre.style.transform = `scale(${span.offsetWidth / (pre.offsetWidth || 1)}, ${span.offsetHeight / (pre.offsetHeight || 1)})`;
+      span.dataset.ascii = "";
+      if (still) return;
+      // each character settles at its own moment, sweeping left to right with a little scatter
       const dur = parseFloat(getComputedStyle(span).getPropertyValue("--dur-ascii")) || 260;
-      const settle = lines.map((l) => Array.from(l, () => Math.random() * dur));
+      const settle = lines.map((l) => Array.from(l, (_c, x) => ((x / l.length) * 0.65 + Math.random() * 0.35) * dur));
       const t0 = performance.now();
       const tick = (now: number) => {
         const t = now - t0;
@@ -126,10 +147,17 @@ export function HeroStatement({ text, className }: { text: string; className?: s
     const leave = (e: PointerEvent) => {
       const span = (e.target as HTMLElement).closest<HTMLElement>("[data-w]");
       if (!span || span.dataset.ascii === undefined) return;
-      cancelAnimationFrame(raf.get(span) ?? 0);
-      raf.delete(span);
-      span.querySelector("[data-ascii-art]")?.remove();
-      delete span.dataset.ascii;
+      delete span.dataset.ascii; // the letters fade back in over the art
+      const fade = still ? 0 : parseFloat(getComputedStyle(span).getPropertyValue("--dur-ascii-fade")) || 0;
+      gone.set(
+        span,
+        window.setTimeout(() => {
+          cancelAnimationFrame(raf.get(span) ?? 0);
+          raf.delete(span);
+          gone.delete(span);
+          span.querySelector("[data-ascii-art]")?.remove();
+        }, fade),
+      );
     };
     const spans = Array.from(el.querySelectorAll<HTMLElement>("[data-w]"));
     spans.forEach((s) => {
@@ -138,6 +166,7 @@ export function HeroStatement({ text, className }: { text: string; className?: s
     });
     return () => {
       raf.forEach((id) => cancelAnimationFrame(id));
+      gone.forEach((id) => clearTimeout(id));
       spans.forEach((s) => {
         s.removeEventListener("pointerenter", enter);
         s.removeEventListener("pointerleave", leave);

@@ -256,11 +256,17 @@
   --laptop-outro-h: 9rem;                     /* the closing step's own height past its share: about its docked text, so that text leaves with the stage when the pin releases */
   --laptop-dock: max(5.5rem, 18svh);          /* where a step's text docks, from the stage's top, on a landscape stage; never under the header (4.25rem) */
   --laptop-dock-tall: 52svh;                  /* the same on a portrait stage: under the laptop */
-  --laptop-dock-phone: 50svh;                 /* and on a phone (the compact card), where the held window ends near 44% */
+  --laptop-dock-phone: 58svh;                 /* and on a phone (the compact card), where the held window ends near 44% */
   --laptop-bar-gap-phone: var(--s-2);         /* the Touch Bar's distance from the bottom edge on a phone */
   --laptop-bar: 3.5rem;                       /* the Touch Bar strip's height */
   --laptop-bar-gap: var(--s-4);               /* its distance from the stage's bottom edge */
   --laptop-bar-w: 40rem;                      /* its widest; on a narrow stage it spans the gutters */
+  --laptop-bar-none: 0rem;                   /* the room kept for it on a phone, where it is not shown */
+  --laptop-drop-phone: 8svh;                  /* how far the whole picture sits down on a phone (the dock above follows it) */
+  --laptop-in-scale-phone: 1.02;              /* the shut laptop on a phone's first screen: big, under the statement */
+  --laptop-in-y-phone: 6%;
+  --laptop-out-y-phone: -2%;                  /* the closing laptop on a phone: just above the closing text */
+  --laptop-work-phone: 84svh;                 /* where the Work label's foot sits on a phone: under the scattered windows, which end near 60% */
   --laptop-key-r: 0.375rem;                   /* a Touch Bar key's corner, inside the bar's --r-soft */
   --dur-laptop-fade: 480ms;                   /* the live canvas or the stills coming in over the poster */
   --laptop-scrim: linear-gradient(to bottom, transparent, var(--counter)); /* the strip above a phone card's sheet, so the sheet fades in from the picture */
@@ -381,6 +387,13 @@
 
 /* ---- About: the live desk (2026-12-13). Loops are slow and small; everything stops under reduced motion. ---- */
 :root {
+  --about-on-scrim:    var(--bright-card);      /* the faces of the type set into the desk picture */
+  --about-on-scrim-rule: color-mix(in oklch, var(--bright-card) 60%, transparent); /* hairlines between its lines */
+  --about-type-edge:   0.2em;                   /* the ink edge round each letter (half of it shows outside the face) */
+  --about-extrude:     0.035em 0.035em 0 var(--ink), 0.07em 0.07em 0 var(--ink), 0.105em 0.105em 0 var(--ink), 0.14em 0.14em 0 var(--ink),
+                       0.175em 0.175em 0 var(--ink), 0.21em 0.21em 0 var(--ink), 0.3em 0.36em 0.3em color-mix(in oklch, var(--ink) 55%, transparent); /* the letters' ink side, then the shadow they cast on the wall */
+  --about-word-pop:    perspective(40rem) translateZ(1rem) rotateY(16deg) rotateX(-4deg); /* a line of wording swung out toward a pointer */
+  --about-wall:        -7deg;                   /* the wording turned to the wall's angle (its left edge farther away) */
   --about-side-w:      min(24rem, 44%);         /* the lead and panel card laid over the desk picture */
   --about-stage-h:     max(85svh, 56.25vw);     /* the picture's height on touch screens: most of the screen, never narrower than it */
   --about-sheet:       42%;                     /* how much of the cropped picture the lead and panel sheet may cover */
@@ -456,7 +469,9 @@
 :root {
   --ascii-cell:     0.3125rem;                    /* the ASCII text size: one character per cell of the word */
   --ascii-ramp:     " .:-=+*#%@";               /* lightest to densest */
-  --dur-ascii:      260ms;                      /* how long the characters shuffle before they settle */
+  --dur-ascii:      420ms;                      /* how long the characters sweep in before they settle */
+  --dur-ascii-fade: 220ms;                      /* the letters and the art cross-fading, in and out */
+  --dur-cue: 700ms;                           /* one dip of the hero's scroll chevron */
 }
 
 /* pages-fixes: the About desk's cream mat, the Earlier work pictures and the Contact envelope */
