@@ -1,0 +1,344 @@
+/* The Lab's first screen: a word in the laptop's own keys on one flat colour. The script reads two boxes from here, the
+   one the word stands in and the band the keyboard lies in, and works out the camera from them (machine.ts). */
+.machine {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) var(--lab-keys-h) auto auto / minmax(0, 1fr);
+  min-height: max(100svh, var(--lab-min-h));
+  padding: var(--lab-top) var(--gutter) var(--lab-foot);
+  color: var(--ink);
+}
+
+/* the site's header lies over it */
+:global(header):has(+ * > .machine) {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  width: auto;
+  padding-inline: var(--gutter);
+}
+/* on the light ground it is dark, as the words are ([data-light], tokens.css) */
+:global(header):has(+ * > .machine [data-light]) {
+  --ink: var(--soot);
+  --focus: var(--soot);
+  --carbon: var(--soot);
+  --on-carbon: var(--bone);
+}
+
+/* ---------- the grounds: one flat colour, and the next one opening over it out of esc ---------- */
+.grounds,
+.grounds i {
+  position: absolute;
+  inset: 0;
+}
+.grounds {
+  z-index: -2;
+}
+.grounds i,
+.colours label {
+  background: var(--world-takar);
+}
+.grounds [data-c="2"],
+.colours [data-c="2"] {
+  background: var(--world-arus);
+}
+.grounds [data-c="3"],
+.colours [data-c="3"] {
+  background: var(--world-siteos);
+}
+.grounds [data-c="4"],
+.colours [data-c="4"] {
+  background: var(--world-pixy);
+}
+.grounds [data-opens] {
+  animation: open var(--dur-lab-open) var(--ease-out-soft) both;
+}
+@keyframes open {
+  from {
+    clip-path: inset(var(--from) round var(--lab-key-r));
+  }
+  to {
+    clip-path: inset(0px 0px 0px 0px round 0px);
+  }
+}
+
+/* ---------- the words ---------- */
+.top,
+.word {
+  color: var(--ink);
+}
+.top {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-5);
+  pointer-events: none;
+}
+.top h1 {
+  font: 400 var(--lab-title)/var(--lh-display) var(--f-tall);
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.top p {
+  max-width: var(--measure-cap);
+  font: 500 var(--t-body)/var(--lh-ui) var(--f-sans);
+  text-wrap: balance;
+}
+
+/* the word, printed where its caps will land */
+.word {
+  grid-row: 3;
+  position: relative;
+  z-index: -1; /* under the canvas: a cap lands on its letter */
+  pointer-events: none;
+  container-type: size;
+}
+.print {
+  position: relative;
+  height: 100%;
+  --cap: min(100cqw / var(--w), 100cqh / var(--h));
+}
+.print > * {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  font: 400 calc(var(--cap) * var(--lab-letter))/1 var(--f-wide);
+  translate: calc(var(--x) * var(--cap) - 50%) calc(var(--y) * var(--cap) - 50%);
+  rotate: var(--lean);
+}
+.print i {
+  display: grid;
+  place-items: center;
+  width: calc(var(--cap) * var(--lab-esc-w));
+  height: calc(var(--cap) * var(--lab-esc-h));
+  border-radius: calc(var(--cap) * var(--lab-esc-r));
+  background: var(--blood);
+  color: var(--bone);
+  font: 500 calc(var(--cap) * var(--lab-esc-t))/1 var(--f-sans);
+}
+.machine[data-live] [data-seated],
+.machine[data-live] .print i {
+  opacity: 0;
+}
+/* where no keyboard will come, the word takes its room too */
+.machine[data-flat] .word {
+  grid-row: 3 / 5;
+}
+
+/* ---------- the machine ---------- */
+.keys {
+  grid-row: 4;
+  pointer-events: none; /* only a measure: the canvas behind it takes the clicks */
+  margin: 0 calc(var(--lab-keys-x) - var(--gutter)) var(--lab-keys-y);
+}
+.canvas {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  transform: translateY(60%);
+  opacity: 0;
+}
+.machine[data-live] .canvas {
+  transform: none;
+  opacity: 1;
+}
+.canvas[data-over] {
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .canvas {
+    transition: transform var(--dur-lab-rise) var(--ease-out-soft);
+  }
+}
+
+/* ---------- the strip: the field, the colours, what to do with the word ---------- */
+.bar {
+  grid-row: 5;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap; /* on a phone held sideways, or zoomed in */
+  align-items: center;
+  gap: var(--s-4);
+  width: min(100%, var(--lab-bar-w));
+  margin-inline: auto;
+  padding: var(--s-2);
+  border: var(--stroke-sticker);
+  border-radius: var(--r-sticker);
+  background: var(--soot-panel);
+  box-shadow: var(--shadow-pop);
+}
+.field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--s-3);
+  padding-left: var(--s-3);
+}
+.field label {
+  flex: none;
+  font: 600 var(--t-label)/1 var(--f-sans);
+}
+.field input {
+  flex: 1;
+  width: 100%;
+  min-width: var(--lab-field);
+  height: var(--hit);
+  padding-inline: var(--s-3);
+  border: var(--case-rule);
+  border-radius: var(--r-pill);
+  background: var(--soot);
+  font: 700 var(--t-h3)/1 var(--f-sans);
+  letter-spacing: var(--tr-print);
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.colours {
+  display: flex;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.colours legend {
+  position: absolute;
+  width: var(--hair);
+  height: var(--hair);
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.colours label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--hit);
+  height: var(--hit);
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 var(--hair) var(--rule-strong);
+  font: 500 var(--t-mono)/1 var(--f-mono);
+  cursor: pointer;
+}
+.colours [data-c="4"] {
+  color: var(--soot);
+}
+.colours input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.colours label:has(:checked) {
+  box-shadow: inset 0 0 0 var(--stroke-3) var(--ink), inset 0 0 0 calc(var(--stroke-3) + var(--stroke-2)) var(--soot);
+}
+.colours label:has(:focus-visible) {
+  outline: var(--stroke-2) solid var(--focus);
+  outline-offset: var(--focus-gap);
+}
+.play,
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.tools button {
+  min-height: var(--hit);
+  padding-inline: var(--s-4);
+  border: var(--stroke-2) solid var(--ink);
+  border-radius: var(--r-pill);
+  font: 600 var(--t-label)/1 var(--f-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tools [data-main] {
+  background: var(--ink);
+  color: var(--soot);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tools button:hover {
+    background: var(--ink);
+    color: var(--soot);
+  }
+  .tools [data-main]:hover {
+    background: var(--soot);
+    color: var(--ink);
+  }
+}
+.tools button:active {
+  transform: translateY(var(--hair));
+}
+.note {
+  position: absolute;
+  bottom: calc(100% + var(--s-3));
+  left: 0;
+  max-width: 100%;
+  padding: var(--s-1) var(--s-3);
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--soot);
+  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
+  overflow-wrap: anywhere;
+}
+.note:empty {
+  padding: 0; /* nothing to see, but still in the accessibility tree: a line that appears with its words in it goes unsaid */
+}
+@media (scripting: none) {
+  .machine .word {
+    grid-row: 3 / 5;
+  }
+  .tools {
+    display: none;
+  }
+}
+
+/* ---------- portrait: the field over the word, so a phone's own keyboard covers the laptop's and not the word ---------- */
+@media (aspect-ratio < 8/7) {
+  .print {
+    --cap: min(100cqw / var(--wt), 100cqh / var(--ht));
+  }
+  .print > * {
+    translate: calc(var(--xt) * var(--cap) - 50%) calc(var(--yt) * var(--cap) - 50%);
+  }
+  .top {
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-5);
+  }
+  .bar {
+    display: contents;
+  }
+  .field {
+    grid-row: 2;
+    margin-top: var(--s-3);
+    padding: var(--s-1) var(--s-1) var(--s-1) var(--s-3);
+    border: var(--stroke-sticker);
+    border-radius: var(--r-sticker);
+    background: var(--soot-panel);
+  }
+  .field input {
+    min-width: 0;
+  }
+  .play,
+  .tools {
+    justify-self: center;
+    padding: var(--s-1);
+    border-radius: var(--r-sticker);
+    background: var(--soot-panel);
+  }
+  .play {
+    grid-row: 5;
+  }
+  .tools {
+    grid-row: 6;
+    margin-top: var(--s-2);
+  }
+  .note {
+    bottom: auto;
+    top: calc(100% + var(--s-1));
+  }
+}

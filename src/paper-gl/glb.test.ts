@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { linear } from "../../tools/tokens.mjs";
 import { TRS, bounds, jointMatrices, nodeIndex, parseGlb, poseAt, restLocals, worldMatrices, type Model } from "./glb";
 
 /** The real exports from design/blender/counter.blend. */
@@ -189,6 +190,8 @@ describe("materials", () => {
       alphaMode: "BLEND",
       alphaCutoff: 0.5,
       doubleSided: true,
+      clearcoat: 0,
+      clearcoatRoughness: 0,
     });
     expect(m.prims).toHaveLength(4);
     expect(m.prims[0].material).toBe(m.materials[0]);
@@ -300,20 +303,116 @@ describe("mbp13.glb", () => {
     // the boot screen rides the lid: a cover over the windows, the mark, and the progress bar's track and fill
     const lid = nodeIndex(m, "Lp_LidPivot");
     for (const name of ["Lp_BootCover", "Lp_BootMark", "Lp_BootTrack", "Lp_BootFill"]) expect(m.nodes[nodeIndex(m, name)]?.parent, name).toBe(lid);
-    expect(m.prims).toHaveLength(213);
-    expect(m.materials).toHaveLength(42);
+    expect(m.prims).toHaveLength(273);
+    expect(m.materials).toHaveLength(60);
     for (const p of m.prims) {
       expect(p.normal).not.toBeNull();
       expect(Math.max(...Array.from(p.index))).toBeLessThan(p.position.length / 3);
     }
-    expect(m.materials.some((x) => x.metallic === 1)).toBe(true);
+    expect(m.materials.some((x) => x.metallic > 0.5)).toBe(true);
     expect(m.materials.some((x) => x.emissive.some((v) => v > 0))).toBe(true);
-    // Eight WebP images: the four lid stickers are base colours, the four app windows are emissive, one image each.
-    expect(m.images.map((x) => x.mime)).toEqual(Array(8).fill("image/webp"));
+    // Nine WebP images: the four lid stickers and the print sheet are base colours, the four app windows are emissive.
+    expect(m.images.map((x) => x.mime)).toEqual(Array(9).fill("image/webp"));
     const names = (k: "image" | "emissiveImage") => m.materials.filter((x) => x[k] !== null).map((x) => x.name).sort();
-    expect(names("image")).toEqual(["Lp_StkMat_arus", "Lp_StkMat_pixy", "Lp_StkMat_siteos", "Lp_StkMat_takar"]);
+    expect(names("image").filter((n) => /^Lp_Stk/.test(n))).toEqual(["Lp_StkMat_arus", "Lp_StkMat_pixy", "Lp_StkMat_siteos", "Lp_StkMat_takar"]);
     expect(names("emissiveImage")).toEqual(["Lp_WinMat_arus", "Lp_WinMat_pixy", "Lp_WinMat_siteos", "Lp_WinMat_takar"]);
     const used = m.materials.flatMap((x) => [x.image, x.emissiveImage]).filter((i) => i !== null);
-    expect(new Set(used).size).toBe(8);
+    expect(new Set(used).size).toBe(9);
+  });
+
+  it("has each project's sticker cut out on the lid: a plate and a smaller picture on it, whole and face up", () => {
+    const m = load("mbp13");
+    const flat = (v: ArrayLike<number>, i: number) => [v[i * 3], v[i * 3 + 2]];
+    const turn = (a: number[], b: number[]) => (a[1] * b[0] - a[0] * b[1]) / 2; // positive when it faces up
+    const lid = m.prims.filter((p) => p.node === nodeIndex(m, "Lp_LidShell"));
+    const across = Math.max(...lid.flatMap((p) => Array.from(p.position).filter((_, i) => i % 3 === 0)));
+    for (const slug of ["takar", "arus", "siteos", "pixy"]) {
+      const at = nodeIndex(m, `Lp_Stk_${slug}`);
+      const [plate, picture] = ["Lp_StkEdge", `Lp_StkMat_${slug}`].map((name) => {
+        const { position, index } = m.prims.find((p) => p.node === at && p.material.name === name)!;
+        // the points run round the outline, so its area by them is what the triangles have to fill: no gap, no overlap, none turned over
+        const n = position.length / 3;
+        let outline = 0;
+        for (let i = 0; i < n; i++) outline += turn(flat(position, i), flat(position, (i + 1) % n));
+        let filled = 0;
+        for (let i = 0; i < index.length; i += 3) {
+          const [a, b, c] = [0, 1, 2].map((k) => flat(position, index[i + k]));
+          const area = turn(a, b) + turn(b, c) + turn(c, a);
+          expect(area, slug).toBeGreaterThan(0);
+          filled += area;
+        }
+        expect(filled / Math.abs(outline), slug).toBeCloseTo(1, 4);
+        for (let i = 0; i < n; i++) expect(Math.abs(m.nodes[at].t[0] + position[i * 3]), slug).toBeLessThan(across);
+        return { filled, y: position[1] };
+      });
+      expect(plate.filled, slug).toBeGreaterThan(picture.filled);
+      expect(plate.y, slug).toBeLessThan(picture.y);
+    }
+  });
+
+  it("has sculpted caps whose letters lie just over the dish (tools/keys.mjs)", () => {
+    const m = load("mbp13");
+    const of = (key: string) => m.prims.filter((p) => p.node === nodeIndex(m, `Lp_Key_${key}`));
+    for (const key of ["esc", "r0_01", "r0_08", "r1_02", "r2_05", "r3_00", "r4_02", "arrow_up"]) {
+      const [{ position: P, index: I }, letter] = of(key);
+      expect(Math.max(...Array.from(P).filter((_, i) => i % 3 === 1)), key).toBeCloseTo(0.0032, 4);
+      /** The cap's highest point at (x, z). */
+      const top = (x: number, z: number) => {
+        let y = -1;
+        for (let i = 0; i < I.length; i += 3) {
+          const [a, b, c] = [0, 1, 2].map((k) => Array.from(P.slice(I[i + k] * 3, I[i + k] * 3 + 3)));
+          const area = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]);
+          const v = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / area, w = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / area;
+          if (v >= -1e-6 && w >= -1e-6 && v + w <= 1 + 1e-6) y = Math.max(y, a[1] + v * (b[1] - a[1]) + w * (c[1] - a[1]));
+        }
+        return y;
+      };
+      const { position: L, index: J } = letter;
+      for (let i = 0; i < J.length; i += 3) {
+        const mid = [0, 1, 2].map((k) => (L[J[i] * 3 + k] + L[J[i + 1] * 3 + k] + L[J[i + 2] * 3 + k]) / 3), over = mid[1] - top(mid[0], mid[2]);
+        expect(over, key).toBeGreaterThan(0.00002);
+        expect(over, key).toBeLessThan(0.0001);
+      }
+    }
+    const [one, other] = [of("r1_01")[0], of("r3_07")[0]]; // one-unit caps are one shape
+    expect(Array.from(one.position)).toEqual(Array.from(other.position));
+  });
+
+  it("has esc and 1 to 4 in the tokens' colours, black or bone caps for the rest, and a legend on each that can be read", () => {
+    const m = load("mbp13");
+    const worlds: Record<string, string> = { esc: "blood", r0_01: "oxblood", r0_02: "abyss", r0_03: "slate", r0_04: "ash" };
+    const light = ([r, g, b]: number[]) => 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+    const keys = m.nodes.flatMap((n, node) => (n.name.startsWith("Lp_Key_") ? [{ key: n.name.slice(7), mats: m.prims.filter((p) => p.node === node).map((p) => p.material) }] : []));
+    for (const { key, mats: [cap, legend] } of keys) {
+      if (worlds[key]) linear(worlds[key]).forEach((v, i) => expect(cap.color[i], key).toBeCloseTo(v, 4));
+      else expect(["Lp_KeySoot", "Lp_KeyBone"], key).toContain(cap.name);
+      if (!legend) continue; // the space bar
+      const [a, b] = [light(cap.color), light(legend.color)];
+      expect(Math.max(a, b) / Math.min(a, b), key).toBeGreaterThan(4.5);
+    }
+    expect(keys.filter(({ key }) => worlds[key])).toHaveLength(5);
+    expect(keys.filter(({ mats }) => !mats[1])).toHaveLength(1);
+  });
+
+  it("is black, bone or metal wherever it has no name of a colour", () => {
+    for (const { name, color, emissive } of load("mbp13").materials) {
+      if (/^Lp_(Cap_|Gold$|(Flat|Glow)_(slate|oxblood|blood)$)/.test(name)) continue;
+      for (const c of [color.slice(0, 3), emissive]) expect(Math.max(...c) - Math.min(...c), name).toBeLessThan(0.12);
+    }
+  });
+
+  it("prints the battery labels as they were drawn: the same scale across and down (tools/body.mjs)", () => {
+    const m = load("mbp13");
+    const labels = m.prims.filter((p) => /^Lp_Cell_/.test(m.nodes[p.node].name) && p.material.name === "Lp_Print");
+    expect(labels).toHaveLength(6);
+    for (const { position: P, uv, node } of labels) {
+      const wide = (v: ArrayLike<number>, step: number) => { const xs = Array.from(v).filter((_, i) => i % step === 0); return Math.max(...xs) - Math.min(...xs); };
+      const scale = wide(uv!, 2) / wide(P, 3);
+      for (let i = 1; i < P.length / 3; i++) {
+        // within half a pixel of the 1024 px sheet
+        expect(Math.abs(uv![i * 2] - uv![0] - scale * (P[i * 3] - P[0])), m.nodes[node].name).toBeLessThan(0.0005);
+        expect(Math.abs(uv![i * 2 + 1] - uv![1] - scale * (P[i * 3 + 2] - P[2])), m.nodes[node].name).toBeLessThan(0.0005);
+      }
+    }
   });
 });

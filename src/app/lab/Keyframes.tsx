@@ -41,11 +41,10 @@ export function Keyframes() {
           <col className={s.colValue} />
         </colgroup>
         <tbody>
-          {rows.map((row, i) => {
+          {rows.map((row) => {
             const v = values[row.id] ?? 0;
-            const first = i === 0 || rows[i - 1].world !== row.world;
             return (
-              <tr key={row.id} className={first ? s.groupStart : undefined} data-world={row.world}>
+              <tr key={row.id} data-world={row.world}>
                 <th scope="row" className={s.trackName}>
                   {row.id}
                 </th>

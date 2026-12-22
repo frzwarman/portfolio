@@ -13,6 +13,7 @@
   /* --sheet must match SHEET_FRACTION in curl.ts; the perspective is fitDistance() in sheet widths */
   --sheet: 60cqi;
   --u: calc(var(--sheet) / 1000);
+  --carbon: var(--soot); /* the handwriting */
   position: relative;
   aspect-ratio: 1;
   container-type: inline-size;
@@ -39,15 +40,7 @@
     transform var(--dur-paper-lift) var(--ease-paper),
     box-shadow var(--dur-paper-lift) var(--ease-paper);
 }
-.sheet::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background-image: var(--grain);
-  mix-blend-mode: multiply;
-}
+
 .copy {
   background: var(--paper-yellow);
   transform: translate(calc(32 * var(--u)), calc(32 * var(--u))) rotate(1.5deg);
@@ -176,27 +169,25 @@
   min-width: calc(var(--s-9) * 1.5);
   min-height: var(--hit);
   padding: 0 var(--s-5);
-  border: 0;
-  border-radius: var(--r-soft);
-  background: var(--ink);
-  color: var(--paper);
+  border: var(--stroke-2) solid var(--carbon);
+  border-radius: var(--r-pill);
+  background: var(--carbon);
+  color: var(--on-carbon);
   font: 600 var(--t-body-sm)/1 var(--f-sans);
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: var(--shadow-rest);
   touch-action: manipulation;
   transition:
     background-color var(--dur-software) var(--ease-software-ui),
     transform var(--dur-software) var(--ease-software-ui);
 }
-.btn:hover {
-  background: var(--carbon);
-  color: var(--on-carbon);
+@media (hover: hover) { /* a tap would leave it on */
+  .btn:hover {
+    background: var(--on-carbon);
+    color: var(--carbon);
+  }
 }
 .btn:active {
-  background: var(--carbon-deep);
-  color: var(--on-carbon);
-  box-shadow: var(--shadow-press);
   transform: translateY(var(--hair));
 }
 

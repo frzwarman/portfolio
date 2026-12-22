@@ -1,34 +1,113 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { onFilm, type Frame } from "@/laptop/film";
+import { sharpest } from "@/laptop/stage";
+import { arrived, blown, KEY, night, opened, shock, star, sunk, textAt, turned, walled, WORLDS, type World } from "@/laptop/worlds";
 import styles from "./HeroLiquid.module.css";
+import { BLADES } from "./Worlds";
 
 const SIM = 128; // velocity grid (short side)
-const DYE = 512; // colour grid (short side)
-const PRESSURE_STEPS = 10;
+const DYE = 256; // ink grid (short side): the character grid reads it a few times per cell, so it needs little detail
+const PRESSURE_STEPS = 8;
+const IDLE = 3000; // ms after the last stir: the ink has thinned below the lightest glyph by then, and what it pushed is back
+const COAST = 4500; // ms the characters go on moving once the film stands still, slower and slower: under five seconds
+const PICTURES = 12; // a second, while they do: character animation goes in steps
+const WEIGHTS = [200, 400, 700, 900]; // the atlas has a row of each: a shape is shaded by the weight of its letters
+const ASCII = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join("");
+
+/** What can lie behind the laptop, in the film's order; each opens over the one before. */
+const GROUNDS = ["page", ...WORLDS, "night"] as const;
+type Ground = (typeof GROUNDS)[number];
+type Look = {
+  /** The token of its one flat ink. */
+  ink: string;
+  /** What the cursor draws on it, from the blank to the densest. */
+  ramp: string;
+  /** What its shape is set in. */
+  word?: string;
+  /** The characters thin lines are drawn with; without them its shapes are solid, and any character may be on their edge. */
+  line?: string;
+};
+const LOOKS: Record<Ground, Look> = {
+  page: { ink: "--bone", ramp: " .:-=+*#%@", word: "PAPERWORK." }, // the word the statement sees replaced: a wall of it, and the burst that tears through
+  takar: { ink: "--bone", ramp: " .':~*%", word: "LUNCH." }, // steam off the lunch box
+  arus: { ink: "--name-arus", ramp: " .-~=+$", word: "_.-~'\"" }, // the water: a wave from its trough to its crest
+  siteos: { ink: "--bone", ramp: " ./<>[]{}#", word: "OPEN." }, // a low sun behind the shop
+  pixy: { ink: "--soot", ramp: " .:oO0@", line: " .'`,-_|/\\!:;" }, // the camera's flash
+  night: { ink: "--screen-soft", ramp: " .'+*" }, // stars
+};
+
+/** The grounds on show at v: the one that lies there, and the one that is opening over it, until it covers the stage. */
+export function groundsAt(v: number): [under: Ground, over: Ground | null] {
+  const open = [1, ...WORLDS.map((w) => opened(w, v)), night(v)];
+  const top = open.findLastIndex((o) => o > 0);
+  return open[top] < 1 ? [GROUNDS[top - 1], GROUNDS[top]] : [GROUNDS[top], null];
+}
+
+/** Share of a quantity left after dt seconds, given the share left after one second: frame-rate independent decay. */
+export const keep = (perSecond: number, dt: number) => Math.pow(perSecond, dt);
+
+const hash = (n: number) => {
+  const x = Math.sin(n * 127.1 + 11.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+const SHARDS = 46; // the blades, and splinters at chance angles between them
+
+/**
+ * The burst as the film has it: eight numbers a shard, in halves of the burst's box. Its direction (2), how far out it
+ * starts and how long it is; half its width at the root, where it is folded, 1 for a blade and 0 for a splinter, and a spare.
+ */
+export function shards(gone: number, time: number): number[] {
+  return Array.from({ length: SHARDS }, (_, j) => {
+    const [angle, long, half, fold] = BLADES[j] ?? [((j * 2.4 + 0.7 * hash(j)) * 180) / Math.PI, 0.55 + 0.8 * hash(j + 3) ** 2, 0.012 + 0.022 * hash(j + 7), 1];
+    const a = (angle * Math.PI) / 180;
+    return [Math.cos(a), Math.sin(a), gone * (1.4 + 0.9 * hash(j + 5)), long * (1 + 0.05 * Math.sin(time * 1.7 + j * 2.4)), half, fold, Number(j < BLADES.length), 0];
+  }).flat();
+}
+
+/**
+ * The shock: strips of the word out of a shredder, whole cells, thrown out in two rings that fall apart on the way.
+ * One byte for each cell of the grid, from the lower left: 0 for none, 255 for a filled strip, less for a plain one.
+ */
+export function strips(cols: number, rows: number, front: number, gone: number, place: { mid: number[]; cell: number[]; burstHalf: number[]; u: number }): Uint8Array {
+  const map = new Uint8Array(cols * rows);
+  if (front <= 0) return map;
+  for (let i = 0; i < 72; i++) {
+    const far = (front * 2.3 + gone - (i < 36 ? 0 : 1.08)) * (0.86 + 0.36 * hash(i + 20) ** 1.5);
+    if (far < 0.1) continue;
+    const a = ((i + hash(i)) / 36) * Math.PI * 2;
+    const [w, h] = [Math.floor(1 + 7 * hash(i + 40) ** 1.6), hash(i + 60) > 0.85 ? 2 : 1];
+    const [x, y] = [Math.cos(a), Math.sin(a)].map((d, k) => Math.floor((place.mid[k] + d * far * place.burstHalf[k] * place.u) / place.cell[k] - [w, h][k] / 2));
+    for (let row = Math.max(0, y); row < Math.min(rows, y + h); row++) map.fill(hash(i + 80) > 0.3 ? 255 : 155, row * cols + Math.min(cols, Math.max(0, x)), row * cols + Math.min(cols, Math.max(0, x + w)));
+  }
+  return map;
+}
 
 const HEAD = `#version 300 es
-precision highp float;
-precision highp sampler2D;
-in vec2 vUv; in vec2 vL; in vec2 vR; in vec2 vT; in vec2 vB;
+precision highp float; precision highp int; precision highp sampler2D;
+in vec2 vUv, vL, vR, vT, vB;
 out vec4 o;
 `;
 const VERT = `#version 300 es
 precision highp float;
 in vec2 aPos;
 uniform vec2 texel;
-out vec2 vUv; out vec2 vL; out vec2 vR; out vec2 vT; out vec2 vB;
+out vec2 vUv, vL, vR, vT, vB;
 void main() {
   vUv = aPos * 0.5 + 0.5;
   vL = vUv - vec2(texel.x, 0.0); vR = vUv + vec2(texel.x, 0.0);
   vT = vUv + vec2(0.0, texel.y); vB = vUv - vec2(0.0, texel.y);
   gl_Position = vec4(aPos, 0.0, 1.0);
 }`;
-const FRAG = {
-  splat: `uniform sampler2D uTarget; uniform float aspect; uniform vec3 color; uniform vec2 point; uniform float radius;
+/** The cursor's ink: a stable-fluids solver. The ink's red is how much there is; green and blue say how far the ground under it has been pushed. */
+const FLUID = {
+  splat: `uniform sampler2D uTarget; uniform float aspect, radius; uniform vec3 color; uniform vec2 point;
 void main() { vec2 p = vUv - point; p.x *= aspect; o = vec4(texture(uTarget, vUv).xyz + exp(-dot(p, p) / radius) * color, 1.0); }`,
-  advect: `uniform sampler2D uVelocity; uniform sampler2D uSource; uniform vec2 simTexel; uniform float dt; uniform float fade;
-void main() { vec2 c = vUv - dt * texture(uVelocity, vUv).xy * simTexel; o = vec4(fade * texture(uSource, c).xyz, 1.0); }`,
+  advect: `uniform sampler2D uVelocity; uniform vec2 texel; uniform float dt, fade;
+void main() { o = fade * texture(uVelocity, vUv - dt * texture(uVelocity, vUv).xy * texel); }`,
+  carry: `uniform sampler2D uVelocity, uDye; uniform vec2 texel; uniform float dt, fade, heal;
+void main() { vec2 back = dt * texture(uVelocity, vUv).xy * texel; vec3 was = texture(uDye, vUv - back).xyz; o = vec4(fade * was.x, heal * (was.yz - back), 1.0); }`,
   divergence: `uniform sampler2D uVelocity;
 void main() {
   float L = texture(uVelocity, vL).x, R = texture(uVelocity, vR).x, T = texture(uVelocity, vT).y, B = texture(uVelocity, vB).y;
@@ -41,362 +120,678 @@ void main() {
   float L = texture(uVelocity, vL).y, R = texture(uVelocity, vR).y, T = texture(uVelocity, vT).x, B = texture(uVelocity, vB).x;
   o = vec4(0.5 * (R - L - T + B), 0.0, 0.0, 1.0);
 }`,
-  vorticity: `uniform sampler2D uVelocity; uniform sampler2D uCurl; uniform float curl; uniform float dt;
+  vorticity: `uniform sampler2D uVelocity, uCurl; uniform float curl, dt;
 void main() {
   float L = texture(uCurl, vL).x, R = texture(uCurl, vR).x, T = texture(uCurl, vT).x, B = texture(uCurl, vB).x, C = texture(uCurl, vUv).x;
   vec2 f = 0.5 * vec2(abs(T) - abs(B), abs(R) - abs(L));
   f = f / (length(f) + 0.0001) * curl * C; f.y *= -1.0;
   o = vec4(clamp(texture(uVelocity, vUv).xy + f * dt, -1000.0, 1000.0), 0.0, 1.0);
 }`,
-  pressure: `uniform sampler2D uPressure; uniform sampler2D uDivergence;
+  pressure: `uniform sampler2D uPressure, uDivergence; uniform float start;
 void main() {
   float L = texture(uPressure, vL).x, R = texture(uPressure, vR).x, T = texture(uPressure, vT).x, B = texture(uPressure, vB).x;
-  o = vec4((L + R + B + T - texture(uDivergence, vUv).x) * 0.25, 0.0, 0.0, 1.0);
+  o = vec4(((L + R + B + T) * start - texture(uDivergence, vUv).x) * 0.25, 0.0, 0.0, 1.0);
 }`,
-  gradient: `uniform sampler2D uPressure; uniform sampler2D uVelocity;
+  gradient: `uniform sampler2D uPressure, uVelocity;
 void main() {
   float L = texture(uPressure, vL).x, R = texture(uPressure, vR).x, T = texture(uPressure, vT).x, B = texture(uPressure, vB).x;
   o = vec4(texture(uVelocity, vUv).xy - vec2(R - L, T - B), 0.0, 1.0);
 }`,
-  scale: `uniform sampler2D uTexture; uniform float value;
-void main() { o = value * texture(uTexture, vUv); }`,
-  // soft relief from the dye's own slope, then premultiplied so it lies over the cream page
-  display: `uniform sampler2D uTexture; uniform vec2 dyeTexel;
+};
+const FIELD = {
+  // One pixel for each cell of the character grid: which glyph stands in it, how much of the ink shows, the weight, and
+  // whether it is a dark letter on a filled cell. Places (q) are in Worlds.module.css's units, from the middle of the stage, y up.
+  cells: `uniform sampler2D uGlyphs, uDye, uStrips;
+uniform int look, count, letters, steps, word[10], ramp[10];
+uniform vec2 cell, res, mid, burstHalf, lens; uniform vec3 sun; uniform vec4 words;
+uniform vec4 shard[${SHARDS * 2}]; uniform vec2 spin;
+uniform float u, tall, v, time, pop, front, gone, come, sea, steam, tone, pale, stars, wall, wallTone;
+const float TAU = 6.2831853;
+float hash(float n) { return fract(sin(n * 127.1 + 11.7) * 43758.5453); }
+float hash2(vec2 p) { vec3 a = fract(p.xyx * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), f.x), f.y);
+}
+// how much of a sixth of a cell a line covers that runs d from its middle; half is half its width
+float line(float d, float halfWide) { return clamp((halfWide - d) / (cell.y / 3. / u) + .5, 0., 1.); }
+
+// the burst at a cell's six samples: each shard is asked once for the whole cell, and only the few that are near it six times
+void burst(vec2 q[6], inout float s[6]) {
+  vec2 e[6], m = vec2(0.); float reach = 0.;
+  for (int k = 0; k < 6; k++) { e[k] = vec2(spin.x * q[k].x + spin.y * q[k].y, spin.x * q[k].y - spin.y * q[k].x) / burstHalf / pop; m += e[k] / 6.; }
+  for (int k = 0; k < 6; k++) reach = max(reach, distance(e[k], m));
+  for (int i = 0; i < ${SHARDS}; i++) {
+    vec4 a = shard[i * 2], b = shard[i * 2 + 1];
+    float t = dot(m, a.xy) - a.z;
+    if (t < -reach || t > a.w + reach || abs(a.x * m.y - a.y * m.x) > b.x * (1. - max(t - reach, 0.) / a.w) + reach) continue;
+    for (int k = 0; k < 6; k++) {
+      float at = (dot(e[k], a.xy) - a.z) / a.w, across = a.x * e[k].y - a.y * e[k].x, w = b.x * (1. - at);
+      if (at < 0. || abs(across) >= w) continue;
+      // folded along its length: a lit face and a dark one
+      s[k] = max(s[k], b.z < .5 ? mix(.9, .25, at) : across > w * b.y ? mix(1.5, .5, at) : mix(.6, .14, at));
+    }
+  }
+  float r = length(m), shock = 1.;
+  vec2 past = (r * pop - front * 2.3 + vec2(.12, 1.2)) / .07; // the shock on its way through
+  shock = (1. + .9 * exp(-past.x * past.x)) * (1. + .9 * exp(-past.y * past.y));
+  for (int k = 0; k < 6; k++) s[k] = shock * max(s[k], 1.5 - 1.5 * smoothstep(.2, .27, length(e[k]) + gone * 2.));
+}
+// how high the water stands in this cell, 0 for none: rows of waves under a level line, longer and further apart towards the eye
+float water(vec2 at) {
+  float n = floor((mid.y - sea * u) / cell.y - at.y - .5);
+  for (float k = 0.; k < 15. * come; k++) if (k + floor(k * k / 9.) == n) {
+    float len = 9. + 2.5 * k, way = mod(k, 2.) * 2. - 1.; // one row runs against the next
+    float x = at.x + floor(way * (v * (900. + 160. * k) + time * (2. + .4 * k))) + floor(hash(k) * 90.);
+    return noise(vec2(x / len * .8 + k * 3., k * 5.)) < .3 ? 0. : .01 + .99 * (.5 + .5 * sin(x / len * TAU));
+  }
+  return 0.;
+}
+float disc(vec2 q) { // the sun, heavy at its head; it comes up with its world
+  q = (q - sun.xy) / sun.z; q.y += (1. - come) * 1.5;
+  return length(q) > 1. ? 0. : mix(.26, .84, smoothstep(-.8, .8, q.y));
+}
+float flash(vec2 q) { // fine rays of uneven length out of the lens
+  q -= lens;
+  float r = length(q), n = 44., s = (atan(q.y, q.x) / TAU + .5) * n + v * 8., j = mod(floor(s), n), big = tall > .5 ? 2.1 : 1.;
+  if (r < big * (17. * mix(.9, 1.35, hash(j)) * come + gone * 90.) || r > big * (80. * mix(.35, 1., hash(j + 5.)) * come + gone * 90.)) return 0.;
+  return line(abs(fract(s) - .5) / n * TAU * r, tall > .5 ? .34 : .11);
+}
+float vapour(vec2 q) { // thick plumes that waver as they climb, and wash out
+  float ink = 0., big = tall > .5 ? 1.5 : 1., n = tall > .5 ? 3. : 4., h = (q.y - steam) / (tall > .5 ? 44. : 24.);
+  if (h < 0. || h > 1.05 * come) return 0.;
+  for (float k = 0.; k < n; k++) {
+    float climb = h * 8. - v * 60. - time * 1.1 + k * 2.4;
+    float x = q.x - mix(-9., 49., (k + .5 + .5 * (hash(k) - .5)) / n) - big * (sin(climb) * (.7 + 2. * h) + sin(climb * .43 + k) * 3. * h);
+    float across = abs(x) / (big * (1.6 + 1.2 * hash(k + 2.) + 2.5 * h) * (.45 + 1.1 * noise(vec2(climb * .9, k * 9.))));
+    if (across < 1.) ink = max(ink, (1.05 - .9 * h) * (1. - .5 * across * across));
+  }
+  return ink;
+}
+
 void main() {
-  vec3 c = texture(uTexture, vUv).rgb;
-  float dx = length(texture(uTexture, vUv + vec2(dyeTexel.x, 0.0)).rgb) - length(texture(uTexture, vUv - vec2(dyeTexel.x, 0.0)).rgb);
-  float dy = length(texture(uTexture, vUv + vec2(0.0, dyeTexel.y)).rgb) - length(texture(uTexture, vUv - vec2(0.0, dyeTexel.y)).rgb);
-  vec3 n = normalize(vec3(dx, dy, length(dyeTexel)));
-  c *= clamp(n.z + 0.7, 0.7, 1.0);
-  float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0);
-  o = vec4(min(c, vec3(a)), a);
+  vec2 at = floor(gl_FragCoord.xy), here = (at + .5) * cell;
+  vec2 off = max(words.xy - here, here - words.zw); // small text keeps its ground clear, and a few cells round it
+  float clear = smoothstep(1., 4., max(off.x, off.y) / cell.y);
+  vec3 ink = texture(uDye, here / res).xyz;
+  vec2 from = at + floor(ink.yz * res / cell + .5); // the cell whose content the cursor has pushed here
+  bool solid = look == 0 || look == 1 || look == 3;
+
+  float s[6] = float[6](0., 0., 0., 0., 0., 0.), sum = 0., low = 9., top = 0., torn[6]; vec2 q[6];
+  for (int i = 0; i < 6; i++) { // two samples across, three down: enough to tell a slash from a corner
+    vec2 p = (at + vec2((float(i % 2) + .5) / 2., 1. - (float(i / 2) + .5) / 3.)) * cell;
+    vec3 wet = texture(uDye, p / res).xyz; // the cursor pushes a shape about, and where it has gone deepest the shape is torn open
+    q[i] = (p + wet.yz * res - mid) / u; torn[i] = clear * (1. - smoothstep(.12, .4, wet.x));
+  }
+  if (look == 0 && pop > 0.) burst(q, s);
+  for (int i = 0; i < 6; i++) {
+    s[i] = torn[i] * (look == 0 ? s[i] : look == 1 ? vapour(q[i]) : look == 3 ? disc(q[i]) : look == 4 ? flash(q[i]) : 0.);
+    sum += s[i] / 6.; low = min(low, s[i]); top = max(top, s[i]);
+  }
+  if (look == 3) { // the sun is cut by slats, whole blank rows, more of them towards its foot
+    float row = floor((mid.y + (sun.y + sun.z) * u) / cell.y) - at.y, down = row * cell.y / (2. * sun.z * u);
+    if (down > .34 && mod(row, 4.) < 1. + step(.62, down) + step(.84, down)) sum = 0.;
+  }
+  if (look == 0 && sum < .6) {
+    float strip = texelFetch(uStrips, ivec2(from), 0).r;
+    if (strip > 0.) { sum = strip * 1.3; low = 1.; }
+  }
+
+  int glyph = 0, weight = 1; float shows = tone, dark = 0.;
+  if (wall > 0. && sum <= 0.) { // the wall of the word, where the burst has not been
+    vec2 e = (here - mid) / u / burstHalf;
+    float mist = noise(vec2(at.x / 30. + time * .15, at.y / 11. - time * .08 + v * 30.)), scrap = noise(at / vec2(5., 1.6));
+    float up = smoothstep(0., .22, wall * 1.22 - here.y / res.y); // it rises from the foot, faint at its upper edge
+    float whole = smoothstep(0., .3, length(e) + .5 * scrap - pop * .55 - gone * 2.6) * (1. - gone);
+    float d = clear * up * whole * (1. - smoothstep(.12, .4, ink.x));
+    if (d > .04) { sum = .22; low = 1.; shows = wallTone * d * mix(.2, 1.15, mist) * mix(1.2, .8, here.y / res.y); }
+  }
+  if (solid && sum > 0. && low > 0.) { // all of the cell is covered: a letter, as heavy as the shape is bright here
+    glyph = word[int(mod(from.x + (look == 3 ? at.y * 2. : floor(hash(at.y) * 10.)), float(letters)))];
+    sum += (hash2(at) - .5) * .16;
+    weight = sum > .7 ? 3 : sum > .48 ? 2 : sum > .3 ? 1 : 0;
+    shows *= sum > .48 ? 1. : sum > .3 ? .7 : .45;
+    if (sum < .14) glyph = 14; // a dot
+    if (look == 0 && sum > .92) dark = 1.;
+  } else if (sum > 0. && (solid || top > .3)) { // an edge or a line: the glyph whose own ink lies most like it
+    if (solid) { // it is covered in six places or not: the answer for each way that can be is ready
+      int covered = 0;
+      for (int k = 0; k < 6; k++) if (s[k] > .001) covered |= 1 << k;
+      glyph = int(texelFetch(uGlyphs, ivec2(covered, look), 0).r); weight = top > .6 || look != 1 ? 3 : 1; shows *= top > .5 ? 1. : .55;
+    } else {
+      vec4 a = vec4(s[0], s[1], s[2], s[3]) / top; vec2 b = vec2(s[4], s[5]) / top;
+      float best = 1e9;
+      for (int g = 0; g < count; g++) {
+        vec4 has = texelFetch(uGlyphs, ivec2(g * 2, look), 0) - a, rest = texelFetch(uGlyphs, ivec2(g * 2 + 1, look), 0);
+        vec2 more = rest.xy - b;
+        float miss = dot(has, has) + dot(more, more);
+        if (miss < best) { best = miss; glyph = int(rest.z); }
+      }
+    }
+  } else if (look == 2) {
+    float h = water(from) * step(.5, clear);
+    if (h > 0.) glyph = word[int(h * float(letters) * .999)];
+  }
+  if (glyph == 0) { // nothing stands here but what the cursor has drawn; at night it lights more stars
+    float d = clear * (1. - exp(-3. * ink.x)), h = hash2(at);
+    if (look == 5) d = clear * step(1. - stars - .3 * d, h) * (.3 + .69 * fract(h * 917.));
+    glyph = ramp[min(steps - 1, int(d * float(steps)))]; weight = 1; shows = look == 5 ? 1. : pale;
+  }
+  o = vec4(float(glyph) / 255., shows, float(weight) / 255., dark);
+}`,
+  // the glyphs themselves. The ground that opens over another is cut to the pixel as its poster is: a box with round corners, or the lens's circle
+  show: `uniform sampler2D uAtlas, uUnder, uOver; uniform vec2 cell; uniform vec4 opening; uniform float corner; uniform vec3 inkUnder, inkOver;
+void main() {
+  ivec2 size = ivec2(cell), p = ivec2(gl_FragCoord.xy), at = p / size, px = p - at * size;
+  bool over = length(max(abs(gl_FragCoord.xy - opening.xy) - opening.zw + corner, 0.)) <= corner;
+  vec4 c = over ? texelFetch(uOver, at, 0) : texelFetch(uUnder, at, 0);
+  float a = texelFetch(uAtlas, ivec2(int(c.r * 255. + .5) * size.x + px.x, (int(c.b * 255. + .5) + 1) * size.y - 1 - px.y), 0).a;
+  a = c.g * (c.a > .5 ? 1. - a : a);
+  o = vec4((over ? inkOver : inkUnder) * a, a);
 }`,
 };
 
-type Prog = { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
+type Pass = keyof typeof FLUID | keyof typeof FIELD;
+type Values = Record<string, number | number[] | WebGLTexture>;
 type Target = { tex: WebGLTexture; fbo: WebGLFramebuffer; w: number; h: number };
-type Pair = { read: Target; write: Target; swap: () => void };
+type Pair = { read: Target; write: Target };
+const NOWHERE = [-1e5, -1e5, -1e5, -1e5];
+const codes = (text = " ") => Array.from(text, (x) => x.charCodeAt(0) - 32);
+
+/** Draws the field on c for as long as show(true) stands. Null where the browser cannot: the posters keep their still ones. */
+function mountField(c: HTMLCanvasElement, pin: HTMLElement) {
+  const gl = c.getContext("webgl2", { alpha: true, premultipliedAlpha: true, depth: false, stencil: false, antialias: false });
+  if (!gl) return null;
+  const box = c.parentElement!;
+  // ponytail: asked once; a mouse plugged in later stirs nothing until the next visit
+  const fluid = matchMedia("(pointer: fine)").matches && gl.getExtension("EXT_color_buffer_float") !== null;
+
+  // ---- GL plumbing (init runs again after a lost context comes back) -----------------------------------------------
+  let programs: Partial<Record<Pass, { program: WebGLProgram; put: Record<string, (x: number[]) => void> }>>;
+  let atlas: WebGLTexture, glyphs: WebGLTexture, torn: WebGLTexture, dry: Target;
+  let grid: Target[] = [];
+  let vel: Pair | undefined, dye: Pair, prs: Pair, div: Target, crl: Target;
+  const texture = () => {
+    const tex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, name, value);
+    return tex;
+  };
+  const target = (w: number, h: number, float: boolean): Target => {
+    const tex = texture();
+    if (float) {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const t = { tex, fbo: gl.createFramebuffer()!, w, h };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    wipe(t);
+    return t;
+  };
+  const drop = (...all: Target[]) => all.forEach((t) => (gl.deleteTexture(t.tex), gl.deleteFramebuffer(t.fbo)));
+  const wipe = (t: Target | null) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t && t.fbo);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  };
+  const init = () => {
+    if (fluid) gl.getExtension("EXT_color_buffer_float"); // again, after a loss
+    const shader = (type: number, source: string) => {
+      const s = gl.createShader(type)!;
+      gl.shaderSource(s, source);
+      gl.compileShader(s);
+      return s;
+    };
+    const vert = shader(gl.VERTEX_SHADER, VERT);
+    const build = (frag: string) => {
+      const program = gl.createProgram()!;
+      gl.attachShader(program, vert);
+      gl.attachShader(program, shader(gl.FRAGMENT_SHADER, HEAD + frag));
+      gl.bindAttribLocation(program, 0, "aPos");
+      gl.linkProgram(program);
+      return program;
+    };
+    // all of them first, then the questions: the driver builds them side by side
+    const built = Object.entries({ ...FIELD, ...(fluid && FLUID) }).map(([name, frag]) => [name, build(frag)] as const);
+    programs = Object.fromEntries(
+      built.map(([name, program]) => {
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? name);
+        const put: Record<string, (x: number[]) => void> = {};
+        for (let i = 0, n = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i < n; i++) {
+          const { name: key, type } = gl.getActiveUniform(program, i)!;
+          const at = gl.getUniformLocation(program, key);
+          const set = type === gl.FLOAT ? "uniform1fv" : type === gl.FLOAT_VEC2 ? "uniform2fv" : type === gl.FLOAT_VEC3 ? "uniform3fv" : type === gl.FLOAT_VEC4 ? "uniform4fv" : "uniform1iv";
+          put[key.replace("[0]", "")] = (x) => gl[set](at, x);
+        }
+        return [name, { program, put }];
+      }),
+    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0);
+    atlas = texture();
+    glyphs = texture();
+    torn = texture();
+    dry = target(1, 1, false);
+    grid = [];
+    vel = undefined;
+    size = "";
+  };
+  /** One pass: this program with these numbers and pictures, onto a target or the canvas. */
+  const pass = (name: Pass, to: Target | null, values: Values) => {
+    const { program, put } = programs[name]!;
+    gl.useProgram(program);
+    let unit = 0;
+    for (const key in values) {
+      const x = values[key];
+      if (typeof x === "number") put[key]?.([x]);
+      else if (Array.isArray(x)) put[key]?.(x);
+      else {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, x);
+        put[key]?.([unit++]);
+      }
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to && to.fbo);
+    gl.viewport(0, 0, to ? to.w : c.width, to ? to.h : c.height);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+
+  // ---- settings from tokens, the glyph atlas and the sizes -----------------------------------------------------------
+  let size = ""; // what everything below was made for
+  let set: Record<"curl" | "splat" | "fade" | "drag" | "heal" | "strength" | "world", number>;
+  let place: Values & Parameters<typeof strips>[4];
+  let hole: (over: Ground) => { opening: number[]; corner: number };
+  const inks = {} as Record<Ground, number[]>;
+  const tones = {} as Record<Ground, number>;
+  const read = () => {
+    const { width: w, height: h } = box.getBoundingClientRect();
+    const stage = box.parentElement!.getBoundingClientRect().height; // the machine is centred in this; the ground goes on under a phone's toolbar
+    const dpr = Math.min(2, window.devicePixelRatio || 1, sharpest(w, h));
+    const now = [w, h, stage, dpr].join();
+    if (now === size) return;
+    size = now;
+    const cs = getComputedStyle(c);
+    const num = (name: string) => parseFloat(cs.getPropertyValue(name)) || 0; // --fluid-strength: 0 switches the ink off
+    set = { curl: num("--fluid-curl"), splat: num("--fluid-splat"), fade: num("--fluid-fade"), drag: num("--fluid-drag"), heal: num("--fluid-heal"), strength: num("--fluid-strength"), world: num("--fluid-strength-world") };
+    c.width = Math.max(2, Math.round(w * dpr));
+    c.height = Math.max(2, Math.round(h * dpr));
+
+    // the atlas: a row for each weight, every printable character in a cell, white on clear (only alpha is read)
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const ch = Math.max(2, Math.round(num("--fluid-cell") * rem * dpr));
+    const font = (weight: number) => `${weight} ${ch / 1.05}px ${cs.getPropertyValue("--f-mono").trim() || "monospace"}`;
+    const g = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    g.font = font(400);
+    const cw = Math.max(2, Math.round(g.measureText("M").width));
+    const rows = GROUNDS.map((ground) => {
+      // paint each token colour into a pixel and read it back: works for oklch too
+      g.fillStyle = cs.getPropertyValue(LOOKS[ground].ink).trim();
+      g.fillRect(0, 0, 1, 1);
+      inks[ground] = Array.from(g.getImageData(0, 0, 1, 1).data.slice(0, 3), (x) => x / 255);
+      tones[ground] = num(`--fluid-tone-${ground}`) || 1;
+      return Array.from(LOOKS[ground].line ?? ASCII);
+    });
+    g.canvas.width = cw * ASCII.length;
+    g.canvas.height = ch * WEIGHTS.length;
+    g.fillStyle = "#fff";
+    g.textAlign = "center";
+    WEIGHTS.forEach((weight, row) => {
+      g.font = font(weight);
+      Array.from(ASCII, (glyph, i) => {
+        g.save();
+        g.beginPath();
+        g.rect(i * cw, row * ch, cw, ch); // a glyph keeps out of its neighbours' cells
+        g.clip();
+        g.fillText(glyph, (i + 0.5) * cw, (row + 0.78) * ch);
+        g.restore();
+      });
+    });
+    gl.bindTexture(gl.TEXTURE_2D, atlas);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, g.canvas);
+
+    // and where in its cell each glyph has its ink, in two parts across and three down: what an edge or a line is matched with
+    const { data } = g.getImageData(0, 0, g.canvas.width, g.canvas.height);
+    const part = (i: number, row: number, k: number) => {
+      let sum = 0;
+      let n = 0;
+      for (let y = Math.floor((Math.floor(k / 2) * ch) / 3); y < Math.floor(((Math.floor(k / 2) + 1) * ch) / 3); y++)
+        for (let x = Math.floor(((k % 2) * cw) / 2); x < Math.floor((((k % 2) + 1) * cw) / 2); x++, n++) sum += data[((row * ch + y) * g.canvas.width + i * cw + x) * 4 + 3];
+      return sum / n / 255;
+    };
+    const has = new Float32Array(rows.length * ASCII.length * 8);
+    rows.forEach((row, r) => {
+      const thin = Boolean(LOOKS[GROUNDS[r]].line);
+      const inked = row.map((glyph) => Array.from({ length: 6 }, (_, k) => part(ASCII.indexOf(glyph), thin ? 1 : 3, k)));
+      const at = r * ASCII.length * 8;
+      // a line is matched in the shader, by where it runs
+      if (thin) return inked.forEach((ink, i) => has.set([...ink.map((x) => x / Math.max(...ink, 1e-6)), ASCII.indexOf(row[i])], at + i * 8));
+      // a solid edge here, by how much it covers too: the best glyph for each way the six parts can be covered
+      const most = Math.max(...inked.flat());
+      for (let covered = 0; covered < 64; covered++) {
+        const miss = inked.map((ink) => ink.reduce((sum, x, k) => sum + (x / most - ((covered >> k) & 1)) ** 2, 0));
+        has[at + covered * 4] = miss.indexOf(Math.min(...miss));
+      }
+    });
+    gl.bindTexture(gl.TEXTURE_2D, glyphs);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, ASCII.length * 2, rows.length, 0, gl.RGBA, gl.FLOAT, has);
+
+    // where the shapes are, in the posters' own numbers (Worlds.module.css), y up
+    const u = Math.min(w, stage * num("--pic-ratio")) / 100;
+    const tall = matchMedia("(aspect-ratio < 8/7)").matches;
+    const r = num("--siteos-sun") / 2;
+    place = {
+      cell: [cw, ch],
+      res: [c.width, c.height],
+      mid: [c.width / 2, (h - stage / 2) * dpr],
+      u: u * dpr,
+      tall: Number(tall),
+      burstHalf: [num("--star-w") / 2, num("--star-h") / 2],
+      sun: [num("--siteos-sun-x") - 50 + r, -num("--siteos-sun-y") - r, r],
+      lens: [num("--lens-x"), -num("--lens-y")],
+      sea: num("--arus-sea"),
+      steam: num("--takar-steam"),
+      pale: num("--fluid-tone"),
+      stars: num("--fluid-stars"),
+      wallTone: num("--fluid-tone-wall"),
+    };
+    hole = (over) => {
+      if (over === "night") {
+        const r = (night(v) * num("--lens-full") * Math.hypot(w, h)) / Math.SQRT2 / 100;
+        return { opening: [w / 2 + num("--night-x") * u, h - stage / 2 - num("--night-y") * u, r, r].map((x) => x * dpr), corner: r * dpr };
+      }
+      const k = 1 - opened(over as World, v);
+      const half = (tall ? KEY.tall : KEY.wide) * 50 * u;
+      const top = h - k * (stage / 2 - half * KEY.ratio);
+      const foot = k * (h - stage / 2 - half * KEY.ratio);
+      return { opening: [w / 2, (top + foot) / 2, w / 2 - k * (w / 2 - half), (top - foot) / 2].map((x) => x * dpr), corner: k * num("--world-key-r") * u * dpr };
+    };
+
+    drop(...grid);
+    grid = [0, 1].map(() => target(Math.ceil(c.width / cw), Math.ceil(c.height / ch), false));
+    if (!fluid) return;
+    if (vel) drop(vel.read, vel.write, dye.read, dye.write, prs.read, prs.write, div, crl);
+    const pair = (short: number): Pair => {
+      const a = w / h;
+      const [x, y] = a >= 1 ? [Math.round(short * a), short] : [short, Math.round(short / a)];
+      return { read: target(x, y, true), write: target(x, y, true) };
+    };
+    vel = pair(SIM);
+    prs = pair(SIM);
+    ({ read: div, write: crl } = pair(SIM));
+    dye = pair(DYE);
+  };
+
+  // ---- the cursor's ink ------------------------------------------------------------------------------------------------
+  const swap = (pair: Pair) => ([pair.read, pair.write] = [pair.write, pair.read]);
+  const splat = (x: number, y: number, dx: number, dy: number, amount: number) => {
+    const stroke = { aspect: c.width / c.height, point: [x, y], radius: set.splat / 100 };
+    pass("splat", vel!.write, { uTarget: vel!.read.tex, color: [dx, dy, 0], ...stroke });
+    swap(vel!);
+    pass("splat", dye.write, { uTarget: dye.read.tex, color: [amount, 0, 0], ...stroke });
+    swap(dye);
+  };
+  const flow = (dt: number) => {
+    const texel = [1 / vel!.read.w, 1 / vel!.read.h];
+    pass("curl", crl, { texel, uVelocity: vel!.read.tex });
+    pass("vorticity", vel!.write, { texel, uVelocity: vel!.read.tex, uCurl: crl.tex, curl: set.curl, dt });
+    swap(vel!);
+    pass("divergence", div, { texel, uVelocity: vel!.read.tex });
+    for (let i = 0; i < PRESSURE_STEPS; i++) {
+      pass("pressure", prs.write, { texel, uPressure: prs.read.tex, uDivergence: div.tex, start: i ? 1 : 0.8 });
+      swap(prs);
+    }
+    pass("gradient", vel!.write, { texel, uPressure: prs.read.tex, uVelocity: vel!.read.tex });
+    swap(vel!);
+    pass("advect", vel!.write, { texel, uVelocity: vel!.read.tex, dt, fade: keep(set.drag, dt) });
+    swap(vel!);
+    pass("carry", dye.write, { texel, uVelocity: vel!.read.tex, uDye: dye.read.tex, dt, fade: keep(set.fade, dt), heal: keep(set.heal, dt) });
+    swap(dye);
+  };
+
+  // ---- one picture -----------------------------------------------------------------------------------------------------
+  let v = 0; // the film
+  let time = 0; // what moves without it, in seconds
+  let wet = false; // there is ink on the ground
+  let blank = true; // nothing is on the canvas
+  /** The box round a step's small text, out to the side of the stage it stands at, in the canvas's own pixels from its lower left. The docks do not move, so it is read once. */
+  const words = new Map<string, number[]>();
+  const wordsOf = (step: string) => {
+    let at = words.get(step);
+    if (at) return at;
+    const lines = Array.from(pin.querySelectorAll(`[data-step="${step}"] :is(h3, p, ol, summary)`)).filter((el) => el.checkVisibility?.() ?? true);
+    // asked for while the words are still to come: put for a moment where they will show (LaptopHero.module.css)
+    const dock = lines[0]?.closest<HTMLElement>("[data-step] > div");
+    if (dock) Object.assign(dock.style, { transition: "none", position: "fixed", marginTop: "0" });
+    const boxes = lines.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 1);
+    if (dock) Object.assign(dock.style, { transition: "", position: "", marginTop: "" });
+    at = NOWHERE;
+    if (boxes.length) {
+      const all = box.getBoundingClientRect();
+      const k = c.width / all.width;
+      const left = (Math.min(...boxes.map((r) => r.left)) - all.left) * k;
+      const right = (Math.max(...boxes.map((r) => r.right)) - all.left) * k;
+      const atLeft = left < c.width - right;
+      at = [atLeft ? -1e5 : left, (all.bottom - Math.max(...boxes.map((r) => r.bottom))) * k, atLeft ? right : 1e5, (all.bottom - Math.min(...boxes.map((r) => r.top))) * k];
+    }
+    words.set(step, at);
+    return at;
+  };
+  const cells = (ground: Ground, to: Target) => {
+    const { word, line, ramp } = LOOKS[ground];
+    const gone = blown(v);
+    if (ground === "page") {
+      gl.bindTexture(gl.TEXTURE_2D, torn);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, to.w, to.h, 0, gl.RED, gl.UNSIGNED_BYTE, strips(to.w, to.h, shock(v), gone, place));
+    }
+    const world = ground === "page" || ground === "night" ? null : ground;
+    const come = world ? 1 - (1 - arrived(world, v)) ** 3 : 1;
+    pass("cells", to, {
+      ...place,
+      uGlyphs: glyphs, uDye: wet ? dye.read.tex : dry.tex, uStrips: torn, ...(ground === "page" && { shard: shards(gone, time) }),
+      look: GROUNDS.indexOf(ground), count: (line ?? ASCII).length, word: codes(word), letters: word?.length ?? 1, ramp: codes(ramp), steps: ramp.length,
+      v, time, pop: star(v), spin: [Math.cos(turned(v)), Math.sin(turned(v))], front: shock(v), come,
+      gone: world === "pixy" ? sunk(v) - 1 + come : gone,
+      wall: ground === "page" ? walled(v) : 0,
+      tone: tones[ground], words: ground === "page" ? (textAt(v) === "intro" && walled(v) <= 0 ? wordsOf("intro") : NOWHERE) : wordsOf(world ?? "outro"),
+    });
+  };
+  const draw = () => {
+    const [under, over] = groundsAt(v);
+    if (under === "page" && !over && !wet && walled(v) <= 0) {
+      if (!blank) wipe(null); // the first screens: nothing stands on the page before the machine starts
+      return void (blank = true);
+    }
+    blank = false;
+    cells(under, grid[0]);
+    if (over) cells(over, grid[1]);
+    pass("show", null, {
+      uAtlas: atlas, uUnder: grid[0].tex, uOver: grid[1].tex, cell: place.cell, inkUnder: inks[under], inkOver: inks[over ?? under],
+      ...(over ? hole(over) : { opening: NOWHERE, corner: 0 }),
+    });
+  };
+
+  // ---- the film, the loop and the cursor -------------------------------------------------------------------------------
+  let on = false;
+  let lost = false;
+  let onScreen = true;
+  let covered = false; // the film is over: the next section lies on the stage
+  let raf = 0;
+  let last = 0; // the last tick
+  let drawn = ""; // what the canvas shows
+  let told = -1e5; // when the film last had a new picture
+  let stirred = -1e5;
+  let pointer: [x: number, y: number] | null = null;
+
+  const tick = (now: number) => {
+    const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
+    last = now;
+    time += dt * Math.max(0, 1 - (now - told) / COAST) ** 2;
+    if (wet && now - stirred > IDLE) {
+      wet = false;
+      [vel!.read, dye.read, prs.read].forEach(wipe);
+      drawn = "";
+    }
+    const next = `${v} ${Math.floor(time * PICTURES)}`;
+    if (!wet && next === drawn) return;
+    drawn = next;
+    if (wet) flow(dt);
+    draw();
+  };
+  const loop = (now: number) => {
+    raf = 0;
+    if (now - told > 50) tick(now); // while the film runs it draws in the film's own frames
+    kick();
+  };
+  const kick = () => {
+    const now = performance.now();
+    if (!raf && on && !lost && onScreen && !covered && (wet || now - told < COAST)) raf = requestAnimationFrame(loop);
+  };
+  // drawn at once, not a frame later: the characters are cut where the opening world's poster is
+  const film = (frame: Frame) => {
+    covered = frame.p >= 1;
+    if (frame.v === v && drawn) return;
+    v = frame.v;
+    told = performance.now();
+    if (on && !lost && onScreen) tick(told);
+    kick();
+  };
+  const move = (e: PointerEvent) => {
+    const at = box.getBoundingClientRect();
+    const [x, y] = [e.clientX - at.left, e.clientY - at.top];
+    const [dx, dy] = pointer ? [x - pointer[0], y - pointer[1]] : [0, 0];
+    pointer = [x, y];
+    if (!on || lost || covered || !onScreen || !(dx || dy)) return;
+    splat(x / at.width, 1 - y / at.height, dx * 5, -dy * 5, walled(v) > 0 ? set.world : set.strength); // faint on the bare page, deep in a shape
+    stirred = performance.now();
+    wet = true;
+    kick();
+  };
+  const leave = () => void (pointer = null);
+  const reset = () => {
+    words.clear();
+    drawn = "";
+  };
+  const fold = () => {
+    reset(); // a card's facts opened or shut on a phone: its words take more room, or less
+    tick(performance.now());
+  };
+
+  const lose = (e: Event) => {
+    e.preventDefault();
+    lost = true;
+    show(on);
+  };
+  const restore = () => {
+    try {
+      init();
+      lost = false;
+      show(on);
+    } catch {
+      // it will not build again: the still ones stay
+    }
+  };
+  const io =
+    typeof IntersectionObserver === "function"
+      ? new IntersectionObserver((es) => {
+          onScreen = es[es.length - 1].isIntersecting;
+          if (onScreen && on && !lost) tick(performance.now());
+          kick();
+        })
+      : null;
+
+  const show = (next: boolean) => {
+    on = next;
+    const live = on && !lost;
+    c.hidden = !live;
+    pin.toggleAttribute("data-field", live); // the posters' still shapes and the flat star go (Worlds.module.css)
+    if (!live) return;
+    read();
+    reset();
+    blank = false;
+    if (onScreen) tick(performance.now());
+    kick();
+  };
+  try {
+    init();
+  } catch {
+    return null; // a shader the driver will not build
+  }
+  const offFilm = onFilm(film);
+  if (fluid) {
+    window.addEventListener("pointermove", move, { passive: true });
+    document.addEventListener("pointerleave", leave);
+  }
+  pin.addEventListener("toggle", fold, true);
+  c.addEventListener("webglcontextlost", lose);
+  c.addEventListener("webglcontextrestored", restore);
+  io?.observe(pin);
+  return {
+    show,
+    end() {
+      on = false;
+      cancelAnimationFrame(raf);
+      offFilm();
+      window.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerleave", leave);
+      pin.removeEventListener("toggle", fold, true);
+      c.removeEventListener("webglcontextlost", lose);
+      c.removeEventListener("webglcontextrestored", restore);
+      io?.disconnect();
+      pin.removeAttribute("data-field");
+    },
+  };
+}
 
 /**
- * Coloured ink that the cursor stirs behind the laptop: a small GPU fluid (advection, curl, pressure solve) after the
- * well-known stable-fluids approach. It runs only on a fine pointer with motion allowed, in the pinned layouts, with WebGL2 float targets, and
- * stops drawing a few seconds after the cursor rests. Strength, curl, fade and colours come from tokens (--fluid-*).
+ * What stands behind the laptop is drawn in characters, on a grid that never moves while the shapes go through it: the
+ * wall of the replaced word and the burst that tears it as the machine comes apart, then each world's own (LOOKS). One small pass picks a glyph for every cell of the
+ * grid, a second one draws them all. The film moves them; once it stands still they come to rest within five seconds.
+ * With a mouse a small GPU fluid lies over them: it leaves characters where it goes, and pushes the shapes' about.
+ * Only in the pinned layouts with motion allowed; elsewhere, and without WebGL2, the posters keep their still ones.
+ * Settings come from tokens (--fluid-*).
  */
 export function HeroLiquid() {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const map = useRef<SVGFEDisplacementMapElement>(null);
-  const noise = useRef<SVGFETurbulenceElement>(null);
 
   useEffect(() => {
     const c = canvas.current;
     const pin = c?.closest<HTMLElement>("[data-laptop-pin]");
     if (!c || !pin || typeof matchMedia !== "function") return;
-    const gl = c.getContext("webgl2", { alpha: true, premultipliedAlpha: true, depth: false, stencil: false, antialias: false });
-    if (!gl || !gl.getExtension("EXT_color_buffer_float")) return;
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
-    const fine = matchMedia("(pointer: fine)");
-
-    // ---- GL plumbing -------------------------------------------------------------------------------------------
-    const shader = (type: number, src: string) => {
-      const s = gl.createShader(type)!;
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      return s;
-    };
-    const vert = shader(gl.VERTEX_SHADER, VERT);
-    const prog = (frag: string): Prog => {
-      const p = gl.createProgram()!;
-      gl.attachShader(p, vert);
-      gl.attachShader(p, shader(gl.FRAGMENT_SHADER, HEAD + frag));
-      gl.bindAttribLocation(p, 0, "aPos");
-      gl.linkProgram(p);
-      const u: Prog["u"] = {};
-      for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) {
-        const name = gl.getActiveUniform(p, i)!.name;
-        u[name] = gl.getUniformLocation(p, name);
-      }
-      return { p, u };
-    };
-    const P = Object.fromEntries(Object.entries(FRAG).map(([k, v]) => [k, prog(v)])) as Record<keyof typeof FRAG, Prog>;
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    gl.enableVertexAttribArray(0);
-
-    const target = (w: number, h: number): Target => {
-      const tex = gl.createTexture()!;
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
-      const fbo = gl.createFramebuffer()!;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      return { tex, fbo, w, h };
-    };
-    const pair = (w: number, h: number): Pair => {
-      const t = { read: target(w, h), write: target(w, h), swap() { [t.read, t.write] = [t.write, t.read]; } };
-      return t;
-    };
-    const drop = (t: Target) => {
-      gl.deleteTexture(t.tex);
-      gl.deleteFramebuffer(t.fbo);
-    };
-    const size = (r: number) => {
-      const a = c.width / c.height;
-      return a >= 1 ? [Math.round(r * a), r] : [r, Math.round(r / a)];
-    };
-
-    let vel: Pair, dye: Pair, prs: Pair, div: Target, crl: Target;
-    let made = false;
-    const build = () => {
-      if (made) [vel.read, vel.write, dye.read, dye.write, prs.read, prs.write, div, crl].forEach(drop);
-      const [sw, sh] = size(SIM);
-      const [dw, dh] = size(DYE);
-      vel = pair(sw, sh);
-      prs = pair(sw, sh);
-      div = target(sw, sh);
-      crl = target(sw, sh);
-      dye = pair(dw, dh);
-      made = true;
-    };
-
-    let unit = 0;
-    const use = (pr: Prog, texel: [number, number]) => {
-      gl.useProgram(pr.p);
-      gl.uniform2f(pr.u.texel, texel[0], texel[1]);
-      unit = 0;
-      return pr;
-    };
-    const tex = (pr: Prog, name: string, t: Target) => {
-      gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindTexture(gl.TEXTURE_2D, t.tex);
-      gl.uniform1i(pr.u[name], unit++);
-    };
-    const blit = (to: Target | null) => {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.fbo : null);
-      gl.viewport(0, 0, to ? to.w : c.width, to ? to.h : c.height);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    };
-
-    // ---- settings from tokens -----------------------------------------------------------------------------------
-    let curl = 5;
-    let splatR = 0.6;
-    let fade = 0.97;
-    let drag = 0.98;
-    let strength = 0.15;
-    let colors: number[][] = [[1, 0.4, 0.3]];
-    const read = () => {
-      const cs = getComputedStyle(c);
-      const num = (name: string, d: number) => parseFloat(cs.getPropertyValue(name)) || d;
-      curl = num("--fluid-curl", curl);
-      splatR = num("--fluid-splat", splatR);
-      fade = num("--fluid-fade", fade);
-      drag = num("--fluid-drag", drag);
-      strength = num("--fluid-strength", strength);
-      // paint each token colour into a pixel and read it back: works for oklch too
-      const g = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-      const list = ["--fluid-ink-1", "--fluid-ink-2", "--fluid-ink-3", "--fluid-ink-4"].map((n) => cs.getPropertyValue(n).trim()).filter(Boolean);
-      if (g && list.length) {
-        colors = list.map((css) => {
-          g.clearRect(0, 0, 1, 1);
-          g.fillStyle = css;
-          g.fillRect(0, 0, 1, 1);
-          const d = g.getImageData(0, 0, 1, 1).data;
-          return [d[0] / 255, d[1] / 255, d[2] / 255];
-        });
-      }
-      const box = c.getBoundingClientRect();
-      // the ink is soft, so the canvas runs at half size and the browser stretches it
-      c.width = Math.max(2, Math.round(box.width / 2));
-      c.height = Math.max(2, Math.round(box.height / 2));
-      build();
-    };
-
-    // ---- simulation -----------------------------------------------------------------------------------------------
-    const splat = (x: number, y: number, dx: number, dy: number, col: number[]) => {
-      const sim: [number, number] = [1 / vel.read.w, 1 / vel.read.h];
-      let pr = use(P.splat, sim);
-      tex(pr, "uTarget", vel.read);
-      gl.uniform1f(pr.u.aspect, c.width / c.height);
-      gl.uniform2f(pr.u.point, x, y);
-      gl.uniform3f(pr.u.color, dx, dy, 0);
-      gl.uniform1f(pr.u.radius, splatR / 100);
-      blit(vel.write);
-      vel.swap();
-      pr = use(P.splat, [1 / dye.read.w, 1 / dye.read.h]);
-      tex(pr, "uTarget", dye.read);
-      gl.uniform1f(pr.u.aspect, c.width / c.height);
-      gl.uniform2f(pr.u.point, x, y);
-      gl.uniform3f(pr.u.color, col[0] * strength, col[1] * strength, col[2] * strength);
-      gl.uniform1f(pr.u.radius, splatR / 100);
-      blit(dye.write);
-      dye.swap();
-    };
-
-    const step = (dt: number) => {
-      const sim: [number, number] = [1 / vel.read.w, 1 / vel.read.h];
-      gl.disable(gl.BLEND);
-      let pr = use(P.curl, sim);
-      tex(pr, "uVelocity", vel.read);
-      blit(crl);
-      pr = use(P.vorticity, sim);
-      tex(pr, "uVelocity", vel.read);
-      tex(pr, "uCurl", crl);
-      gl.uniform1f(pr.u.curl, curl);
-      gl.uniform1f(pr.u.dt, dt);
-      blit(vel.write);
-      vel.swap();
-      pr = use(P.divergence, sim);
-      tex(pr, "uVelocity", vel.read);
-      blit(div);
-      pr = use(P.scale, sim);
-      tex(pr, "uTexture", prs.read);
-      gl.uniform1f(pr.u.value, 0.8);
-      blit(prs.write);
-      prs.swap();
-      for (let i = 0; i < PRESSURE_STEPS; i++) {
-        pr = use(P.pressure, sim);
-        tex(pr, "uPressure", prs.read);
-        tex(pr, "uDivergence", div);
-        blit(prs.write);
-        prs.swap();
-      }
-      pr = use(P.gradient, sim);
-      tex(pr, "uPressure", prs.read);
-      tex(pr, "uVelocity", vel.read);
-      blit(vel.write);
-      vel.swap();
-      pr = use(P.advect, sim);
-      tex(pr, "uVelocity", vel.read);
-      tex(pr, "uSource", vel.read);
-      gl.uniform2f(pr.u.simTexel, sim[0], sim[1]);
-      gl.uniform1f(pr.u.dt, dt);
-      gl.uniform1f(pr.u.fade, drag);
-      blit(vel.write);
-      vel.swap();
-      pr = use(P.advect, [1 / dye.read.w, 1 / dye.read.h]);
-      tex(pr, "uVelocity", vel.read);
-      tex(pr, "uSource", dye.read);
-      gl.uniform2f(pr.u.simTexel, sim[0], sim[1]);
-      gl.uniform1f(pr.u.dt, dt);
-      gl.uniform1f(pr.u.fade, fade);
-      blit(dye.write);
-      dye.swap();
-    };
-
-    const show = () => {
-      const pr = use(P.display, [1 / dye.read.w, 1 / dye.read.h]);
-      tex(pr, "uTexture", dye.read);
-      gl.uniform2f(pr.u.dyeTexel, 1 / dye.read.w, 1 / dye.read.h);
-      gl.clearColor(0, 0, 0, 0);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      blit(null);
-    };
-
-    // ---- loop and input ----------------------------------------------------------------------------------------------
-    const IDLE = 4000; // the ink has faded to nothing by then (0.97 per frame)
-    let live = false;
-    let onScreen = true;
-    let raf = 0;
-    let last = 0;
-    let lastInput = 0;
-    let px = 0;
-    let py = 0;
-    let have = false;
-    let hue = 0;
-    let hueAt = 0;
-
-    const frame = (now: number) => {
-      raf = 0;
-      if (!live || !onScreen) return;
-      const dt = Math.min(0.033, (now - (last || now)) / 1000) || 0.016;
-      last = now;
-      step(dt);
-      show();
-      if (now - lastInput < IDLE) raf = requestAnimationFrame(frame);
-      else {
-        gl.clear(gl.COLOR_BUFFER_BIT);
-        last = 0;
-      }
-    };
-    const kick = () => {
-      if (!raf && live && onScreen) raf = requestAnimationFrame(frame);
-    };
-
-    const move = (e: PointerEvent) => {
-      if (!live) return;
-      const r = c.getBoundingClientRect();
-      const x = e.clientX - r.left;
-      const y = e.clientY - r.top;
-      const inside = x > 0 && x < r.width && y > 0 && y < r.height;
-      if (have && inside) {
-        const dx = x - px;
-        const dy = y - py;
-        if (dx || dy) {
-          const now = performance.now();
-          if (now - hueAt > 180) {
-            hue = (hue + 1) % colors.length;
-            hueAt = now;
-          }
-          splat(x / r.width, 1 - y / r.height, dx * 5, -dy * 5, colors[hue]);
-          lastInput = now;
-          kick();
-        }
-      }
-      px = x;
-      py = y;
-      have = inside;
-    };
-    const leave = () => {
-      have = false;
-    };
-
+    let field: ReturnType<typeof mountField> | undefined;
+    let ready = false;
     const sync = () => {
-      const layout = getComputedStyle(pin).getPropertyValue("--laptop-layout").trim();
-      const was = live;
-      live = !calm.matches && fine.matches && layout !== "" && layout !== "flow";
-      c.hidden = !live;
-      if (live && !was) read();
-      if (!live) {
-        if (raf) cancelAnimationFrame(raf);
-        raf = 0;
-      }
+      if (!ready) return;
+      const on = !calm.matches && getComputedStyle(pin).getPropertyValue("--worlds").trim() === "block"; // where the posters show
+      if (on && field === undefined) field = mountField(c, pin); // no GL context before there is something to draw
+      field?.show(on);
     };
-    const resize = () => {
+    let gone = false;
+    const start = () => {
+      ready = !gone;
       sync();
-      if (live) read();
     };
-    sync();
-
-    window.addEventListener("pointermove", move, { passive: true });
-    document.addEventListener("pointerleave", leave);
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", sync);
     calm.addEventListener?.("change", sync);
-    fine.addEventListener?.("change", sync);
-    const io = typeof IntersectionObserver === "function" ? new IntersectionObserver((es) => (onScreen = es[es.length - 1].isIntersecting), { threshold: 0 }) : null;
-    io?.observe(pin);
-
+    // the atlas is drawn in the site's mono face, so wait for it
+    (document.fonts?.load(`1em ${getComputedStyle(c).getPropertyValue("--f-mono")}`) ?? Promise.resolve()).then(start, start);
     return () => {
-      live = false;
-      if (raf) cancelAnimationFrame(raf);
-      window.removeEventListener("pointermove", move);
-      document.removeEventListener("pointerleave", leave);
-      window.removeEventListener("resize", resize);
+      gone = true;
+      ready = false;
+      window.removeEventListener("resize", sync);
       calm.removeEventListener?.("change", sync);
-      fine.removeEventListener?.("change", sync);
-      io?.disconnect();
+      field?.end();
     };
   }, []);
 
   return (
     <div className={styles.field} aria-hidden="true">
-      <canvas ref={canvas} className={styles.smoke} hidden />
+      <canvas ref={canvas} className={styles.ink} hidden />
     </div>
   );
 }

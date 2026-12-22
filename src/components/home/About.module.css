@@ -1,152 +1,191 @@
-/* About spans the page on the parent's twelve columns: the desk across all of them with the lead laid over it, nothing else. */
+/*
+  About, at night. The film's print grows into this picture (Print.tsx) and stands in for it until p = 1; so the picture
+  is laid out first and at the very top, and everything over or under it comes in after that.
+*/
 .about {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  row-gap: var(--s-5);
-  align-items: end;
-}
-/* the heading: chunky display type with a flat marigold blob tucked behind its first letters */
-.heading {
   position: relative;
-  isolation: isolate;
-  grid-column: 1 / -1;
-  justify-self: start;
-  padding-inline-start: var(--s-3);
-  font: 400 var(--t-display)/var(--lh-display) var(--f-chunk);
-  letter-spacing: var(--tr-display);
+  z-index: 1; /* over the film's last screen, which the section overlaps (LaptopHero.module.css) */
+  overflow-x: clip; /* a hotspot by the edge of the picture reaches past it */
+  background: linear-gradient(transparent 100svh, var(--screen) 0); /* below the film's last screen there are no stars to close over: dark at once */
+  color: var(--screen-ink);
 }
-.heading::before {
+/* its ground, on its own so that it can close over the film's stars */
+.about::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0 50% 0 0;
-  border-radius: var(--r-blob);
-  background: var(--marigold);
-  transform: rotate(var(--sticker-tilt));
+  inset: 0;
+  background: var(--screen);
 }
-.desk {
-  grid-column: 1 / -1;
-  align-self: start;
-  padding: var(--mat-pad);
-  border: var(--stroke-sticker);
-  border-radius: var(--r-sticker);
-  background: var(--bright-card);
-  box-shadow: var(--shadow-pop-l);
-}
-/* the picture and, over its lower right corner, the lead and whichever panel is open: no card and no backing, the type itself
-   is the object (light faces, an ink edge and an ink side extruded down and right, like a text mesh standing in the room),
-   turned a little to the wall's angle; it leans with the picture and scrolls inside it */
-.stage {
+.room {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  max-width: var(--about-cap);
+  min-height: 100svh; /* the film's last screen is covered, whatever the picture's height */
+  margin-inline: auto;
 }
-.side {
-  position: absolute;
-  z-index: 2;
-  inset: auto var(--s-4) var(--s-4) auto;
-  width: var(--about-side-w);
-  max-height: calc(100% - 2 * var(--s-4));
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  scrollbar-color: var(--about-on-scrim-rule) transparent;
-  padding: var(--s-4) var(--s-5);
-  color: var(--about-on-scrim);
-  font-weight: 600;
-  -webkit-text-stroke: var(--about-type-edge) var(--ink);
-  paint-order: stroke fill;
-  text-shadow: var(--about-extrude);
-  transform: perspective(var(--persp)) rotateY(var(--about-wall));
-  transform-origin: right center;
-  /* everything inside is light on the picture: soft text, rules and control edges take their light versions */
-  --ink-soft: var(--about-on-scrim);
-  --rule: var(--about-on-scrim-rule);
-  --rule-strong: var(--about-on-scrim);
-  --focus: var(--about-on-scrim);
-}
-.lead {
-  max-width: var(--measure-cap);
-  font: 400 var(--t-h3)/var(--lh-head) var(--f-chunk);
-}
-/* each line of wording is its own piece: under a pointer it swings out of the wall toward the viewer and catches the light */
-.side :is(p, li, h3) {
-  transform-origin: left center;
-}
-.side :is(p, li, h3):hover {
-  color: var(--marigold);
-  transform: var(--about-word-pop);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .side :is(p, li, h3) {
-    transition: transform var(--dur-pop) var(--ease-bounce);
-  }
-}
-/* the frame carries the live layer; the whole stage leans toward a fine pointer */
-.frame {
+
+/* ---------- the picture ---------- */
+.scene {
   position: relative;
+  grid-area: 1 / 1;
+  container-type: inline-size;
+  aspect-ratio: var(--laptop-aspect);
+  overflow: clip;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .stage {
-    transition: transform var(--dur-paper-travel) var(--ease-paper);
-  }
-}
-/* the picture sits in the cream mat like a print, with a soft inner edge over it */
-.desk img {
+.scene > img {
   display: block;
   width: 100%;
-  height: auto;
-  border-radius: var(--r-mat-inner);
+  max-width: none;
+  height: 100%;
 }
-.frame::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: var(--r-mat-inner);
-  box-shadow: var(--mat-edge);
-  pointer-events: none;
-}
-@media (width < 64rem) {
-  .about > * {
-    grid-column: 1 / -1;
+/* portrait: the picture is cropped to the desk at a set height, so the person stays large. The crop moves to whatever is
+   looked at (--look, the middle of it across the picture) */
+@media (width < 40rem), (width < 80rem) and (aspect-ratio < 1) {
+  .scene {
+    height: var(--about-crop-h);
+    aspect-ratio: auto;
   }
-}
-/* touch and phones: the picture fills the screen's height and is cropped to the desk; the lead and panels are a sheet over its lower part */
-@media (width < 40rem), (pointer: coarse) {
-  .stage {
-    --pic-w: calc(var(--about-stage-h) * 16 / 9);
-    --pic-x: clamp(100% - var(--pic-w), 50% - var(--pic-w) * var(--about-focus), 0px);
+  .scene > * {
+    --pic-w: calc(var(--about-crop-h) * 16 / 9);
+    --pic-x: clamp(100cqw - var(--pic-w), 50cqw - var(--pic-w) * var(--about-crop-focus), 0px);
+    --pan: calc(clamp(100cqw - var(--pic-w), 50cqw - var(--pic-w) * var(--look, var(--about-crop-focus)), 0px) - var(--pic-x));
   }
-  .frame {
-    height: var(--about-stage-h);
-    overflow: hidden;
-    border-radius: var(--r-mat-inner);
-  }
-  .desk img {
+  .scene > img {
     width: var(--pic-w);
-    max-width: none;
-    height: 100%;
     margin-left: var(--pic-x);
   }
+}
+
+/* ---------- the title: on the bare wall by the lamp ---------- */
+.title {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: var(--gutter);
+  width: var(--about-title-w);
+  margin-top: var(--about-title-y);
+  pointer-events: none;
+}
+.heading {
+  font: 400 var(--t-about)/var(--lh-display) var(--f-chunk);
+  letter-spacing: var(--tr-display);
+}
+.lead {
+  margin-top: var(--s-3);
+  font: 400 var(--t-body-sm)/var(--lh-body) var(--f-sans);
+  color: var(--screen-ink);
+  text-wrap: balance;
+}
+
+/* ---------- the talk ---------- */
+.side {
+  grid-row: 3;
+  padding: 0 var(--gutter) var(--s-7);
+}
+/* the talk comes late, and in portrait the list of things under it (AboutDeskLayer.tsx): the empty panel keeps their room,
+   so the page has its height from the start and nothing further down moves as they arrive. An iPhone from before iOS 17
+   cannot tell whether scripts run, and it is one of those that jump: only a page known to have none gives the room up */
+.panel:empty {
+  min-height: var(--about-talk-h);
+}
+@media (width < 40rem), (width < 80rem) and (aspect-ratio < 1) {
+  .panel:empty {
+    min-height: calc(var(--about-talk-h) + var(--about-things-h));
+  }
+}
+@media (scripting: none) {
+  .panel:empty {
+    min-height: 0;
+  }
+}
+/* without JavaScript: the same facts, in the talk's place */
+.plain {
+  position: relative;
+  display: grid;
+  gap: var(--s-4);
+  max-width: var(--measure);
+  margin-top: var(--s-5);
+}
+.plain a {
+  color: inherit;
+}
+/* wide: over the picture's empty corner, standing on the foot of the first screen */
+@media (width >= 64rem) and (aspect-ratio >= 1) {
   .side {
-    inset: auto var(--s-3) var(--s-3);
+    --about-talk-h: var(--about-talk-h-wide);
+    grid-area: 1 / 1 / -1;
+    justify-self: end;
+    width: var(--about-talk-w);
+    padding: 0 var(--gutter) var(--s-6) 0;
+    pointer-events: none; /* only the box and the things take the pointer, not the space between them */
+  }
+  /* the height of the whole room, so that the box can keep to the foot of the screen */
+  .side,
+  .panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .plain {
+    padding: var(--s-5);
+    border: var(--stroke-2) solid var(--screen-ink);
+    border-radius: var(--r-soft);
+    background: var(--screen);
+    font-size: var(--t-body-sm);
+    pointer-events: auto;
+  }
+}
+/* narrower: the title and the talk share the column under the picture, the title's line until they speak */
+@media (width < 64rem), (aspect-ratio < 1) {
+  .title {
+    position: relative;
+    left: auto;
+    grid-row: 2;
     width: auto;
-    max-height: var(--about-sheet);
-    padding: var(--s-3) var(--s-4);
-    transform: none;
+    height: calc(var(--about-title-lift) * -1);
+    margin-top: var(--about-title-lift);
+    padding-inline: var(--gutter);
+  }
+  /* the picture's foot goes dark under the title, whatever lies there: the rug has a bright pattern */
+  .title::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: calc(var(--s-7) * -1) 0 0;
+    background: linear-gradient(to top, var(--screen) var(--s-6), transparent);
+  }
+  .about[data-talking] .lead {
+    display: none;
   }
 }
-/* the heading rises into view as they scroll in, where the browser links animation to scroll */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .heading {
-      animation: enter linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 80%;
-    }
-  }
-}
-@keyframes enter {
-  from {
+
+/* ---------- the hand-over ---------- */
+/* the print still stands in for the section (AboutDesk.tsx): not seen and not in the way, but the keyboard finds it */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .about[data-waiting] {
     opacity: 0;
-    transform: translateY(var(--about-enter));
+    pointer-events: none;
+    transition: opacity var(--about-leave) var(--ease-out-soft); /* on the way out only: in it comes in one frame, on the print's last */
+  }
+  .about[data-waiting] * {
+    pointer-events: none;
+  }
+  .about::before,
+  .title {
+    transition:
+      opacity var(--dur-pop-l) var(--ease-out-soft) var(--dur-software-l),
+      transform var(--dur-pop-l) var(--ease-out-soft) var(--dur-software-l);
+  }
+  .about[data-waiting]::before,
+  .about[data-waiting] .title {
+    opacity: 0;
+    transition-duration: 0s;
+    transition-delay: var(--about-leave); /* they fade with the section, and are put back once it is gone */
+  }
+  .about[data-waiting] .title {
+    transform: translateY(var(--about-rise));
   }
 }

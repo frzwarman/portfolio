@@ -1,208 +1,328 @@
-/* About, across the twelve columns. */
-.rest {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--s-7) var(--s-5);
-  width: min(100% - var(--gutter) * 2, var(--page));
-  margin-inline: auto;
-  padding-block: var(--s-10);
-  border-top: var(--hair) solid var(--rule);
-}
-
-@media (width < 40rem) {
-  .rest {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* Earlier work: full bleed on the pale mint ground; a heading column, then tiles of unequal width and tilt. */
+/*
+  Earlier work: the wall at night, straight after the room. The pieces with a recording hang there as large instant
+  prints, like the film's last one; the ones with only a repository are their names, set big. Under them the Earth comes up
+  (Atlas.module.css).
+*/
 .earlier {
-  background: var(--ground-work);
-  border-top: var(--rule-bold);
+  position: relative;
+  overflow: clip;
+  background: var(--screen);
+  color: var(--screen-ink);
 }
 .earlierInner {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--s-7) var(--s-5);
-  width: min(100% - var(--gutter) * 2, var(--page));
-  margin-inline: auto;
-  padding-block: var(--s-10);
+  margin-inline: var(--gutter);
+  padding-block: var(--s-10) calc(var(--atlas-sky) + var(--s-8)); /* the Earth of the next scene comes up here */
 }
 .earlierHead {
-  grid-column: 1 / 5;
+  grid-area: 1 / 1 / 2 / 6;
 }
 .heading {
-  font: 900 var(--t-h1)/var(--lh-head) var(--f-wide);
+  font: 400 var(--t-display)/var(--lh-display) var(--f-chunk);
   letter-spacing: var(--tr-h1);
 }
 .earlierLead {
   max-width: var(--measure-cap);
   margin-top: var(--s-4);
   font: 400 var(--t-body)/var(--lh-body) var(--f-sans);
-  color: var(--ink-soft);
+  color: var(--screen-soft);
 }
 
+/* one list: the prints overlap down the wall, first right, then left, then right again; then one row for each name.
+   Each print lies over the next one's picture, never over a foot, which has the words */
 .tiles {
-  grid-column: 5 / -1;
+  grid-area: 1 / 1 / 2 / -1;
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: var(--s-6);
-  align-items: start;
+  grid-template-columns: subgrid;
 }
-/* every other tile is narrower in feel: dropped lower and turned the other way */
 .tile {
-  display: grid;
-  border: var(--stroke-sticker);
-  border-radius: var(--r-sticker);
-  background: var(--bright-card);
-  box-shadow: var(--shadow-pop);
+  position: relative;
+}
+.reel {
+  --tilt: var(--sticker-tilt-alt);
+  z-index: 3;
+  grid-column: 6 / -1;
+  transform: rotate(var(--tilt));
+}
+.reel:nth-child(2) {
+  --tilt: var(--sticker-tilt);
+  z-index: 2;
+  grid-column: 1 / 8;
+  margin-top: var(--earlier-lap);
+}
+.reel:nth-child(3) {
+  z-index: 1;
+  grid-column: 6 / -1;
+  margin-top: var(--earlier-lap);
+}
+.reel .card {
+  padding: var(--earlier-frame) var(--earlier-frame) 0;
+  background: var(--bone);
+  box-shadow: var(--earlier-drop);
+  color: var(--soot);
+}
+/* the picture is black and white, as from a copier, until it plays: colour is for what is alive */
+.screen {
+  position: relative;
   overflow: hidden;
-  transform: rotate(var(--sticker-tilt));
-  transition:
-    transform var(--dur-pop) var(--ease-bounce),
-    box-shadow var(--dur-pop) var(--ease-out-soft);
+  background: var(--soot);
+  filter: var(--earlier-grey);
 }
-.tile:nth-child(even) {
-  margin-top: var(--s-8);
-  transform: rotate(var(--sticker-tilt-alt));
+.screen:has([data-playing]),
+.reel:focus-within .screen {
+  filter: none;
 }
-/* lift under the hand or the keyboard, settle under the thumb */
-.tile:hover,
-.tile:focus-within {
-  transform: translate(var(--pop-lift), var(--pop-lift)) rotate(0deg);
-  box-shadow: var(--shadow-pop-l);
+@media (hover: hover) {
+  .reel:hover .screen {
+    filter: none;
+  }
 }
-.tile:active {
-  transform: rotate(0deg);
-  box-shadow: var(--shadow-pop-press);
-}
-
-/* the typographic face: the name set large on a flat colour, its number in the corner */
-.face {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--s-4);
-  min-height: var(--work-tile-h);
-  padding: var(--s-5);
-  border-bottom: var(--stroke-sticker);
-  background: var(--marigold);
-  font: 400 var(--t-h2)/var(--lh-display) var(--f-chunk);
-  color: var(--on-accent);
-  overflow-wrap: break-word; /* only when a single word cannot fit */
-}
-.tile:nth-child(3n + 2) .face {
-  background: var(--sky);
-}
-.tile:nth-child(3n + 3) .face {
-  background: var(--bubble);
-}
-.shot {
+.loop {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: var(--work-shot-ratio);
   object-fit: cover;
-  border-bottom: var(--stroke-sticker);
 }
-.no {
-  align-self: flex-start;
-  white-space: nowrap;
-  font: 500 var(--t-mono)/1 var(--f-mono);
+/* the recording lies over its poster picture, transparent until it has a frame */
+.loopVideo {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+/* on a touch screen the loop starts on its own, so it can be paused: the film window's small round sticker in a
+   full-size target, in the picture's corner and above the print's link. With a pointer it only plays under the hand or
+   the keyboard, so the button is not offered there */
+.loopToggle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--hit);
+  height: var(--hit);
+  color: var(--ink);
+  cursor: pointer;
+}
+.loopToggle::before {
+  content: "";
+  position: absolute;
+  inset: var(--s-1);
+  border: var(--stroke-sticker);
+  border-radius: var(--r-pill);
+  background: var(--soot-panel);
+}
+.loopToggle svg {
+  position: relative;
+  width: var(--s-4);
+  height: var(--s-4);
+  fill: currentColor;
+}
+.loopToggle:focus-visible {
+  border-radius: var(--r-pill);
+}
+@media (hover: hover) {
+  .loopToggle {
+    display: none;
+  }
 }
 
-.body {
+/* the print's foot: its name and note on the left, its links on the right */
+.reel .body {
   display: grid;
-  gap: var(--s-2);
-  padding: var(--s-5);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--s-6);
+  align-items: end;
+  padding: var(--s-4) var(--s-2) var(--s-5);
+}
+.reel .links {
+  grid-area: 1 / 2 / 3 / 3;
 }
 .name {
-  font: 700 var(--t-h3)/var(--lh-head) var(--f-sans);
+  font: 400 var(--t-h2)/var(--lh-head) var(--f-chunk);
   letter-spacing: var(--tr-h3);
+}
+/* the display face has no é, only an e and an accent: they stand in for the real letter, which stays in the text at no size */
+@supports (content: "e" / "") {
+  .acute {
+    position: relative;
+  }
+  .acute > span {
+    font-size: 0;
+  }
+  .acute::before {
+    content: "e" / "";
+  }
+  .acute::after {
+    content: "´" / "";
+    position: absolute;
+    translate: var(--earlier-acute);
+  }
 }
 .note {
   font: 400 var(--t-body-sm)/var(--lh-body) var(--f-sans);
-  color: var(--ink-soft);
 }
+.type {
+  grid-column: 1 / -1;
+}
+.type:nth-child(4) {
+  margin-top: var(--s-9);
+}
+.type .body {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  gap: 0 var(--s-6);
+  align-items: end;
+  padding-block: var(--s-4);
+}
+.type .name {
+  grid-row: 1 / 3;
+  font-size: var(--earlier-name);
+  line-height: var(--lh-display);
+}
+.type .note {
+  max-width: var(--measure-short);
+  color: var(--screen-soft);
+}
+
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s-2) var(--s-5);
+  gap: 0 var(--s-5);
 }
 .view {
   display: inline-flex;
   align-items: center;
   gap: var(--s-1);
   min-height: var(--hit);
-  font: 600 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
-  color: var(--carbon);
+  font: 700 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
+  color: inherit;
   text-decoration: underline;
   text-decoration-thickness: var(--stroke-2);
   text-underline-offset: var(--underline-offset);
 }
-.view:active {
-  color: var(--carbon-deep);
+.view:not(.whole) {
+  position: relative;
 }
 .view svg {
   flex: none;
   width: var(--icon);
   height: var(--icon);
 }
+/* the first link (the live site, else the source) covers the whole piece; a second link and the loop's button sit above it */
+.whole::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.whole:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.whole:focus-visible::after {
+  outline: var(--stroke-3) solid var(--bone);
+  outline-offset: var(--stroke-3);
+}
+.type:focus-within .name {
+  text-shadow: var(--echo);
+}
+@media (hover: hover) {
+  .type:hover .name {
+    text-shadow: var(--echo);
+  }
+}
 
-/* the entrance: tiles rise in one after another as they scroll into view; static under reduced motion */
+/* a print straightens under the hand or the keyboard. Only the keyboard brings it to the front, for its whole ring: under
+   the hand it would lie over the links of the one before, and stay there */
+.tile:has(:focus-visible) {
+  z-index: 4;
+}
 @media (prefers-reduced-motion: no-preference) {
+  .reel {
+    transition: transform var(--dur-pop) var(--ease-bounce);
+  }
+  .screen {
+    transition: filter var(--dur-software-l) var(--ease-software-ui);
+  }
+  .reel:hover,
+  .reel:focus-within {
+    transform: rotate(0deg) scale(var(--earlier-near));
+  }
+  /* they fall into place turning, like the film's last print */
   @supports (animation-timeline: view()) {
-    .earlierHead,
-    .tile {
-      animation: rise linear both;
+    .reel {
+      animation: hang linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 70%;
+      animation-range: entry 0% entry 90%;
     }
-    .tile:nth-child(even) {
-      animation-range: entry 15% entry 85%;
+    .reel:nth-child(2) {
+      animation-name: hang-left;
     }
   }
 }
-@keyframes rise {
+@keyframes hang {
   from {
-    opacity: 0;
-    translate: 0 var(--s-7);
+    translate: var(--s-10) var(--earlier-fall);
+    rotate: var(--earlier-turn);
+  }
+}
+@keyframes hang-left {
+  from {
+    translate: calc(-1 * var(--s-10)) var(--earlier-fall);
+    rotate: calc(-1 * var(--earlier-turn));
   }
 }
 
-@media (width < 48rem) {
-  .earlierInner {
+/* narrower: the heading, then the prints one over the other, each as wide as the screen */
+@media (width < 64rem) {
+  .earlierInner,
+  .tiles {
     grid-template-columns: minmax(0, 1fr);
   }
   .earlierHead,
   .tiles {
+    grid-area: auto;
+  }
+  .tiles {
+    margin-top: var(--s-8);
+  }
+  .reel,
+  .reel:nth-child(2),
+  .reel:nth-child(3) {
     grid-column: 1;
   }
-  .tiles {
+  .reel:nth-child(n + 2) {
+    margin-top: var(--s-6);
+  }
+}
+@media (width < 40rem) {
+  .reel .body,
+  .type .body {
     grid-template-columns: minmax(0, 1fr);
   }
-  .face {
-    min-height: calc(var(--work-tile-h) * 0.6);
+  .reel .links,
+  .type .name {
+    grid-area: auto;
   }
-  .tile:nth-child(even) {
-    margin-top: 0;
+  .reel .body {
+    padding-bottom: var(--s-3);
   }
 }
 
-/* in the narrower right-hand column the two tiles would be thin strips: one column until there is room */
-@media (width < 64rem) {
-  .tiles {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .tile:nth-child(even) {
-    margin-top: 0;
-  }
+/* ---------- the sound's switch, at hand from the first time it is switched on. While the film is pinned its bar has the key ---------- */
+.sound {
+  position: fixed;
+  z-index: 2; /* over About */
+  right: var(--gutter);
+  bottom: var(--s-4);
 }
-
-/* the owner's display face on everything that is a name, a button or a label; running text stays in the sans */
-.name {
-  font-family: var(--f-chunk); /* the italic cut */
+.sound button > :last-child {
+  position: absolute; /* its word is its name; the cap alone covers no address in Contact */
+  clip-path: inset(50%);
 }
-.view {
-  font-family: var(--f-wide);
+:global(html:not([data-sound])) .sound,
+:global(#about[data-waiting]) ~ .sound {
+  display: none; /* About waits, hidden, for as long as the film is pinned (AboutDesk.tsx) */
 }

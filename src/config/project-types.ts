@@ -1,5 +1,3 @@
-export type PaperKind = "chit" | "ledger" | "banner" | "envelope";
-
 export type ProjectSummary = {
   slug: string;
   name: string;
@@ -8,20 +6,30 @@ export type ProjectSummary = {
   /** One sentence that says what the product is and who uses it. */
   line: string;
   facts: readonly [string, string, string];
-  description: string;
-  /** The paper this product replaced. */
-  paper: { kind: PaperKind; name: string; note: string };
   stack: readonly string[];
   href: string;
+  /** The live site shows a visitor nothing but its sign-in, and the links to it say so. */
+  gated?: true;
   repository?: string;
-  /** A current frame of the product, as the home page's laptop shows it (1440 x 810). */
-  image: string;
-  /** A short screen recording in public/media: `${src}.av1.mp4`, `${src}.h264.mp4` and `${src}.jpg` (1280 x 800). */
+  /**
+   * A short screen recording in public/media: `${src}.av1.mp4`, `${src}.h264.mp4` and `${src}.jpg` (1280 x 800). A new cut
+   * gets a new name, and its first frame goes into the laptop's window of that project (tools/glb-set-image.mjs).
+   */
   clip?: { src: string; label: string };
   caseStudy: boolean;
 };
 
-export type ArchiveEntry = { name: string; note: string; href?: string; repository?: string };
+export type ArchiveEntry = {
+  name: string;
+  note: string;
+  href?: string;
+  repository?: string;
+  /**
+   * A few seconds of an old screen recording in public/media/earlier: an H.264 loop and its poster frame (2:1). The files
+   * run at 60 frames a second, with repeated ones: next to a clip of 25, Chrome drew the whole page at 30 from then on.
+   */
+  loop?: { src: string; poster: string };
+};
 
 export type ArchitectureStep = {
   label: string;

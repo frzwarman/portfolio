@@ -5,6 +5,8 @@ import { afterEach, vi } from "vitest";
 
 afterEach(() => cleanup());
 
+HTMLMediaElement.prototype.load = () => {}; // jsdom has none, and says so at length
+
 vi.mock("next/image", () => ({
   default: ({ alt, ...props }: React.ImgHTMLAttributes<HTMLImageElement>) =>
     React.createElement("img", { alt, ...props }),

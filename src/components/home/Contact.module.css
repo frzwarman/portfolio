@@ -1,393 +1,205 @@
-/* The closing act on its own pale-sun ground, full bleed: the ask and the dish, then the other channels as a row of tiles,
-   then the product names rolling past like credits. Flat colour, ink outlines, hard shadows; no gradients or glows. */
+/* The last screen: one flat field of esc's red, HELLO in the film's own caps across it, the address as wide as the
+   page, the other ways to write. Under it is the night again (Footer.module.css). Bone only on this ground.
+   Clipped at its sides only: the caps fall in past its top edge, out of the night above it. */
 .contact {
-  overflow: hidden;
-  background: var(--ground-contact);
-  border-top: var(--rule-bold);
+  container-type: inline-size;
+  overflow-x: clip;
+  background: var(--blood);
+  color: var(--on-accent);
 }
-.inner {
+
+/* ---------- HELLO ---------- */
+/* a slot is where a cap lies on the wave and what the hand meets; it does not move. In it the key drops and waves, and
+   in the key the cap goes down onto its base, the same picture in flat black: the base reads as the key's hard shadow */
+.hello {
+  display: flex;
+  justify-content: center;
+  padding-block: var(--hello-top) var(--hello-foot);
+  overflow-anchor: none; /* a jump to this screen lands on the first cap: Chrome took it as its fixed point and, as it was lifted to fall, scrolled the page up after it */
+}
+.slot {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--s-8) var(--s-5);
-  width: min(100% - var(--gutter) * 2, var(--page));
-  margin-inline: auto;
-  padding-block: var(--s-10) var(--s-9);
+  flex: none;
+  justify-content: center; /* a cap is wider than its slot: it runs over on both sides alike */
+  width: var(--hello-step);
+  translate: 0 calc(sin(var(--i) * var(--hello-phase)) * var(--hello-wave));
+  rotate: calc(cos(var(--i) * var(--hello-phase)) * var(--hello-turn));
+  cursor: pointer;
+  touch-action: manipulation; /* two quick taps on the two Ls are not a zoom */
+  -webkit-user-select: none; /* Safari knows no other form */
+  user-select: none;
+  -webkit-touch-callout: none;
 }
-.intro {
-  grid-column: 1 / 9;
+.key {
+  display: grid;
+  width: var(--hello-cap);
 }
-.dish {
-  grid-column: 9 / -1;
-  align-self: center;
-  justify-self: center;
-  width: var(--contact-dish);
+.base,
+.cap {
+  grid-area: 1 / 1;
+  max-width: none;
+  width: 100%;
   height: auto;
 }
-.elsewhere {
-  grid-column: 1 / -1;
+.base {
+  filter: brightness(0);
+  transform: translateY(var(--hello-press));
 }
-
-/* the two stickers over the heading */
-.stickers {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-3);
-  margin-bottom: var(--s-5);
+.cap {
+  position: relative; /* over the base, whose filter lifts it out of the flow's order */
 }
-.sticker {
-  display: inline-block;
-  padding: var(--s-1) var(--s-3);
-  border: var(--stroke-sticker);
-  border-radius: var(--r-pill);
-  background: var(--marigold);
-  box-shadow: var(--shadow-pop);
-  color: var(--on-accent);
-  font: 600 var(--t-label)/var(--lh-ui) var(--f-sans);
-  transform: rotate(var(--sticker-tilt));
-}
-.stickerAlt {
-  background: var(--sky);
-  transform: rotate(var(--sticker-tilt-alt));
-}
-
-.heading {
-  font: 900 var(--t-display)/var(--lh-display) var(--f-wide);
-  letter-spacing: var(--tr-display);
-  color: var(--ink);
-}
-.heading {
-  max-width: 12ch;
-}
-.kicker {
-  display: block;
-  margin-bottom: var(--s-3);
-  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-mono);
-  letter-spacing: normal;
-  color: var(--ink-soft);
-}
-.lead {
-  max-width: var(--measure-cap);
-  margin-top: var(--s-4);
-  font: 500 var(--t-h3)/var(--lh-ui) var(--f-sans);
-  letter-spacing: var(--tr-h3);
-  color: var(--ink);
-}
-
-/* the ask: one red button nobody can miss, a sticker-style copy button beside it */
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-4);
-  margin-top: var(--s-6);
-}
-.primary,
-.secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--hit);
-  border: var(--stroke-sticker);
-  border-radius: var(--r-pill);
-  box-shadow: var(--shadow-pop);
-  text-decoration: none;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition:
-    transform var(--dur-pop) var(--ease-bounce),
-    box-shadow var(--dur-pop) var(--ease-out-soft);
-}
-.primary {
-  min-height: var(--row);
-  padding: 0 var(--s-6);
-  background: var(--carbon);
-  color: var(--on-carbon);
-  font: 700 var(--t-h3)/1 var(--f-sans);
-}
-.secondary {
-  padding: 0 var(--s-5);
-  background: var(--bright-card);
-  color: var(--ink);
-  font: 600 var(--t-body-sm)/1 var(--f-sans);
-}
-.primary:hover,
-.secondary:hover {
-  transform: translate(var(--pop-lift), var(--pop-lift));
-  box-shadow: var(--shadow-pop-l);
-}
-.primary:active,
-.secondary:active {
-  transform: translate(0, 0);
-  box-shadow: var(--shadow-pop-press);
-}
-.primary:active {
-  background: var(--carbon-deep);
-}
-.status {
-  flex-basis: 100%;
-  min-height: 1lh;
-  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
-  color: var(--ink);
-}
-
-.email {
-  margin-top: var(--s-4);
-}
-.label {
-  display: block;
-  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-mono);
-  color: var(--ink-soft);
-}
-.address {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--hit);
-  font: 700 var(--t-h2)/var(--lh-head) var(--f-sans);
-  letter-spacing: var(--tr-h2);
-  overflow-wrap: anywhere;
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: var(--carbon);
-  text-decoration-thickness: var(--stroke-3);
-  text-underline-offset: var(--underline-offset);
-}
-.address:hover,
-.address:active {
-  color: var(--carbon);
-}
-
-/* the envelope: flat token fills, ink outlines; the speech bubble pulses unless motion is reduced */
-.dish {
-  color: var(--ink);
-}
-.planet {
-  fill: var(--marigold);
-}
-.bowl {
-  fill: var(--bright-card);
-}
-.stem {
-  fill: var(--sky);
-}
-.knob {
-  fill: var(--tomato);
-}
-.waves {
-  color: var(--ink);
-}
-.bubble {
-  fill: var(--bright-card);
-}
-
-.subhead {
-  padding-bottom: var(--s-2);
-  margin-bottom: var(--s-4);
-  border-bottom: var(--rule-bold);
-  font: 700 var(--t-h3)/var(--lh-head) var(--f-sans);
-  letter-spacing: var(--tr-h3);
-}
-
-/* the other channels: big friendly tiles, each a sticker that lifts under the hand and presses under the thumb */
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s-4);
-}
-.tiles li {
-  display: grid;
-}
-.tile {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--s-1) var(--s-4);
-  align-content: center;
-  min-height: var(--row);
-  padding: var(--s-4) var(--s-8) var(--s-4) var(--s-5);
-  border: var(--stroke-sticker);
-  border-radius: var(--r-sticker);
-  background: var(--bright-card);
-  box-shadow: var(--shadow-pop);
-  color: var(--ink);
-  text-decoration: none;
-  transition:
-    transform var(--dur-pop) var(--ease-bounce),
-    box-shadow var(--dur-pop) var(--ease-out-soft);
-}
-.tiles li:nth-child(1) .tile {
-  background: var(--grass);
-}
-.tiles li:nth-child(2) .tile {
-  background: var(--sky);
-}
-.tiles li:nth-child(3) .tile {
-  background: var(--bubble);
-}
-.tile:hover {
-  transform: translate(var(--pop-lift), var(--pop-lift));
-  box-shadow: var(--shadow-pop-l);
-}
-.tile:active {
-  transform: translate(0, 0);
-  box-shadow: var(--shadow-pop-press);
-}
-.glyph {
-  grid-row: 1 / 3;
-  align-self: center;
-  width: var(--s-7);
-  height: var(--s-7);
-}
-.tileName {
-  font: 700 var(--t-h3)/var(--lh-head) var(--f-sans);
-}
-/* ink on the accent fills (ink-soft fails on grass) */
-.tileHandle {
-  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-mono);
-  overflow-wrap: anywhere;
-}
-.arrow {
-  position: absolute;
-  right: var(--s-5);
-  top: 50%;
-  width: var(--s-6);
-  height: var(--s-6);
-  translate: 0 -50%;
-}
-
-/* the credits roll: a sky band, ink names; static and wrapped under reduced motion */
-.marquee {
-  overflow: hidden;
-  padding-block: var(--s-3);
-  border-top: var(--rule-bold);
-  background: var(--sky);
-}
-.track {
-  display: flex;
-  width: max-content;
-}
-.credit {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-5);
-  padding-right: var(--s-5);
-  font: 400 var(--t-h3)/1 var(--f-chunk);
-  color: var(--ink);
-  white-space: nowrap;
-}
-.credit svg {
-  width: var(--s-5);
-  height: var(--s-5);
-  fill: var(--ink);
+.slot[data-down] .cap {
+  transform: translateY(var(--hello-press));
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .track {
-    animation: credits var(--contact-marquee) linear infinite;
+  .cap {
+    transition: transform var(--dur-hello-up) var(--ease-out-soft) var(--hello-hold);
   }
-  .marquee:hover .track {
-    animation-play-state: paused;
+  .slot[data-down] .cap {
+    transition: transform var(--dur-hello-down) var(--ease-software-ui);
   }
-  .waves path:not(.bubble) {
-    animation: wave var(--contact-wave) var(--ease-out-soft) infinite;
+  .hello[data-move="wait"] .key {
+    opacity: 0; /* in place, so the browser loads them ahead */
   }
-
-  /* the entrance: each block rises in as it scrolls into view (scroll-driven, no script; static where unsupported) */
-  @supports (animation-timeline: view()) {
-    .intro,
-    .dish,
-    .tiles li {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 70%;
-    }
-    .dish {
-      animation-name: pop;
-    }
-    .tiles li:nth-child(2) {
-      animation-range: entry 10% entry 80%;
-    }
-    .tiles li:nth-child(3) {
-      animation-range: entry 20% entry 90%;
-    }
+  .hello[data-move="drop"] .key {
+    animation: drop var(--dur-hello-fall) var(--ease-fall) calc(var(--i) * var(--hello-stagger)) backwards;
+  }
+  .hello[data-move="wave"] .key {
+    animation: wave var(--dur-hello-wave) ease-in-out calc(var(--i) * var(--hello-stagger));
   }
 }
-@keyframes credits {
-  to {
-    transform: translateX(-50%);
+@media (hover: hover) {
+  .slot:hover:not([data-down]) .cap {
+    transform: translateY(calc(var(--hello-press) / 2));
+  }
+}
+@keyframes drop {
+  from {
+    transform: translateY(var(--hello-fall));
   }
 }
 @keyframes wave {
-  0%,
-  100% {
-    opacity: 1;
-  }
   50% {
-    opacity: 0.2;
-  }
-}
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(var(--s-7));
-  }
-}
-@keyframes pop {
-  from {
-    opacity: 0;
-    transform: scale(0.6) rotate(var(--sticker-tilt));
+    transform: translateY(var(--hello-jump));
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .track {
-    flex-wrap: wrap;
-    width: auto;
-    justify-content: center;
-  }
-  .credit:nth-child(n + 5) {
-    display: none;
-  }
-  .credit {
-    white-space: normal;
-    padding-inline: var(--s-4);
-  }
+/* ---------- the ask ---------- */
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--s-4) var(--s-7);
+  padding: 0 var(--gutter) var(--s-7);
+}
+.heading {
+  grid-row: span 2;
+  font: 400 var(--t-display)/var(--lh-display) var(--f-wide);
+  letter-spacing: var(--tr-display);
+}
+.turn,
+.lead {
+  font: 500 var(--t-h3)/var(--lh-ui) var(--f-sans);
+  letter-spacing: var(--tr-h3);
+}
+.lead {
+  align-self: end;
+}
+.turn,
+.whole {
+  white-space: nowrap;
+}
+.turn,
+.way {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: var(--stroke-2);
+  text-underline-offset: var(--underline-offset);
+}
+.turn {
+  justify-self: start;
+  align-self: start;
+  font-weight: 700;
 }
 
-@media (width < 48rem) {
-  .inner {
+/* the address, as large as the line allows; it lights up under the hand, and when it has been copied */
+.address {
+  grid-column: 1 / -1;
+  justify-self: start;
+  font: 700 calc((100cqw - var(--gutter) * 2) / var(--address-ems)) / var(--lh-head) var(--f-sans);
+  letter-spacing: var(--tr-h1);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-thickness: var(--address-line);
+  user-select: text; /* with draggable off, a drag across it selects the text; Chrome needs this said */
+}
+.body[data-copied] .address {
+  background: var(--ink);
+  color: var(--blood);
+}
+@media (hover: hover) {
+  .address:hover {
+    background: var(--ink);
+    color: var(--blood);
+  }
+}
+.status {
+  grid-column: 1 / -1;
+  min-height: 1lh;
+  font: 600 var(--t-body)/var(--lh-ui) var(--f-sans);
+}
+
+/* ---------- the other ways ---------- */
+.ways {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 5fr) repeat(3, minmax(0, 4fr));
+  gap: var(--s-5);
+}
+.way {
+  font: 400 var(--way-type)/var(--lh-head) var(--f-wide);
+  letter-spacing: var(--tr-h2);
+}
+@media (hover: hover) {
+  .turn:hover,
+  .way:hover {
+    text-decoration-thickness: calc(var(--stroke-2) * 2);
+  }
+}
+.handle {
+  font: 500 var(--t-label)/var(--lh-ui) var(--f-mono);
+}
+
+@media (scripting: none) {
+  .ways li:first-child {
+    display: none; /* the Copy button needs the script; the address above does not */
+  }
+}
+@media (width < 80rem) {
+  .body {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .ways {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (width < 40rem) {
+  .body,
+  .ways {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--s-7);
   }
-  .intro,
-  .dish,
-  .elsewhere {
-    grid-column: 1;
+  .heading {
+    grid-row: auto;
   }
-  .tiles {
-    grid-template-columns: minmax(0, 1fr);
+  .turn {
+    order: -1; /* it belongs to the caps, right over it */
   }
-  .dish {
-    grid-row: 1;
-    justify-self: end;
-    width: calc(var(--contact-dish) * 0.7);
-    margin-bottom: calc(var(--s-8) * -1);
+  .address {
+    padding-bottom: var(--address-line); /* so the lit ground holds the g on this tighter line */
+    line-height: var(--lh-display);
+    white-space: normal; /* it breaks before the @, and is still copied as one word */
   }
-  .primary {
-    flex: 1 1 100%;
-  }
-}
-
-/* the owner's display face on everything that is a name, a button or a label; running text stays in the sans */
-.primary,
-.secondary {
-  font-family: var(--f-wide);
-  font-weight: 700; /* the free pack has one weight: the browser thickens it */
-}
-.subhead {
-  font-family: var(--f-chunk); /* the italic cut */
-}
-.tileName {
-  font-family: var(--f-wide);
 }

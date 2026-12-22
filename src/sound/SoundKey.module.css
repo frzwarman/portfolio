@@ -1,0 +1,123 @@
+/*
+  The sound key: one more key of the Touch Bar (LaptopStage.module.css), a cap and a name, whose cap carries four small
+  bars that move with the music. Away from the bar it brings its own piece of it, a black label that reads on any ground.
+*/
+.sheet {
+  display: inline-flex;
+  padding: var(--stroke-3);
+  border: var(--stroke-sticker);
+  border-radius: var(--r-sticker);
+  background: var(--soot-panel);
+  box-shadow: var(--shadow-pop);
+}
+.key {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-width: var(--hit);
+  min-height: var(--hit);
+  padding-inline: var(--s-2);
+  border-radius: calc(var(--r-sticker) - var(--stroke-3) - var(--stroke-2));
+  font: 700 var(--t-label)/1 var(--f-wide);
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-software) var(--ease-software-ui);
+}
+.cap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--stroke-2);
+  min-width: var(--laptop-cap);
+  height: var(--laptop-cap);
+  padding-inline: var(--s-1);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--laptop-key-r);
+  background: var(--soot);
+  box-shadow: 0 var(--stroke-2) 0 var(--drop);
+}
+@media (hover: hover) and (pointer: fine) {
+  .key:hover {
+    background: var(--soot-well);
+  }
+}
+/* the focus ring goes inside: around the key it lay exactly on the sheet's edge */
+.key:focus-visible {
+  outline-offset: calc(var(--focus-gap) * -1);
+  box-shadow: none;
+}
+/* on: soot on bone, like whatever else is on; its cap stays black, with the bars moving in it */
+.key[aria-pressed="true"] {
+  background: var(--carbon);
+  color: var(--on-carbon);
+}
+.key[aria-pressed="true"] .cap {
+  border-color: var(--on-carbon);
+}
+.key[aria-pressed="true"]:focus-visible {
+  outline-color: currentColor;
+}
+/* on a phone the cap alone, out of the text's way; the word stays as its name */
+@media (max-width: 639.98px) {
+  .word {
+    position: absolute;
+    width: var(--hair);
+    height: var(--hair);
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* under the finger: the cap goes down onto its depth */
+.key:active {
+  translate: 0 var(--hair);
+}
+.key:active .cap {
+  translate: 0 var(--stroke);
+  box-shadow: none;
+}
+
+/* ---------- the bars: the script writes --level, 0 to 1, on each ---------- */
+.cap span {
+  width: var(--stroke-3);
+  height: var(--s-3);
+  background: var(--ink);
+  transform: scaleY(max(var(--sound-bar-rest), var(--level, 0)));
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* switched off, they sink back; while the music moves them they must not lag behind it */
+  .key[aria-pressed="false"] .cap span {
+    transition: transform var(--dur-software-l) var(--ease-software-ui);
+  }
+}
+/* still: low is off, full is on */
+@media (prefers-reduced-motion: reduce) {
+  .key[aria-pressed="true"] .cap span {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .cap span {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .key[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .key[aria-pressed="true"] .cap {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+}
+/* without the script there is nothing to switch on */
+@media (scripting: none) {
+  .key,
+  .sheet {
+    display: none;
+  }
+}

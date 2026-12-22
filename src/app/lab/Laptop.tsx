@@ -1,223 +1,199 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { HeroLiquid } from "@/components/home/HeroLiquid";
+import { Print } from "@/components/home/Print";
+import { Worlds } from "@/components/home/Worlds";
+import { projects } from "@/config/portfolio";
+import { BEAT_SLACK, BEATS, stillOf, stillSrc, type BeatId } from "@/laptop/beats";
+import { tellFilm } from "@/laptop/film";
+import { sharpest } from "@/laptop/stage";
+import { WORLDS } from "@/laptop/worlds";
+import type { Scene } from "@/paper-gl/scene";
 import s from "./lab.module.css";
 
-/** The show's beats in words, for the screen label and the range's value text (a hold reads as its beat). */
-const BEAT_NAMES: Record<string, string> = {
+const NAME = Object.fromEntries(projects.map((p) => [p.slug, p.name]));
+
+/** The film's beats in words; a hold reads as its beat. A new beat without words here does not compile. */
+const SAYS: Record<Exclude<BeatId, `${string}.hold`>, string> = {
   shut: "Shut",
-  open: "Lid opening",
-  boot: "Booting",
-  booted: "Booted",
-  login: "Desktop",
-  desk: "Desktop",
+  tongue: "esc sticks out",
+  open: "The lid opens",
+  boot: "Starting up",
+  booted: "Started",
+  login: "The desktop",
+  desk: "The desktop",
   bang: "Taken apart",
-  takar: "Takar",
-  arus: "Arus",
-  siteos: "SiteOS",
-  pixy: "Pixy",
-  fold: "Folded, shutting",
-  end: "Shut",
+  "takar.key": "esc lands on 1",
+  takar: NAME.takar,
+  "arus.key": "esc lands on 2",
+  arus: NAME.arus,
+  "siteos.key": "esc lands on 3",
+  siteos: NAME.siteos,
+  "pixy.key": "esc lands on 4",
+  pixy: NAME.pixy,
+  shutter: "Night falls",
+  fold: "Folding shut",
+  end: "Shut again",
+  room: "The last picture",
 };
+const IDS = Object.keys(BEATS) as BeatId[];
+const beatAt = (p: number) => IDS.filter((id) => BEATS[id] <= p + BEAT_SLACK).pop() ?? IDS[0];
 
-type Status = "loading" | "live" | "lost" | "flat";
-type Driver = { setTarget(p: number): void };
-
-/** `?p=0.5` on /lab holds the study at that progress, for screenshots. */
-function heldP(): number | null {
-  const q = new URLSearchParams(window.location.search).get("p");
-  const p = Number(q);
-  return q !== null && Number.isFinite(p) ? Math.min(Math.max(p, 0), 1) : null;
-}
+/** The slider starts with the machine in the air and ends when it is shut again: what follows on the home page is About. */
+const START = BEATS["bang.hold"];
+const END = BEATS.end;
+const FILM = 26000; // ms, all of it, when it plays by itself
+const JUMP = 1800;
 
 /**
- * The laptop from public/models/mbp13.glb, posed by its show file and drawn by paper-gl/scene.ts. One range
- * scrubs p; a small block of real DOM text rides on the laptop's screen through a CSS matrix3d.
- * The frame loop runs only while p or the size is changing, and not while the stage is off screen or the tab is hidden.
+ * The home page's film without the scroll: the same scene, posters and last print, all told one progress value. It is
+ * fetched when it comes into view; until then, and where WebGL2 is missing, the beat's rendered still stands in.
  */
 export function Laptop() {
-  const stage = useRef<HTMLDivElement>(null);
+  const pin = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const screen = useRef<HTMLDivElement>(null);
-  const driver = useRef<Driver | null>(null);
-  const [p, setP] = useState(0.3);
-  // the beat of a p, once the show file has loaded: read in render so the range's value text never lags its value
-  const beatOf = useRef<((p: number) => string) | null>(null);
+  const scene = useRef<Scene | null>(null);
+  const at = useRef(START);
+  const raf = useRef(0);
+  const [p, setP] = useState(START);
+  const [near, setNear] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const [calls, setCalls] = useState(0);
-  const [status, setStatus] = useState<Status>("loading");
+  const [status, setStatus] = useState<"still" | "live" | "lost">("still");
   const id = useId();
 
+  const go = (v: number) => setP((at.current = v));
+  const stop = () => {
+    cancelAnimationFrame(raf.current);
+    setPlaying(false);
+  };
+  function run(to: number, ms: number, ease = (t: number) => t) {
+    stop();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return go(to);
+    const from = at.current;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(Math.max((now - t0) / ms, 0), 1);
+      go(from + (to - from) * ease(t));
+      if (t < 1) raf.current = requestAnimationFrame(step);
+      else setPlaying(false);
+    };
+    setPlaying(true);
+    raf.current = requestAnimationFrame(step);
+  }
+
+  function play() {
+    if (at.current >= END) go(0); // at its end it starts again
+    run(END, FILM * (1 - at.current / END));
+  }
+
+  // in view: fetch it. Out of view: a film that plays by itself stops
   useEffect(() => {
-    const host = stage.current;
-    const cv = canvas.current;
-    const label = screen.current;
-    if (!host || !cv || !label) return;
-    const held = heldP();
-    if (held !== null) setP(held);
-    let target = held ?? 0.3;
-    let raf = 0;
-    let onScreen = true;
-    let sized = false;
-    let dead = false;
-    let destroy = () => {};
-    let draw = () => {};
-    // the handle is cleared here, not in draw, so a kick before the scene exists cannot leave it stuck
-    const kick = () => {
-      if (!raf && !dead && onScreen && !document.hidden)
-        raf = requestAnimationFrame(() => {
-          raf = 0;
-          draw();
-        });
-    };
-    driver.current = {
-      setTarget(v) {
-        target = v;
-        kick();
-      },
-    };
-
-    async function start() {
-      const [{ loadLaptop }, { beatAt }, { quadMatrix3d }, { createScene, sceneDpr }] = await Promise.all([
-        import("@/laptop/load"),
-        import("@/paper-gl/show"),
-        import("@/paper-gl/math3d"),
-        import("@/paper-gl/scene"),
-      ]);
-      const { model, show, env, images } = await loadLaptop();
-      if (dead || !cv) return;
-      const scene = createScene(cv, { model, show, env, images, onState: (st) => !dead && setStatus(st) });
-      beatOf.current = (v) => beatAt(show, v).id;
-
-      const quad = new Float32Array(8);
-      let w = 0;
-      let h = 0;
-      let lw = 0;
-      let lh = 0;
-      let callsRead = false;
-      // p is drawn as it is, with no easing toward it: the same p always gives the same frame
-      draw = () => {
-        if (!sized || dead) return;
-        scene.frame(target);
-        // the DOM block on the screen: hidden when the screen faces away or a corner is behind the eye
-        const m = scene.screenQuad(quad) ? quadMatrix3d(lw, lh, quad) : null;
-        label!.style.visibility = m ? "visible" : "hidden";
-        if (m) label!.style.transform = `matrix3d(${m.join(",")})`;
-        if (!callsRead) {
-          callsRead = true; // the batch set, so the count, is fixed for a model
-          setCalls(scene.stats().calls);
-        }
-      };
-      // resizing clears the canvas, so redraw before this frame paints rather than on the next one
-      const fit = () => {
-        scene.resize(w, h, sceneDpr());
-        sized = w > 0 && h > 0;
-        draw();
-      };
-      const ro = new ResizeObserver(([e]) => {
-        w = e.contentRect.width;
-        h = e.contentRect.height;
-        lw = label!.offsetWidth;
-        lh = label!.offsetHeight;
-        fit();
-      });
-      // a new device pixel ratio (another display, zoom) with no CSS size change: the query names the old ratio, so re-arm it each time
-      let dpr: MediaQueryList | null = null;
-      const onDpr = () => {
-        watchDpr();
-        fit();
-      };
-      const watchDpr = () => {
-        dpr?.removeEventListener("change", onDpr);
-        dpr = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
-        dpr.addEventListener("change", onDpr);
-      };
-      watchDpr();
-      const io = new IntersectionObserver((es) => {
-        onScreen = es[es.length - 1].isIntersecting;
-        kick();
-      });
-      const onVisible = () => kick();
-      ro.observe(host!);
-      io.observe(host!);
-      document.addEventListener("visibilitychange", onVisible);
-      destroy = () => {
-        ro.disconnect();
-        io.disconnect();
-        document.removeEventListener("visibilitychange", onVisible);
-        dpr?.removeEventListener("change", onDpr);
-        scene.destroy();
-      };
-      // for measuring in the browser console; harmless in production
-      (cv as HTMLCanvasElement & { scene?: unknown }).scene = scene;
-    }
-
-    // mount once the page is idle, as the hero's folds do
-    const go = () =>
-      start().catch(() => {
-        if (!dead) setStatus("flat");
-      });
-    const idle = typeof window.requestIdleCallback === "function";
-    const handle = idle ? window.requestIdleCallback(go, { timeout: 2000 }) : window.setTimeout(go, 200);
+    const io = new IntersectionObserver((seen) => {
+      if (seen[seen.length - 1].isIntersecting) setNear(true);
+      else stop();
+    });
+    io.observe(pin.current!);
     return () => {
-      dead = true;
-      driver.current = null;
-      beatOf.current = null;
-      if (idle) window.cancelIdleCallback(handle);
-      else window.clearTimeout(handle);
-      if (raf) cancelAnimationFrame(raf);
-      destroy();
+      io.disconnect();
+      cancelAnimationFrame(raf.current);
     };
   }, []);
 
-  const pct = Math.round(p * 100);
-  const raw = beatOf.current?.(p) ?? "";
-  const beat = BEAT_NAMES[raw.replace(/\.hold$/, "")] ?? raw;
+  useEffect(() => {
+    if (!near) return;
+    const box = pin.current!;
+    let dead = false;
+    let off = () => {};
+    (async () => {
+      const [{ loadLaptop }, { createScene, sceneDpr }] = await Promise.all([import("@/laptop/load"), import("@/paper-gl/scene")]);
+      const assets = await loadLaptop();
+      if (dead) return;
+      const made = createScene(canvas.current!, { ...assets, onState: (st) => !dead && setStatus(st) });
+      scene.current = made;
+      // resizing clears the canvas, so it is drawn again before this frame shows
+      const ro = new ResizeObserver(() => {
+        made.resize(box.clientWidth, box.clientHeight, Math.min(sceneDpr(), sharpest(box.clientWidth, box.clientHeight)));
+        made.frame(at.current);
+      });
+      ro.observe(box);
+      off = () => {
+        ro.disconnect();
+        made.destroy();
+      };
+    })().catch((e) => console.warn("The film could not be drawn; its stills stand in.", e));
+    return () => {
+      dead = true;
+      scene.current = null;
+      off();
+      tellFilm(null);
+    };
+  }, [near]);
+
+  // one value in, one picture out: nothing is drawn unless it changes
+  useEffect(() => {
+    if (!near) return;
+    tellFilm({ p, v: p, mode: "live", tall: innerWidth / innerHeight < 8 / 7 });
+    if (!scene.current) return;
+    scene.current.frame(p);
+    setCalls(scene.current.stats().calls);
+  }, [near, p, status]);
+
+  const beat = beatAt(p);
+  const says = SAYS[beat.replace(/\.hold$/, "") as keyof typeof SAYS];
+  const still = stillOf(beat);
   return (
-    <div className={s.laptop}>
-      <div ref={stage} className={s.laptopStage}>
-        <canvas ref={canvas} aria-hidden="true" />
-        <div ref={screen} className={s.laptopScreen} aria-hidden="true">
-          <span>{beat}</span>
-          <span>p {p.toFixed(2)}</span>
+    <div ref={pin} className={s.film} data-laptop-pin={near ? "" : undefined}>
+      {near && <Worlds />}
+      {near && <HeroLiquid />}
+      {status !== "live" && (
+        <picture className={s.still}>
+          <source media="(aspect-ratio < 8/7)" srcSet={stillSrc("tall", still)} />
+          {/* eslint-disable-next-line @next/next/no-img-element -- the film's own stills, already sized for both shapes */}
+          <img src={stillSrc("wide", still)} alt="" loading="lazy" decoding="async" />
+        </picture>
+      )}
+      <canvas ref={canvas} aria-hidden="true" />
+      {near && <Print />}
+      {/* the sound measures how far down the film the page is by this strip's height, and so follows the slider (SoundKey) */}
+      <div className={s.deck} data-laptop-stage>
+        <button type="button" className={s.btn} onClick={playing ? stop : play}>
+          {playing ? "Stop" : "Play"}
+        </button>
+        <div className={s.reel}>
+          <label className={s.label} htmlFor={id}>
+            <span>{says}</span>
+            {status === "live" && (
+              <output htmlFor={id} aria-live="off">
+                {calls} draw calls
+              </output>
+            )}
+          </label>
+          <input
+            id={id}
+            className={s.range}
+            type="range"
+            min={0}
+            max={END}
+            step={0.002}
+            value={p}
+            aria-label="The film"
+            aria-valuetext={`${Math.round((p / END) * 100)} percent, ${says}`}
+            onChange={(e) => {
+              stop();
+              go(Number(e.currentTarget.value));
+            }}
+          />
+        </div>
+        <div className={s.caps}>
+          {WORLDS.map((w, i) => (
+            <button key={w} type="button" data-c={i + 1} aria-label={`${i + 1}, to ${NAME[w]}`} onClick={() => run(BEATS[`${w}.hold`], JUMP, (t) => t * t * (3 - 2 * t))}>
+              {i + 1}
+            </button>
+          ))}
         </div>
       </div>
-      <p className={s.sr}>
-        A 13-inch laptop on a dark stage. Its lid opens as the progress rises from 0, then the machine comes apart into its keys, boards and
-        battery cells.
-      </p>
-      {status === "flat" ? (
-        <p className={s.line}>This browser cannot draw the laptop with WebGL2, or its model files did not load, so there is nothing to scrub here.</p>
-      ) : (
-        <>
-          <p className={s.laptopStatus}>
-            {status === "loading"
-              ? "Loading the laptop."
-              : status === "lost"
-                ? "The browser took the graphics context away; the laptop comes back when it is restored."
-                : `${beat}, ${calls} draw calls.`}
-          </p>
-          <div className={s.scrub}>
-            <label className={s.label} htmlFor={id}>
-              Progress <output htmlFor={id} aria-live="off">p {p.toFixed(2)}</output>
-            </label>
-            <input
-              id={id}
-              className={s.range}
-              type="range"
-              min={0}
-              max={1000}
-              step={10}
-              value={Math.round(p * 1000)}
-              aria-valuetext={beat ? `${pct} percent, ${beat}` : `${pct} percent`}
-              onChange={(e) => {
-                const v = Number(e.currentTarget.value) / 1000;
-                setP(v);
-                driver.current?.setTarget(v);
-              }}
-            />
-          </div>
-        </>
-      )}
     </div>
   );
 }

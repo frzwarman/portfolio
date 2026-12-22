@@ -39,14 +39,10 @@ export const projects: readonly ProjectSummary[] = [
       "Writes to the device first, syncs later",
       "A retry never becomes a second order",
     ],
-    description:
-      "One cafe or restaurant on one tablet: the cashier till, kitchen and bar tickets, and a recipe-level stock ledger. It is built to write work to the device first and sync later, so a dead connection is a delay, not a stopped queue.",
-    paper: { kind: "chit", name: "Kitchen order ticket", note: "Its paper is the kitchen order ticket, a fair pairing because Takar renders its own kitchen tickets, marks a reprint SALINAN (copy) and flags new lines [BARU] (new), built so that nothing is cooked twice." },
     stack: ["React", "TypeScript", "TanStack Router", "Dexie", "Supabase", "Workbox", "Cloudflare Workers"],
     href: "https://possum.farizz-a.workers.dev/",
     repository: "https://github.com/frzwarman/possum",
-    image: "/laptop/wide/takar.webp",
-    clip: { src: "/media/takar/station", label: "Takar's kitchen station in the demo: a ticket for two dishes, the screen switched from light to dark, and the ticket marked ready." },
+    clip: { src: "/media/takar/ready", label: "Takar's kitchen station in the demo: a ticket for two dishes is marked ready, then taken back." },
     caseStudy: true,
   },
   {
@@ -59,13 +55,11 @@ export const projects: readonly ProjectSummary[] = [
       "Owner, editor and viewer roles enforced in Postgres",
       "Balances derived from every transaction, never stored",
     ],
-    description:
-      "An invite-only finance workspace for tracking cash, bank, and e-wallet accounts, budgets, and reports, where Postgres row-level security is the entire backend.",
-    paper: { kind: "ledger", name: "Family cash book", note: "Its paper is the cash book, which fits because Arus follows the same arithmetic of an opening balance plus money in and minus money out, though it holds one balance per account and has no running balance column." },
     stack: ["React", "TypeScript", "TanStack Router", "TanStack Query", "Supabase", "Recharts", "Cloudflare Workers"],
     href: "https://arus-finance.farizz-a.workers.dev/",
+    gated: true,
     repository: "https://github.com/frzwarman/arus-finance",
-    image: "/laptop/wide/arus.webp",
+    clip: { src: "/media/arus/expense", label: "Arus on a local build with demo data: an expense of Rp 85.000 is added under Transport from the GoPay account, and the household's balance, streak and recent activity update." },
     caseStudy: true,
   },
   {
@@ -78,13 +72,11 @@ export const projects: readonly ProjectSummary[] = [
       "Preview renders the same Astro components as public pages",
       "Each publish writes a numbered, immutable version",
     ],
-    description:
-      "A website operating system for small businesses: owners compose pages from structured sections in a live Astro preview and publish immutable versions to a fast static site, editing intent instead of CSS.",
-    paper: { kind: "banner", name: "Shop banner and price list", note: "A printed banner and price list are a fair pairing: the Menu section lays out ruled categories, dotted leaders and right-aligned prices, and the Hero and Announcement bar sections do a banner's job." },
     stack: ["React", "Astro", "TypeScript", "Zod", "Supabase", "Cloudflare", "Turborepo"],
     href: "https://siteos-studio.farizz-a.workers.dev/",
+    gated: true,
     repository: "https://github.com/frzwarman/busyness-cms",
-    image: "/laptop/wide/siteos.webp",
+    clip: { src: "/media/siteos/editor", label: "SiteOS on a local build with a demo cafe site: the editor beside its live preview, the hero section switched to the full-background layout, and the preview narrowed to a phone's width." },
     caseStudy: true,
   },
   {
@@ -97,17 +89,33 @@ export const projects: readonly ProjectSummary[] = [
       "39 built-in looks, no third-party LUT files",
       "Original file stored once; edits saved as settings",
     ],
-    description:
-      "A free, private, offline-capable photo editor with a GPU pipeline on PixiJS and WebGL2: non-destructive edits, film looks, and tiled full-resolution export, with photos never leaving the device.",
-    paper: { kind: "envelope", name: "Photo-lab order envelope", note: "A photo lab's order envelope fits because Pixy is built to keep the original like a negative, saves the edit as processing instructions, and renders the print on export." },
     stack: ["React", "TypeScript", "PixiJS", "WebGL2", "GLSL", "Dexie", "PWA"],
     href: "https://pixys.farizz-a.workers.dev/",
     repository: "https://github.com/frzwarman/pixy",
-    image: "/laptop/wide/pixy.webp",
-    clip: { src: "/media/pixy/looks", label: "Pixy in the browser: the sample photo opened, film looks tried one after another, and the look's intensity turned down." },
+    clip: { src: "/media/pixy/film", label: "Pixy in the browser: the sample photo open in the editor, film looks tried one after another, and the last look's intensity turned down." },
     caseStudy: true,
   },
 ];
+
+/**
+ * The newest piece: one page, so it has no case study. Its facts are from its source: src/components/motion/SmoothScroll.tsx,
+ * src/sections/Globe.tsx and the reduced-motion branches of its sections. Its live address answers with a maintenance page
+ * (wrangler.jsonc, 22 December 2026), so only the source is linked. The recording shows its globe, whose texture is CC BY
+ * 4.0: the credit stays wherever the recording is.
+ */
+export const landing = {
+  name: "Atlas",
+  line: "For travel agencies: a story told by scrolling, six destinations on a globe you can turn, and a form to plan the trip.",
+  type: "Travel landing page",
+  stack: ["React", "TypeScript", "GSAP", "React Three Fiber"],
+  facts: [
+    "One clock drives the smooth scroll and every scroll scene",
+    "The globe stops drawing off screen and in a hidden tab",
+    "Reduced motion drops smooth scroll, pins and parallax",
+  ],
+  repository: "https://github.com/frzwarman/atlas",
+  clip: { src: "/media/atlas/scroll", label: "Atlas on a local build, scrolled from its opening mountain through three landscapes, the globe turning to Italy, a gallery of destinations and the story of a journey to the sunset at its end." },
+} as const;
 
 export const archive: readonly ArchiveEntry[] = [
   {
@@ -115,24 +123,22 @@ export const archive: readonly ArchiveEntry[] = [
     note: "A follow-along of Prismic's Fizzi course, re-skinned.",
     href: "https://3d-soda-can-gilt.vercel.app/",
     repository: "https://github.com/frzwarman/sodacan-cms",
+    loop: { src: "/media/earlier/soda-can.mp4", poster: "/media/earlier/soda-can.webp" },
   },
   {
     name: "Pokédex",
     note: "A take-home exercise: search, filter and compare with GraphQL.",
     href: "https://pensieve-test-two.vercel.app/",
     repository: "https://github.com/frzwarman/pensieve-test",
+    loop: { src: "/media/earlier/pokedex.mp4", poster: "/media/earlier/pokedex.webp" },
   },
-  // the four below come from their repositories' READMEs and package.json files
+  // the three below come from their repositories' READMEs and package.json files
   {
     name: "Orbit",
     note: "An AI coworker in the browser: streaming chat, saved conversations and a 3D office.",
     href: "https://orbit-ai-virid-three.vercel.app",
     repository: "https://github.com/frzwarman/orbit-AI",
-  },
-  {
-    name: "Atlas",
-    note: "A cinematic travel front end: an interactive globe, destination stories and a journey inquiry.",
-    repository: "https://github.com/frzwarman/atlas",
+    loop: { src: "/media/earlier/orbit.mp4", poster: "/media/earlier/orbit.webp" },
   },
   {
     name: "Forma Attendance",
@@ -141,7 +147,7 @@ export const archive: readonly ArchiveEntry[] = [
   },
   {
     name: "React Kit",
-    note: "A React component library with Storybook in an Nx workspace, made for K3MART's UI.",
+    note: "A team's React component library with Storybook in an Nx workspace, made for K3MART's UI.",
     repository: "https://github.com/frzwarman/react-kit",
   },
 ];
@@ -183,6 +189,6 @@ export const contacts = [
   {
     label: "WhatsApp",
     value: "WhatsApp",
-    href: "https://wa.me/+6281298606155?text=Hello%20Fariz,%20I%20am%20interested%20in%20your%20services",
+    href: "https://wa.me/6281298606155?text=Hello%20Fariz,%20I%20saw%20your%20portfolio.",
   },
 ] as const;

@@ -9,8 +9,14 @@ import { nodeIndex, TRS, type Model } from "./glb";
 import { fitFovY, mixTRS } from "./math3d";
 
 type V3 = [number, number, number];
-export type ShowEase = "inOut" | "out" | "in" | "linear";
+export type ShowEase = "inOut" | "out" | "in" | "linear" | "drop";
 export type ShowCamera = { eye: V3; target: V3; up: V3; fovY: number; aspect: number };
+
+/**
+ * How one part travels into a beat: from and to (its share of the travel, 0..1), its ease, the arc it flies (three numbers, or
+ * six for one that leans) and how it spins on the way: an axis of its own and a whole number of turns.
+ */
+export type ShowCue = [from: number, to: number, ease?: ShowEase, arc?: number[], spin?: [x: number, y: number, z: number, turns: number]];
 
 /** The JSON as written. */
 export type ShowFile = {
@@ -24,6 +30,14 @@ export type ShowFile = {
   poses: Record<string, number[][]>;
   /** One 0..1 per node: how late that part starts inside a segment with spread. */
   stagger?: number[];
+  /**
+   * Per beat id and node name, the parts that travel into that beat in their own way. "*" is every part not named (they
+   * still set out one after the other when the beat has a spread); without it they keep to the beat's ease. An arc is a shift in the parent's space: nothing at both ends of the part's way, full half way; its
+   * second three numbers are added on the way up and taken off on the way down, so a curve can go through any two points.
+   */
+  cues?: Record<string, Record<string, ShowCue>>;
+  /** Per beat id and node name, the row a part sets out from instead of the beat before: it changes sides while it is out of the picture. */
+  starts?: Record<string, Record<string, number[]>>;
   /** Per set, per beat id. fovY is the vertical angle in degrees at `aspect`. */
   cameras: { wide: Record<string, ShowCamera>; tall?: Record<string, ShowCamera> };
   // ponytail: env is passed through unchecked; the renderer that reads the atlas owns its checks.
@@ -41,7 +55,11 @@ export type Show = {
   nodes: number[];
   /** Per beat, TRS floats per row. */
   poses: Float32Array[];
+  /** Per beat, where its travel sets out from: the pose before it (the same array), but for the parts in the file's `starts`. */
+  starts: Float32Array[];
   stagger: Float32Array;
+  /** Per beat, CUE numbers per row: when the part sets out and how long it takes (shares of the travel), its ease, its arc, its spin (axis, half turns in radians). */
+  cues: Float64Array[];
   /** Per beat; `tall` is null when the file has no portrait set. */
   cameras: { wide: ShowCamera[]; tall: ShowCamera[] | null };
   screen: { node: number; corners: Float32Array } | null;
@@ -64,7 +82,12 @@ const EASES: Record<ShowEase, (t: number) => number> = {
   in: (t) => t * t * t,
   out: (t) => 1 - (1 - t) * (1 - t) * (1 - t),
   linear: (t) => t,
+  drop: (t) => (t < 0.7 ? (t / 0.7) ** 2 : 1 - 2 * (t - 0.7) * (1 - t)), // falls, lands, hops back up once by a twentieth
 };
+const EASE_NAMES = Object.keys(EASES) as ShowEase[];
+const CURVES = EASE_NAMES.map((name) => EASES[name]);
+/** Numbers per row in Show.cues. */
+const CUE = 13;
 
 const fail = (msg: string): never => {
   throw new Error(`show file: ${msg}`);
@@ -72,6 +95,8 @@ const fail = (msg: string): never => {
 const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const nums = (x: unknown, n: number, where: string): number[] =>
   Array.isArray(x) && x.length === n && x.every(isNum) ? x : fail(`${where} must be ${n} finite numbers`);
+
+const easeOf = (x: ShowEase, where: string): ShowEase => (EASE_NAMES.includes(x) ? x : fail(`${where} "${x}" must be one of ${EASE_NAMES.join(", ")}`));
 
 function nodeOf(model: Model, name: unknown, where: string): number {
   if (typeof name !== "string") return fail(`${where} must be a node name`);
@@ -102,8 +127,7 @@ export function prepareShow(file: unknown, model: Model): Show {
     if (f.beats.findIndex((o) => o.id === b.id) !== i) fail(`beat id "${b.id}" is used twice`);
     if (!(isNum(b.at) && b.at >= 0 && b.at <= 1)) fail(`${where}.at must be a number in 0..1`);
     if (i > 0 && !(b.at > f.beats[i - 1].at)) fail(`${where}.at (${b.at}) must be greater than beats[${i - 1}].at (${f.beats[i - 1].at})`);
-    const ease = b.ease ?? "inOut";
-    if (!(ease in EASES)) fail(`${where}.ease "${ease}" must be one of ${Object.keys(EASES).join(", ")}`);
+    const ease = easeOf(b.ease ?? "inOut", `${where}.ease`);
     const spread = b.spread ?? 0;
     if (!(isNum(spread) && spread >= 0 && spread <= 0.8)) fail(`${where}.spread must be a number in 0..0.8`);
     return { id: b.id, at: b.at, ease, spread };
@@ -113,16 +137,17 @@ export function prepareShow(file: unknown, model: Model): Show {
   const nodes = f.nodes.map((name, r) => nodeOf(model, name, `nodes[${r}]`));
   nodes.forEach((n, r) => nodes.indexOf(n) !== r && fail(`nodes[${r}] "${f.nodes[r]}" is listed twice`));
 
+  const pack = (out: Float32Array, r: number, row: unknown, where: string) => {
+    const [tx, ty, tz, qx, qy, qz, qw, s] = nums(row, 8, where);
+    const len = Math.hypot(qx, qy, qz, qw);
+    if (!(len > 1e-6)) fail(`${where} has a zero rotation quaternion`);
+    out.set([tx, ty, tz, qx / len, qy / len, qz / len, qw / len, s, s, s], r * TRS);
+  };
   const poses = beats.map(({ id }) => {
     const rows = f.poses?.[id];
     if (!Array.isArray(rows) || rows.length !== nodes.length) fail(`poses.${id} must have one row per node (${nodes.length})`);
     const out = new Float32Array(nodes.length * TRS);
-    rows.forEach((row, r) => {
-      const [tx, ty, tz, qx, qy, qz, qw, s] = nums(row, 8, `poses.${id}[${r}]`);
-      const len = Math.hypot(qx, qy, qz, qw);
-      if (!(len > 1e-6)) fail(`poses.${id}[${r}] has a zero rotation quaternion`);
-      out.set([tx, ty, tz, qx / len, qy / len, qz / len, qw / len, s, s, s], r * TRS);
-    });
+    rows.forEach((row, r) => pack(out, r, row, `poses.${id}[${r}]`));
     return out;
   });
 
@@ -131,6 +156,38 @@ export function prepareShow(file: unknown, model: Model): Show {
     nums(f.stagger, nodes.length, `stagger (one per node, ${nodes.length})`);
     f.stagger.forEach((v, r) => (v >= 0 && v <= 1 ? (stagger[r] = v) : fail(`stagger[${r}] must be in 0..1`)));
   }
+
+  /** A part named in cues or starts, as its row. */
+  const rowOf = (name: string, where: string) => {
+    const r = f.nodes.indexOf(name);
+    return r >= 0 ? r : fail(`${where} is not one of nodes`);
+  };
+  for (const key of ["cues", "starts"] as const)
+    for (const id of Object.keys(f[key] ?? {})) if (!beats.some((b, i) => i > 0 && b.id === id)) fail(`${key}.${id} is not a beat something travels to`);
+  const cues = beats.map(({ id, ease, spread }) => {
+    const read = (cue: ShowCue, where: string) => {
+      const [from, to] = nums(Array.isArray(cue) ? cue.slice(0, 2) : cue, 2, where);
+      if (!(from >= 0 && to <= 1 && from < to)) fail(`${where} must run from one share of the travel to a later one, in 0..1`);
+      const arc = cue[3] ?? [], [x, y, z, turns] = nums(cue[4] ?? [1, 0, 0, 0], 4, `${where} spin`), len = Math.hypot(x, y, z);
+      if (!Number.isInteger(turns) || !(len > 1e-6)) fail(`${where} spin must be an axis and a whole number of turns, or the part would not land as posed`);
+      if (arc.length) nums(arc, arc.length === 6 ? 6 : 3, `${where} arc`);
+      return [from, to - from, EASE_NAMES.indexOf(easeOf(cue[2] ?? ease, `${where} ease`)), ...Array.from({ length: 6 }, (_, k) => arc[k] ?? 0), x / len, y / len, z / len, turns * Math.PI];
+    };
+    const { "*": rest = [0, 1] as ShowCue, ...own } = f.cues?.[id] ?? {};
+    const [from, takes, ...way] = read(rest, `cues.${id}.*`);
+    const out = new Float64Array(nodes.length * CUE);
+    for (let r = 0; r < nodes.length; r++) out.set([from + takes * stagger[r] * spread, takes * (1 - spread), ...way], r * CUE);
+    for (const [name, cue] of Object.entries(own)) out.set(read(cue, `cues.${id}.${name}`), rowOf(name, `cues.${id}.${name}`) * CUE);
+    return out;
+  });
+  const starts = beats.map(({ id }, i) => {
+    const rows = Object.entries(f.starts?.[id] ?? {});
+    const before = poses[Math.max(i - 1, 0)];
+    if (!rows.length) return before;
+    const out = before.slice();
+    for (const [name, row] of rows) pack(out, rowOf(name, `starts.${id}.${name}`), row, `starts.${id}.${name}`);
+    return out;
+  });
 
   const set = (name: "wide" | "tall") => beats.map(({ id }) => camera(f.cameras?.[name]?.[id], `cameras.${name}.${id}`));
   const cameras = { wide: set("wide"), tall: f.cameras?.tall ? set("tall") : null };
@@ -146,7 +203,7 @@ export function prepareShow(file: unknown, model: Model): Show {
   for (const [name, a] of Object.entries(f.anchors ?? {}))
     anchors[name] = { node: nodeOf(model, a?.node, `anchors.${name}.node`), at: Float32Array.from(nums(a?.at, 3, `anchors.${name}.at`)) };
 
-  return { file: f, beats, nodes, poses, stagger, cameras, screen, anchors };
+  return { file: f, beats, nodes, poses, starts, stagger, cues, cameras, screen, anchors };
 }
 
 /** The last beat at or before q (0 when q is before the first beat). */
@@ -171,12 +228,21 @@ export function sampleShow(show: Show, p: number, locals: Float32Array): void {
   const i = segmentOf(show, q);
   const j = Math.min(i + 1, show.beats.length - 1);
   const f = fractionIn(show, i, q);
-  const { ease, spread } = show.beats[j];
-  const curve = EASES[ease];
-  const a = show.poses[i], b = show.poses[j];
+  const a = f > 0 ? show.starts[j] : show.poses[i], b = show.poses[j], cue = show.cues[j];
   for (let r = 0; r < show.nodes.length; r++) {
-    const g = spread > 0 ? clamp01((f - show.stagger[r] * spread) / (1 - spread)) : f;
-    mixTRS(locals, show.nodes[r] * TRS, a, r * TRS, b, r * TRS, curve(g));
+    const c = r * CUE, o = show.nodes[r] * TRS;
+    const t = CURVES[cue[c + 2]](clamp01((f - cue[c]) / cue[c + 1]));
+    mixTRS(locals, o, a, r * TRS, b, r * TRS, t);
+    const w = 4 * t * (1 - t), lean = w * (1 - 2 * t);
+    for (let k = 0; k < 3; k++) locals[o + k] += cue[c + 3 + k] * w + cue[c + 6 + k] * lean;
+    if (cue[c + 12]) { // the spin, about the part's own axis: turned as it is, then spun
+      const s = Math.sin(cue[c + 12] * t), sx = cue[c + 9] * s, sy = cue[c + 10] * s, sz = cue[c + 11] * s, sw = Math.cos(cue[c + 12] * t);
+      const x = locals[o + 3], y = locals[o + 4], z = locals[o + 5], v = locals[o + 6];
+      locals[o + 3] = v * sx + x * sw + y * sz - z * sy;
+      locals[o + 4] = v * sy - x * sz + y * sw + z * sx;
+      locals[o + 5] = v * sz + x * sy - y * sx + z * sw;
+      locals[o + 6] = v * sw - x * sx - y * sy - z * sz;
+    }
   }
 }
 

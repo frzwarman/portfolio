@@ -8,11 +8,11 @@
 
 html {
   scrollbar-gutter: stable;
-  background: var(--bright);
+  background: var(--soot);
 }
 
 body {
-  background: var(--bright);
+  background: var(--soot);
   color: var(--ink);
   font: 400 var(--t-body)/var(--lh-body) var(--f-sans);
   -webkit-font-smoothing: antialiased;
@@ -38,6 +38,11 @@ b,
 strong {
   font-weight: 600;
 }
+/* every pre on the site is a drawing: it is no part of a text that is copied */
+pre {
+  -webkit-user-select: none; /* Safari knows no other form */
+  user-select: none;
+}
 
 /* Plain text links (no class): ink with a rule-strong underline; carbon under the hand. */
 a:not([class]) {
@@ -52,10 +57,12 @@ a:not([class]) {
     text-decoration-color var(--dur-software) var(--ease-software-ui),
     background-color var(--dur-software) var(--ease-software-ui);
 }
-a:not([class]):hover {
-  color: var(--carbon);
-  text-decoration-color: var(--carbon);
-  text-decoration-thickness: var(--stroke-2);
+@media (hover: hover) { /* a tap would leave it on */
+  a:not([class]):hover {
+    color: var(--carbon);
+    text-decoration-color: var(--carbon);
+    text-decoration-thickness: var(--stroke-2);
+  }
 }
 a:not([class]):active {
   color: var(--carbon-deep);
@@ -64,18 +71,16 @@ a:not([class]):active {
   background: var(--carbon-wash);
 }
 
-/* Focus is a two-tone ring: a 2px ink ring with a gap, backed by a bright fill in the gap and a bright halo outside, so it reads on light and on dark imagery. */
+/* Focus is a two-tone ring: a 2px ring in the text's colour with a gap, and the ground's colour in the gap and outside it, so it reads on light and on dark imagery. */
 :focus-visible {
   outline: var(--stroke-2) solid var(--focus);
   outline-offset: var(--focus-gap);
-  box-shadow:
-    0 0 0 var(--focus-gap) var(--bright),
-    0 0 0 calc(var(--focus-gap) + var(--stroke-2) * 2) var(--bright);
+  box-shadow: var(--focus-halo);
 }
 
 ::selection {
-  background: var(--marigold);
-  color: var(--ink); /* 10.34 */
+  background: var(--carbon);
+  color: var(--on-carbon); /* 15.4 */
 }
 
 .skip-link {
@@ -87,10 +92,9 @@ a:not([class]):active {
   align-items: center;
   min-height: var(--hit);
   padding-inline: var(--s-4);
-  border: var(--stroke-sticker);
   border-radius: var(--r-pill);
-  background: var(--marigold);
-  color: var(--ink); /* 10.34; a marigold sticker that drops in from the top */
+  background: var(--carbon);
+  color: var(--on-carbon); /* 15.4; a bone label that drops in from the top */
   box-shadow: var(--shadow-pop);
   font: 600 var(--t-body-sm)/1 var(--f-sans);
   text-decoration: none;
@@ -106,5 +110,19 @@ a:not([class]):active {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* on paper: black on white, with or without the browser's "background graphics" */
+@media print {
+  :root {
+    color-scheme: light; /* or the paper itself is dark */
+  }
+  *,
+  *::before,
+  *::after {
+    border-color: currentColor !important;
+    background: none !important;
+    color: var(--soot) !important;
   }
 }

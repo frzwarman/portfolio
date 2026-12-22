@@ -1,32 +1,43 @@
 import type { ArchitectureFlow } from "@/config/project-types";
 
 /**
- * Native disclosures make stages explorable without a client bundle.
- * The ordered DOM describes the same flow to screen readers and on mobile.
+ * A flow as a drawing: boxes joined by arrows, left to right on a wide page and top to bottom on a phone (case-study.css).
+ * Each stage is a native disclosure, so the labels scan as a diagram and the detail is one press away without a script.
+ * The ordered list says the same to a screen reader.
  */
 export function ArchitectureDiagram({ flow }: { flow: ArchitectureFlow }) {
   return (
-    <figure className="architecture-flow">
+    <figure className="flow">
       <figcaption>
         <h3>{flow.title}</h3>
-        <p>{flow.description}</p>
+        <p>{flow.description} Open a stage to read what it does.</p>
       </figcaption>
-      <p className="architecture-flow__hint">Open a stage to inspect its responsibility.</p>
-      <ol className="architecture-flow__steps" role="list" aria-label={`${flow.title} flow`}>
-        {flow.steps.map((step) => (
-          <li key={step.label} className={step.branches ? "architecture-flow__step--branched" : undefined}>
-            <details className="architecture-node">
+      <ol className="flow__steps" role="list" aria-label={`${flow.title} flow`}>
+        {flow.steps.map((step, i) => (
+          <li key={step.label}>
+            {i > 0 && (
+              <svg className="flow__arrow" viewBox="0 0 44 14" aria-hidden="true">
+                <path d="M0 7h41M35 1l6 6-6 6" />
+              </svg>
+            )}
+            <details className="flow__node">
               <summary>
-                {step.label}<span aria-hidden="true">+</span>
+                <span className="flow__no" aria-hidden="true">{i + 1}</span>
+                <span>{step.label}</span>
               </summary>
               <p>{step.detail}</p>
             </details>
             {step.branches && (
-              <ul className="architecture-branches" role="list" aria-label={`Paths from ${step.label}`}>
+              <ul className="flow__paths" role="list" aria-label={`Paths from ${step.label}`}>
                 {step.branches.map((branch) => (
-                  <li key={branch.label} className={branch.continues ? "architecture-branch--continues" : undefined}>
-                    <strong>{branch.label}</strong>
-                    <p>{branch.detail}</p>
+                  <li key={branch.label} className={branch.continues ? "flow__path--on" : undefined}>
+                    <details>
+                      <summary>
+                        {branch.label}
+                        <span className="sr-only">{branch.continues ? ", goes on" : ", stops here"}</span>
+                      </summary>
+                      <p>{branch.detail}</p>
+                    </details>
                   </li>
                 ))}
               </ul>

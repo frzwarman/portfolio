@@ -16,10 +16,12 @@ export function generateMetadata({ params }: Props): Metadata {
   if (!project || !study) return { title: "Project not found", robots: { index: false } };
   const title = `${project.name}: ${project.type}`;
   const url = `/projects/${project.slug}`;
+  // made from the live home page by tools/share-pictures.mjs
+  const picture = { url: `/og/${project.slug}.jpg`, width: 1200, height: 630, alt: `${project.name} in giant letters, and the product running on a laptop that has been taken apart` };
   return {
     title, description: study.positioning, alternates: { canonical: `${siteUrl}${url}` },
-    openGraph: { title, description: study.positioning, url, type: "article", images: [{ url: project.image, width: 1440, height: 810, alt: `${project.name} on screen, its window lifted out of the laptop` }] },
-    twitter: { card: "summary_large_image", title, description: study.positioning, images: [project.image] },
+    openGraph: { title, description: study.positioning, url, type: "article", images: [picture] },
+    twitter: { card: "summary_large_image", title, description: study.positioning, images: [picture] },
   };
 }
 

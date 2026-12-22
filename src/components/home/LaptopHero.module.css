@@ -2,26 +2,22 @@
   The laptop hero: a stage box and a track of text steps (see LaptopHero.tsx).
 
   Three layouts, chosen here and nowhere else, published on the pin as --laptop-layout for LaptopStage to read:
-  - flow (the default): no pin, no sticky. The shut laptop, then each step as an ordinary block, each project with
-    its still above its card. Reduced motion, no JavaScript, and any viewport too small to dock the text get this.
-  - wide: aspect ratio >= 8/7. The stage sticks for the whole pin; the text docks in a column on the left.
-  - tall: aspect ratio < 8/7 (the renderer's tall cameras; near-square windows too, where the wide column would run
-    under the laptop's window). The text docks as a sheet under the laptop.
+  - flow (the default): no pin, no sticky. The statement, the shut laptop, then each project as a full-bleed poster in
+    its own colour with its words, and the night. Reduced motion, no JavaScript, and any viewport too small to dock the
+    text get this.
+  - wide: aspect ratio >= 8/7. The stage sticks for the whole pin; each project's words stand where its poster leaves room.
+  - tall: aspect ratio < 8/7 (the renderer's tall cameras). The words stand under the machine, or over the shop.
   The pinned layouts need scripting (the stage draws with it), no-preference for motion, and a viewport where the
-  tallest docked card fits between the dock line and the Touch Bar's strip. A card's height falls as the column
-  widens, so each layout has two (width, height) tiers, measured in the browser on 2026-12-13 (tallest card, px):
-    wide, column 36%:  960 wide 504, 1024 484, 1100 464, 1280 425, 1366 403, 1440 381, 1920 338
-      -> 60rem wide needs 45rem tall; 80rem wide needs 38.5rem tall (dock line max(5.5rem, 18svh))
-    tall, full width:  390 wide 480, 430 458, 600 374, 700 333, 768 334
-      -> 37.5rem wide needs 60rem tall; 43.75rem wide needs 54rem tall (dock line 52svh)
-  Every other portrait screen from 20rem x 35rem (320 x 568, the smallest phone) is also tall, with the compact card
-  (see "compact" at the end): the links shorten to their key words and the facts fold into a <details> beside them.
+  tallest card fits beside its machine and over the Touch Bar's strip: 60rem wide needs 45rem tall, 80rem wide needs
+  38.5rem tall, and a portrait screen 20rem x 35rem (320 x 568, the smallest phone). Smaller stages drop the type line
+  and fold the facts, see the end.
 */
 
 .pin {
   --laptop-layout: flow;
+  --worlds: none; /* the posters behind the stage and the print in front of it (Worlds, Print): pinned layouts only */
   --dock: var(--s-4);
-  --t-label: var(--t-body-sm); /* the owner row's labels and the Touch Bar's keys are read, so body size (16px and up) */
+  --t-label: var(--t-body-sm); /* the Touch Bar's keys are read, so body size (16px and up) */
 }
 
 /* ---------- flow ----------
@@ -34,12 +30,13 @@
 .track {
   display: contents;
 }
-.track > * {
-  width: min(100% - var(--gutter) * 2, var(--page));
-  margin-inline: auto;
-}
 .track > :first-child {
   order: -1;
+}
+.track > :first-child,
+.dock.work {
+  width: min(100% - var(--gutter) * 2, var(--page));
+  margin-inline: auto;
 }
 .stage {
   position: relative;
@@ -48,33 +45,67 @@
   aspect-ratio: var(--laptop-aspect);
   max-height: 100svh;
 }
-.step {
-  padding-top: var(--s-9);
-}
 .step:first-child {
   padding-top: var(--s-6);
 }
 .anchor {
   display: block;
 }
+/* a recording plays in the pinned layouts, over the live scene only */
+.recording {
+  display: none;
+}
 .track [id] {
   scroll-margin-top: var(--dock);
 }
-.dock {
-  max-width: var(--measure);
-}
-.still img {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-bottom: var(--s-5);
+.dock.work {
+  padding-block: var(--s-8) var(--s-6);
 }
 .cue {
   display: none;
 }
 
-/* the frame follows the stage's shape, as the renderer's cameras do. The tall frame keeps its lower part empty for
-   text, so on a portrait screen the work lies over it. */
+/* a project is its poster, edge to edge, and its words on the same ground */
+.world {
+  position: relative;
+  overflow: clip;
+  background: var(--world);
+}
+.sheet {
+  --h: calc(100cqw / var(--pic-ratio));
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: var(--pic-ratio);
+  overflow: clip;
+}
+.still img {
+  position: absolute;
+  top: calc(var(--middle, var(--h) / 2) - var(--h) / 2);
+  width: 100%;
+  height: var(--h);
+  object-fit: contain; /* paper may be tall and have the wide picture */
+}
+.world > .card {
+  padding: var(--s-6) var(--gutter) var(--s-8);
+}
+/* room for it: the words stand on the poster, where they do in the film */
+@media (aspect-ratio >= 8/7) and (width >= 64rem) {
+  .world {
+    display: grid;
+  }
+  .sheet,
+  .world > .card {
+    grid-area: 1 / 1;
+  }
+  .world > .card {
+    position: relative; /* over the poster */
+    width: var(--card-w);
+    margin: calc(var(--card-y) * 1vw) 0 0 var(--card-x);
+    padding: 0 0 var(--s-6);
+  }
+}
+/* portrait: the frame follows the stage's shape, as the renderer's cameras do. The shut laptop's frame keeps its lower
+   part empty for text, so the work lies over it; a poster is cut where its machine ends, and its words follow it */
 @media (aspect-ratio < 8/7) {
   .stage {
     aspect-ratio: auto;
@@ -84,15 +115,33 @@
     position: relative;
     margin-top: var(--laptop-flow-pull);
   }
-  .still img {
-    aspect-ratio: var(--laptop-still-crop);
-    object-fit: cover;
-    object-position: top;
+  .sheet {
+    aspect-ratio: 100 / var(--sheet-h);
+  }
+  .takar {
+    --sheet-h: var(--takar-sheet);
+    --takar-size: var(--takar-low-size);
+    --takar-x: var(--takar-low-x);
+    --takar-y: var(--takar-low-y);
+  }
+  .arus {
+    --sheet-h: var(--arus-sheet);
+  }
+  .world[data-step="arus"] {
+    background: var(--world-sea);
+  }
+  .siteos {
+    --sheet-h: var(--siteos-sheet);
+    --middle: calc(var(--siteos-sheet-mid) * 1cqw);
+  }
+  .pixy {
+    --sheet-h: var(--pixy-sheet);
+    --foot: calc(var(--pixy-sheet) * 1cqw);
   }
 }
 
 /* ---------- the text ---------- */
-/* the statement: tall heavy condensed caps, the first view's one big line */
+/* the statement: the first view's one big line */
 .statement {
   font-family: var(--f-tall);
   font-weight: 400;
@@ -101,21 +150,45 @@
   text-transform: uppercase;
   text-wrap: balance;
 }
-/* HeroStatement types its words in like keys */
-.statement > span {
+.statement [data-w] {
   position: relative;
   display: inline-block;
   white-space: pre;
 }
+.statement wbr {
+  display: none; /* the last word is whole, except on a phone's stage */
+}
+/* the words type in like keys, from the first paint, and the last one is slapped on */
+@media (prefers-reduced-motion: no-preference) {
+  .statement [data-w] {
+    animation: type-in var(--dur-type-key) steps(6, end) calc(var(--dur-type-delay) + var(--i) * var(--dur-type-stagger)) backwards;
+  }
+  .statement > :last-child > [data-w] {
+    animation-name: slap;
+    animation-duration: var(--dur-pop);
+    animation-timing-function: var(--ease-bounce);
+  }
+}
+@keyframes type-in {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes slap {
+  from {
+    opacity: 0;
+    transform: scale(1.35) rotate(6deg);
+  }
+}
 /* under the cursor a word becomes ASCII art (HeroStatement): the real letters go clear, the art sits on top */
-.statement > span[data-ascii] {
+.statement [data-ascii] {
   color: transparent;
 }
-.statement > span[data-ascii]:last-child {
-  background: transparent;
-  box-shadow: none;
-}
-.statement > span > [data-ascii-art] {
+.statement [data-ascii-art] {
   position: absolute;
   transform-origin: 0 0;
   font-family: var(--f-mono);
@@ -128,36 +201,87 @@
   pointer-events: none;
   opacity: 0;
 }
-.statement > span[data-ascii] > [data-ascii-art] {
+.statement [data-ascii] > [data-ascii-art] {
   opacity: 1;
 }
 /* the letters and the art cross-fade, both ways */
 @media (prefers-reduced-motion: no-preference) {
-  .statement > span {
+  .statement [data-w] {
     transition:
       color var(--dur-ascii-fade) var(--ease-out-soft),
       background-color var(--dur-ascii-fade) var(--ease-out-soft),
       box-shadow var(--dur-ascii-fade) var(--ease-out-soft);
   }
-  .statement > span > [data-ascii-art] {
+  .statement [data-ascii-art] {
     transition: opacity var(--dur-ascii-fade) var(--ease-out-soft);
   }
 }
-/* the last word, the thing replaced, is a marigold sticker slapped on the line */
-.statement > span:last-child {
-  margin-inline-start: var(--s-1);
-  padding: 0 var(--s-2);
+/* the last word, the thing replaced: a wall of characters with the letters cut out, in a thin outline (word-art.json). The
+   rows are drawn from their attributes, so they are there at the first paint and are no text of the page. The real
+   letters lie under them, clear, in a box of the wall's own size: a face that comes late moves nothing */
+.statement [data-word] {
+  box-sizing: content-box;
+  width: var(--word-w);
+  height: var(--word-h);
+  align-content: center;
+  margin: 0 0 var(--s-2) var(--s-1); /* its tilt drops one corner */
+  padding: var(--word-gap);
+  text-box: trim-both cap alphabetic; /* so the clear letters are where the wall's are, and stand on the line */
   border: var(--stroke-sticker);
   border-radius: var(--r-sticker);
-  background: var(--marigold);
-  color: var(--on-accent);
-  box-shadow: var(--shadow-pop);
+  overflow: clip;
+  color: transparent;
   rotate: var(--sticker-tilt);
 }
-/* the sticker hugs the capitals themselves, so the word sits in its middle whatever the face's own spacing */
+.statement [data-block] {
+  display: none; /* but for the one its layout has room for */
+  position: absolute;
+  inset: var(--word-gap);
+  container-type: size;
+  color: var(--ink);
+  font: 400 1em/1 var(--f-ascii);
+  letter-spacing: 0;
+  pointer-events: none;
+}
+.statement [data-block="small"] {
+  display: block;
+}
+/* one character is a share of the box in both directions, whatever face draws it */
+.statement [data-row] {
+  display: block;
+  height: calc(100cqh / var(--rows));
+  font-size: calc(100cqw / var(--cols) / 0.6);
+  line-height: calc(100cqh / var(--rows));
+  letter-spacing: calc(100cqw / var(--cols) - 1ch);
+  white-space: pre;
+}
+.statement [data-row]::before {
+  content: attr(data-row);
+}
+@media (forced-colors: active) {
+  .statement [data-word] > [data-block] {
+    display: none; /* the real letters show */
+  }
+}
+/* Safari 15 cannot size the characters to the box: there too */
+@supports not (container-type: size) {
+  .statement [data-word] > [data-block] {
+    display: none;
+  }
+  .statement [data-word] {
+    color: var(--ink);
+  }
+}
+@font-face {
+  font-family: "Geist Mono Ascii";
+  src: url("../../fonts/GeistMono-ascii.ttf") format("truetype");
+  font-display: swap;
+}
+/* a sticker hugs the capitals themselves, so the word sits in its middle whatever the face's own spacing */
 @supports (text-box: trim-both cap alphabetic) {
-  .statement > span:last-child {
-    padding-block: var(--statement-sticker-pad);
+  .dock .heading,
+  .name > .no {
+    padding-block: var(--sticker-pad);
     text-box: trim-both cap alphabetic;
   }
 }
@@ -170,7 +294,7 @@
 .whole {
   white-space: nowrap; /* a word with a hyphen in it never breaks there */
 }
-/* the scroll cue: a chevron that dips, in place of words */
+/* the scroll cue: a chevron that dips, in place of words. It rests after five seconds, as whatever moves by itself has to */
 .cue {
   margin-top: var(--s-2);
   color: var(--carbon);
@@ -188,7 +312,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .cue svg {
-    animation: dip var(--dur-cue) var(--ease-out-soft) infinite alternate;
+    animation: dip var(--dur-cue) var(--ease-out-soft) 6 alternate;
   }
 }
 @keyframes dip {
@@ -197,74 +321,98 @@
   }
 }
 
-.owner {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: var(--s-4);
-  margin-top: var(--s-5);
-}
-.field {
-  display: grid;
-  align-content: start;
-  gap: var(--s-1);
-  padding-bottom: var(--s-2);
-  border-bottom: var(--hair) solid var(--rule-strong);
-}
-.field dt {
-  font: 600 var(--t-label)/var(--lh-head) var(--f-sans);
-  letter-spacing: var(--tr-label);
-  color: var(--ink-soft);
-}
-.field dd {
-  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
-}
-.field small {
-  display: block;
-  font-size: var(--t-body-sm);
-  font-weight: 400;
-  color: var(--ink-soft);
-}
-.note {
-  margin-top: var(--s-4);
-  font: 400 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
-  color: var(--ink-soft);
-}
-
-.heading {
-  font-family: var(--f-wide);
-  font-weight: 900;
-  font-size: var(--t-h2);
-  letter-spacing: var(--tr-h2);
-}
 /* "Work" as a sky sticker */
-.work .heading {
+.heading {
   width: fit-content;
-  padding: 0 var(--s-3);
+  padding: var(--s-3) var(--s-3) 0; /* the face sits high on its line; trimmed to its capitals where the browser can, above */
   border: var(--stroke-sticker);
   border-radius: var(--r-sticker);
-  background: var(--sky);
-  color: var(--on-accent);
+  background: var(--bone);
+  color: var(--soot);
   box-shadow: var(--shadow-pop);
+  font-family: var(--f-wide);
+  font-weight: 900;
+  font-size: var(--t-h1);
+  letter-spacing: var(--tr-h2);
   rotate: var(--sticker-tilt-alt);
 }
-/* the intro's lede, cue and note beside the owner row */
-.foot {
-  display: grid;
-  gap: var(--s-4) var(--s-6);
-}
 
-/* a project's card: a ruled heading row, the facts as ruled lines, the links as one row last (they come before the
-   facts in the source, so a phone can set them beside the facts' disclosure) */
+/* a project's words, straight on its colour and all in ink (tokens.css has the pairs) */
 .card {
   display: flex;
   flex-direction: column;
+  color: var(--ink);
 }
+/* the links close the card. Where the facts fold (they can take the focus then) they keep their own place before them */
 .card .links {
   order: 1;
 }
-/* the facts' disclosure is open wherever the card is whole: its summary unseen, its content always laid out. A
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-size: var(--t-h2);
+  letter-spacing: var(--tr-h2);
+  line-height: 1;
+}
+.name > span:last-child {
+  font-weight: 400;
+  letter-spacing: 0;
+}
+/* the number is a sticker in the world's own colour, like the key it opened from: its outline and shadow draw it */
+.no {
+  flex: none;
+  padding: var(--s-3) var(--s-2) 0;
+  border: var(--stroke-sticker);
+  border-radius: var(--r-sticker);
+  background: var(--world);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-pop);
+  font: 400 var(--t-step-no)/1 var(--f-tall);
+  font-variant-numeric: tabular-nums;
+  rotate: var(--sticker-tilt);
+}
+[data-step="arus"] .no,
+[data-step="pixy"] .no {
+  rotate: var(--sticker-tilt-alt);
+}
+/* the dot after the number reads in the text, the sticker stands in for it on screen */
+.sep {
+  display: none;
+}
+.line {
+  margin-top: var(--s-3);
+  font: 500 var(--t-body)/var(--lh-ui) var(--f-sans);
+  text-wrap: pretty;
+}
+/* a project's skim line: its kind, who built it and the main stack */
+.meta {
+  margin-top: var(--s-3);
+  font: 400 var(--t-label)/var(--lh-ui) var(--f-mono);
+  text-wrap: pretty;
+}
+.facts {
+  display: grid;
+  gap: var(--s-1);
+  margin-top: var(--s-3);
+  font: 400 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
+}
+.facts li {
+  display: flex;
+  gap: var(--s-3);
+}
+.factNo {
+  flex: none;
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
+}
+/* the facts' disclosure is open wherever the card has room: its summary unseen, its content always laid out. A
    browser without ::details-content keeps the summary, a working disclosure. */
+.more > summary {
+  width: fit-content;
+  font: 500 var(--t-body-sm)/var(--hit) var(--f-sans);
+  cursor: pointer;
+}
 @supports selector(::details-content) {
   .more::details-content {
     content-visibility: visible;
@@ -274,106 +422,52 @@
     display: none;
   }
 }
-.more > summary {
-  width: fit-content;
-  cursor: pointer;
-}
-.name {
+
+.links {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-3);
-  padding-top: var(--s-3);
-  border-top: var(--rule-bold);
-  font-size: var(--t-h2);
-  letter-spacing: var(--tr-h2);
-}
-.name > span:last-child {
-  font-weight: 400;
-  letter-spacing: 0;
-}
-/* each project's number is a flat colour sticker, its own accent */
-.no {
-  flex: none;
-  padding: var(--s-1) var(--s-2) 0;
-  border: var(--stroke-sticker);
-  border-radius: var(--r-sticker);
-  background: var(--marigold);
-  color: var(--on-accent);
-  box-shadow: var(--shadow-pop);
-  font: 400 var(--t-step-no)/1 var(--f-tall);
-  font-variant-numeric: tabular-nums;
-  rotate: var(--sticker-tilt);
-}
-/* the dot after the number reads in the text, the sticker stands in for it on screen */
-.sep {
-  display: none;
-}
-[data-step="arus"] .no {
-  background: var(--grass);
-  rotate: var(--sticker-tilt-alt);
-}
-[data-step="siteos"] .no {
-  background: var(--sky);
-}
-[data-step="pixy"] .no {
-  background: var(--bubble);
-  rotate: var(--sticker-tilt-alt);
-}
-.line {
-  margin-top: var(--s-2);
-  font: 400 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
-  text-wrap: pretty;
-}
-.facts {
+  gap: 0 var(--s-4);
   margin-top: var(--s-3);
-  font: 400 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
 }
-.facts li {
-  padding-block: var(--s-1);
-  border-top: var(--hair) solid var(--rule);
-}
-.facts li:last-child {
-  border-bottom: var(--hair) solid var(--rule);
-}
-.paper {
-  margin-top: var(--s-3);
-  font: 400 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
-}
-/* the closing line in the statement's face, as big as the column allows */
-.closing {
-  font: 400 var(--t-h1)/var(--lh-display) var(--f-tall);
-  text-transform: uppercase;
-  text-wrap: balance;
-}
-/* the ask: "Email me" as the one filled button, "Contact" beside it; the earlier work and About quieter under them */
-.links.ask {
+.link {
+  display: inline-flex;
   align-items: center;
-  gap: var(--s-3) var(--s-4);
-  margin-top: var(--s-4);
+  min-width: var(--hit);
+  min-height: var(--hit);
+  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: var(--stroke-2);
+  text-underline-offset: var(--underline-offset);
 }
+.link:active {
+  text-decoration-thickness: var(--stroke-3);
+}
+@media (hover: hover) {
+  .link:hover {
+    text-decoration-thickness: var(--stroke-3);
+  }
+}
+
 /* the pop buttons: a hard shadow that lifts on hover and presses flat */
 .cta,
 .pill {
   display: inline-flex;
   align-items: center;
   min-height: var(--hit);
-  padding-inline: var(--s-5);
+  padding: var(--s-2) var(--s-4) 0; /* the face sits high on its line: this puts its capitals in the middle */
   border: var(--stroke-sticker);
   border-radius: var(--r-pill);
-  background: var(--carbon);
-  color: var(--on-carbon);
+  background: var(--raised);
+  color: var(--ink);
   box-shadow: var(--shadow-pop);
-  font: 900 var(--t-body)/1 var(--f-wide);
+  font: 700 var(--t-body-sm)/1 var(--f-wide); /* the free pack has one weight: the browser thickens it */
   text-decoration: none;
   transition:
     transform var(--dur-pop) var(--ease-bounce),
     box-shadow var(--dur-pop) var(--ease-bounce),
     background-color var(--dur-software) var(--ease-software-ui);
-}
-.pill {
-  background: var(--bright-card);
-  color: var(--ink);
-  font: 600 var(--t-body-sm)/1 var(--f-sans);
 }
 @media (hover: hover) and (pointer: fine) {
   .cta:hover,
@@ -387,56 +481,69 @@
   transform: none;
   box-shadow: var(--shadow-pop-press);
 }
-.cta:active {
-  background: var(--carbon-deep);
-}
-.pill:active {
-  background: var(--bright-deep);
-}
-.link.quiet {
-  color: var(--ink-soft);
-}
 
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--s-5);
-  margin-top: var(--s-1);
+/* the closing words, by night: light on the dark, and the two ways to write */
+.outro {
+  color: var(--screen-ink);
 }
-.link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--hit);
-  font: 500 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
-  color: var(--carbon);
-  text-decoration: underline;
-  text-decoration-color: var(--rule-strong);
-  text-decoration-thickness: var(--hair);
-  text-underline-offset: var(--underline-offset);
-  transition: text-decoration-color var(--dur-software) var(--ease-software-ui);
+.last {
+  background: var(--screen);
 }
-.link:hover {
-  text-decoration-color: var(--carbon);
-  text-decoration-thickness: var(--stroke-2);
+.last > .dock {
+  width: min(100% - var(--gutter) * 2, var(--page));
+  margin-inline: auto;
+  padding-block: var(--s-9);
 }
-.link:active {
-  color: var(--carbon-deep);
-  background: var(--carbon-wash);
+.closing {
+  max-width: var(--closing-w);
+  font: 400 var(--t-closing)/var(--lh-display) var(--f-tall);
+  text-transform: uppercase;
+}
+.ask > a {
+  padding-inline: var(--s-5);
+}
+.links.ask {
+  gap: var(--s-3) var(--s-4);
+  margin-top: var(--s-5);
+}
+.ask .cta {
+  border-color: var(--bone);
+  background: var(--bone);
+  color: var(--soot);
+  font-size: var(--t-body);
+}
+.ask .pill {
+  border-color: var(--screen-ink);
+  background: none;
+  color: var(--screen-ink);
+  box-shadow: none;
+}
+/* their own shadows took the place of the focus ring's light half, and ink alone is not seen by night */
+.ask > a:focus-visible {
+  box-shadow: var(--focus-halo);
 }
 
 /* ---------- pinned: wide and tall ----------
    ponytail: the size thresholds are fixed numbers measured against today's copy; a longer card needs them re-measured. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 60rem) and (height >= 45rem),
-  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem),
-  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) {
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 60rem) and (height >= 45rem),
+  screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem),
+  screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) {
   .pin {
+    --worlds: block;
     position: relative;
+    isolation: isolate; /* the statement goes under the stage, and no further */
+    overflow-x: clip; /* a phone zooms out to whatever is wider than it: the giant word, the star, a poster's sun */
     display: block;
+    margin-bottom: -100svh; /* About comes up over the stage's last screen: the print grows into its picture (Print.tsx) */
   }
-  /* a link to a step lands inside it, where its own text is docked and its own window is held (landing at its top
-     edge, the previous step is still on the stage) */
+  /* a link to a step lands inside it, in the middle of its hold, where its own text is docked and its own window is
+     held. A step's top meets the dock line as the step starts, so the hold is that much film further down: the same
+     place in the film on every layout, wherever the text docks */
   .track article.step[id] {
-    scroll-margin-top: calc(var(--laptop-land) * -1);
+    scroll-margin-top: calc(var(--dock) - var(--laptop-len) * var(--laptop-land));
+  }
+  .pin:has([data-laptop-stage][data-mode="live"]) .recording {
+    display: contents;
   }
   .stage {
     position: sticky;
@@ -445,10 +552,11 @@
     max-height: none;
     aspect-ratio: auto;
   }
-  /* the track lies over the stage; only the docks take pointer events, so the Touch Bar stays clickable */
+  /* the track's docks lie over the stage, all but the intro's; only they take pointer events, and only while they show, so the Touch Bar and
+     the windows stay clickable */
   .track {
+    --u: calc(min(100vw, 100svh * var(--pic-ratio)) / 100); /* a hundredth of the picture's width, as in Worlds.module.css */
     position: relative;
-    z-index: 1;
     display: block;
     margin: -100svh 0 0;
     /* the pin still runs one viewport past the show (p = 1 when the stage starts to leave): the last step's own
@@ -456,145 +564,214 @@
     padding: var(--dock) 0 calc(100svh - var(--dock) - var(--laptop-outro-h));
     pointer-events: none;
   }
-  .track > *,
+  .track > :first-child,
   .track > :last-child {
     width: auto;
     margin: 0;
   }
+  /* a card that would reach the Touch Bar stands higher, by just as much (--at is where its top is, 100% its own height) */
+  .world > .card {
+    --clear: min(0px, calc(100svh - var(--laptop-bar) - var(--laptop-bar-gap) * 2 - var(--at) - 100%));
+  }
   .step,
-  .step:first-child {
+  .step:first-child,
+  .world[data-step] {
+    display: flow-root; /* a dock's margin moves the dock, never its step */
     height: calc(var(--span) * var(--laptop-len));
     padding: 0;
+    overflow: visible;
+    background: none; /* the ground is the poster's, behind the stage */
   }
   /* the last step holds its text to p = 1 and lets it go with the stage (the track's padding carries the rest) */
   .last {
     height: calc(var(--span) * var(--laptop-len) + var(--laptop-outro-h));
   }
-  .dock {
+  .dock,
+  .world > .card,
+  .last > .dock {
     position: sticky;
     top: var(--dock);
+    margin: 0;
+    padding: 0;
     pointer-events: auto;
   }
-  .still {
+  .sheet {
     display: none;
   }
   .cue {
     display: block;
   }
+  /* here the facts fold in every window, which has no room for both: opened, they take the sentence's place */
+  @supports not selector(::details-content) {
+    .card:has(.more[open]) .line {
+      display: none;
+    }
+  }
 
   /* the intro fills the stage around the centred laptop: the statement across the top, just under the header, and
      the rest along the bottom, over the Touch Bar. Its layout box stays on the dock line (so sticky and the anchors
-     behave as for every step); translate lifts what is drawn. It has no links, so it never takes the pointer. */
+     behave as for every step); translate lifts what is drawn. It has no links, so it never takes the pointer. It lies
+     under the stage, whose ground is clear until the bang: the machine stands in front of the giant word. */
   .dock.intro {
+    z-index: -1;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     width: auto;
-    max-width: none;
     height: calc(100svh - var(--laptop-head));
     margin-inline: var(--gutter);
     padding: 0 0 calc(var(--laptop-bar) + var(--laptop-bar-gap) * 2);
     translate: 0 calc(var(--laptop-head) - var(--dock));
-    text-align: center;
-    background: none;
     pointer-events: none;
   }
-  .dock.intro > * {
-    max-width: none;
+  .statement {
+    font-size: var(--statement-lead);
+    line-height: 1;
+    text-align: center;
   }
   /* ...except the statement's words, which turn to ASCII under the cursor */
-  .dock.intro .statement > span {
+  .statement > span {
+    display: block;
     pointer-events: auto;
   }
-  .dock.intro .foot {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-    align-items: end;
-    text-align: start;
+  /* the word the site replaces, as wide as the screen */
+  .statement > :last-child {
+    width: fit-content;
+    margin: var(--statement-gap) 0 0 50%;
+    translate: -50%;
+    font-size: var(--statement-last);
   }
+  /* a mouse reaches the words through the stage while they show: what is the stage's to press takes it back (LaptopStage) */
+  @media (hover: hover) and (pointer: fine) {
+    .pin[data-text="intro"] > .stage {
+      pointer-events: none;
+    }
+  }
+  .statement [data-word] {
+    margin: 0;
+    rotate: var(--statement-tilt);
+  }
+  /* narrow, so it keeps out of the big laptop's corner */
   .dock.intro .lede {
+    max-width: var(--measure-lede);
     margin-top: 0;
   }
-
-  /* Work: one centred row along the bottom edge, over the Touch Bar, clear of the scattered windows above it */
-  .dock.work {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: baseline;
-    gap: var(--s-1) var(--s-5);
+  .foot > div {
     width: fit-content;
-    max-width: calc(100% - var(--gutter) * 2);
-    margin-inline: auto;
-    padding: var(--s-1) var(--s-5) var(--s-2);
+  }
+
+  .dock.work {
+    width: fit-content;
     translate: 0 calc(100svh - var(--dock) - var(--laptop-bar) - var(--laptop-bar-gap) * 2 - 100%);
-    background: none; /* the label floats on the stage: a ground-coloured box would show faint edges over the dot field */
-    text-align: center;
     pointer-events: none;
   }
-  .dock.work > * {
-    max-width: none;
+
+  /* which words show is the film's to say: once the pin carries data-text (Worlds.tsx), a step's words are there only
+     while it names their step. By opacity, never visibility: a link that is not showing is still reached by Tab, and
+     the stage then scrolls to it. The film trails the scroll, by a whole screen on a flick, so from then on the words are
+     fixed: the scroll cannot carry them out of their place before the film has taken them away */
+  .pin[data-text] .dock {
+    position: fixed;
+    inset-inline: 0;
+    opacity: 0;
+    transition: opacity var(--dur-word-out) linear;
   }
-  .dock.work .lede {
-    margin-top: 0;
+  .pin[data-text] .step:not([data-shown]) .dock,
+  .pin[data-text] .step:not([data-shown]) .statement > span {
+    pointer-events: none;
+  }
+  /* Find in page scrolls to a match only if it is somewhere else, and what is fixed is always here: so a project's words that
+     do not show lie in their own step, where a match in the middle of the screen is in the middle of its hold (once they have
+     faded: margin and not top, so that HeroLiquid can ask where they will stand) */
+  @supports (transition-behavior: allow-discrete) {
+    .pin[data-text] .world:not([data-shown]) > .card {
+      position: absolute;
+      margin-top: calc(var(--laptop-len) * var(--laptop-land) + 50svh - var(--dock) - var(--at));
+      transition:
+        opacity var(--dur-word-out) linear,
+        position 0s var(--dur-word-out) allow-discrete,
+        margin-top 0s var(--dur-word-out);
+    }
+  }
+  .pin[data-text] [data-shown] .dock {
+    opacity: 1;
+    transition: none;
+  }
+  /* and a name that is not showing stays out of the view transition into a case study, which would lift it out at full
+     strength: the names are set inline */
+  .pin[data-text] .step:not([data-shown]) .name > span:last-child {
+    view-transition-name: none !important;
+  }
+  /* the print grows by the scroll itself (LaptopStage.tsx): the closing words are gone before it lies on them */
+  .pin[data-past="print"] .last > .dock {
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* they come in line by line, short and crisp, the sticker first */
+  .pin[data-text] [data-shown] .card > *,
+  .pin[data-text] [data-shown] .outro > *,
+  .pin[data-text] [data-shown] .heading {
+    animation: word-in var(--dur-word) var(--ease-out-soft) var(--late, 0s) backwards;
+  }
+  .pin[data-text] [data-shown] .no,
+  .pin[data-text] [data-shown] .heading {
+    animation: sticker-in var(--dur-pop) var(--ease-bounce) backwards;
+  }
+  .dock > :nth-child(2) {
+    --late: var(--stagger-word);
+  }
+  .dock > :nth-child(3) {
+    --late: calc(var(--stagger-word) * 2);
+  }
+  .dock > :nth-child(4) {
+    --late: calc(var(--stagger-word) * 3);
+  }
+  .dock > :nth-child(n + 5) {
+    --late: calc(var(--stagger-word) * 4);
   }
 
-  /* Outro: on the dock line like every card (wide: the column on the left, while the stage slides the closing laptop
-     into the right-hand part; tall: under the laptop). It used to sit centred across the top, where the laptop's lid
-     came back up under it as the lid shut. No ground of its own: nothing is under it to hide. */
-  .dock.outro {
-    background: none;
-  }
-
-  /* text arrives with a short rise and fade just before it docks, and leaves the same way just before the next
-     step's text arrives, so a card is never seen creeping up under the one that is docked */
+  /* the intro leaves in three turns, each over its own stretch of the film (--from to --to): the row at the foot fades as
+     the lid lifts, the lead goes off the top, and the last word comes unstuck and falls while the machine starts */
   @supports (animation-timeline: view()) and (animation-range: entry) {
-    .step {
+    [data-step="intro"].step {
       view-timeline: --step block;
     }
-    .dock {
-      /* longhands: CSS modules would rename `auto` in the shorthand as if it were a keyframes name */
-      animation-name: dock-in, dock-out;
-      animation-duration: auto;
-      animation-timing-function: linear;
-      animation-fill-mode: backwards, forwards;
-      animation-timeline: --step, --step;
-      /* in: the step's top from (dock line + rise) to the dock line; out: its bottom from (dock + 2 rises) to (dock + rise) */
-      animation-range:
-        cover calc(100svh - var(--dock) - var(--laptop-rise)) cover calc(100svh - var(--dock)),
-        cover calc(100% - var(--dock) - var(--laptop-rise) * 2) cover calc(100% - var(--dock) - var(--laptop-rise));
-    }
-    /* the intro leaves early, as the lid lifts, so the boot has the whole stage: from p = leave to p = gone */
-    .dock.intro {
-      animation: none;
-    }
-    /* the statement lifts off the top and the row under it fades, opening the stage to the screen */
-    .dock.intro > * {
+    .foot,
+    .statement > span {
       animation-name: intro-up;
       animation-duration: auto;
       animation-timing-function: linear;
       animation-fill-mode: forwards;
       animation-timeline: --step;
-      animation-range: cover calc(100svh - var(--dock) + var(--laptop-len) * var(--laptop-intro-leave))
-        cover calc(100svh - var(--dock) + var(--laptop-len) * var(--laptop-intro-gone));
+      animation-range: cover calc(100svh - var(--dock) + var(--laptop-len) * var(--from)) cover calc(100svh - var(--dock) + var(--laptop-len) * var(--to));
     }
-    .dock.intro > .foot {
+    .foot {
+      --from: var(--laptop-foot-leave);
+      --to: var(--laptop-foot-gone);
       animation-name: intro-fade;
     }
-    /* the closing text never fades out: it scrolls away with the stage, the ask still readable */
-    .last > .dock {
-      animation-name: dock-in;
+    .statement > span {
+      --from: var(--laptop-lead-leave);
+      --to: var(--laptop-lead-gone);
     }
-    /* whatever holds focus is always shown whole */
-    .dock:focus-within {
-      animation: none;
+    .statement > :last-child {
+      --from: var(--laptop-last-leave);
+      --to: var(--laptop-last-gone);
+      animation-name: unstick;
     }
   }
 }
 
-@keyframes dock-in {
+@keyframes word-in {
   from {
     opacity: 0;
-    transform: translateY(var(--laptop-shift));
+    transform: translateY(var(--s-4));
+  }
+}
+@keyframes sticker-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5) rotate(-20deg);
   }
 }
 @keyframes intro-up {
@@ -608,121 +785,255 @@
     opacity: 0;
   }
 }
-@keyframes dock-out {
+/* one end lets go and it hangs there, then it drops past the bottom. It leaves the cursor alone from the start */
+@keyframes unstick {
+  from {
+    pointer-events: none;
+    animation-timing-function: var(--ease-hang);
+  }
+  30% {
+    transform: translateY(var(--statement-hang)) rotate(12deg);
+    animation-timing-function: var(--ease-fall);
+  }
   to {
-    opacity: 0;
-    transform: translateY(calc(var(--laptop-shift) * -1));
+    pointer-events: none;
+    transform: translate(var(--statement-hang), 125svh) rotate(34deg); /* no corner of it is left on the screen */
   }
 }
 
-/* wide: the text column on the left, clear of the laptop */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 60rem) and (height >= 45rem),
-  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem) {
+/* wide: each project's words in the room its poster leaves: left, right, left, far right */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 60rem) and (height >= 45rem),
+  screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem) {
   .pin {
     --laptop-layout: wide;
     --dock: var(--laptop-dock);
     --laptop-outro-h: var(--laptop-outro-h-wide);
   }
-  .dock {
-    width: min(var(--laptop-col), var(--laptop-col-max));
-    max-width: none;
+  .statement [data-block="wide"] {
+    display: block;
+  }
+  .statement [data-block="small"] {
+    display: none;
+  }
+  .world > .card {
+    --at: calc(var(--card-y) * var(--u));
+    top: var(--at);
+    translate: 0 var(--clear);
+    width: var(--card-w);
+    margin-inline-start: var(--card-x);
+  }
+  /* past the sizes every page has, they grow with the machine, so a large screen keeps the poster's proportions */
+  .name {
+    font-size: max(var(--t-h2), calc(var(--word-name) * var(--u)));
+  }
+  .no {
+    font-size: max(var(--t-step-no), calc(var(--word-no) * var(--u)));
+  }
+  .line {
+    font-size: max(var(--t-body), calc(var(--word-line) * var(--u)));
+  }
+  .meta,
+  .facts,
+  .card .link,
+  .card .pill {
+    font-size: max(var(--t-body-sm), calc(var(--word-small) * var(--u)));
+  }
+  .last > .dock {
+    width: fit-content;
     margin-inline-start: var(--gutter);
   }
-  /* Work: in the column too, at its foot, where the scattered machine leaves the lower-left corner empty (a centred
-     row there ran into the base and its reflection), kept short so it stays clear of the base on its right */
+  /* Work: at the foot on the left, clear of the scattered machine */
   .dock.work {
-    flex-direction: column;
-    align-items: start;
-    row-gap: var(--s-3);
-    width: min(var(--laptop-col), var(--laptop-work-w));
-    margin-inline: var(--gutter) 0;
-    padding-inline: 0;
-    translate: 0
-      min(
-        calc(50svh + var(--laptop-pic-h) * var(--laptop-work-foot) - var(--dock) - 100%),
-        calc(100svh - var(--dock) - var(--laptop-bar) - var(--laptop-bar-gap) * 2 - 100%)
-      );
-    text-align: start;
+    margin-inline-start: var(--gutter);
+  }
+}
+/* a short or narrow wide stage, or an upright one: the sentence at body-small, and the type line gives its room to the facts */
+@media (aspect-ratio >= 8/7) and (height < 52rem),
+  (aspect-ratio >= 8/7) and (width < 75rem),
+  screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 37.5rem) and (height >= 35rem) and (height < 66rem) {
+  .line {
+    font-size: var(--t-body-sm);
+  }
+  .meta {
+    display: none;
+  }
+}
+/* Pixy's column, the narrowest, in a narrow window: it ends at the gutter, and its three links take two rows, the pill first */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (60rem <= width < 75rem) and (height >= 45rem) {
+  .world[data-step="pixy"] > .card {
+    width: calc(100% - var(--card-x) - var(--gutter));
+  }
+  [data-step="pixy"] .links {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+  }
+  [data-step="pixy"] .pill {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  /* and Takar's keep to their one row */
+  [data-step="takar"] .links {
+    column-gap: var(--s-2);
+  }
+}
+/* narrow columns: "demo", so the links keep to one row; the full name is still read out. On a phone's stage the column is
+   the picture's, 9:16, so a short phone makes it narrow too: 23.4rem of width is 41.6rem of height */
+@media (aspect-ratio >= 8/7) and (width < 88rem),
+  (width < 23.4rem),
+  screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width < 37.5rem) and (height >= 35rem) and (height < 41.6rem) {
+  .live {
+    position: absolute;
+    clip-path: inset(50%);
   }
 }
 
-/* tall: the text as a sheet under the laptop, between the gutters */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) {
+
+/* tall: the words under the machine; for SiteOS over it, in the sky */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) {
   .pin {
     --laptop-layout: tall;
     --dock: var(--laptop-dock-tall);
     --laptop-outro-h: var(--laptop-outro-h-tall);
   }
-  .dock {
-    max-width: none;
-    padding: var(--s-3) var(--gutter) 0;
-    background: var(--counter);
+  /* in the picture's own column, so the words line up with the names on a tablet too */
+  .world > .card,
+  .last > .dock {
+    width: auto;
+    max-width: min(100 * var(--u), var(--measure) + var(--gutter) * 2);
+    margin-inline-start: calc(50vw - 50 * var(--u));
+    padding-inline: var(--gutter);
   }
-  /* portrait: the statement can run taller, and the row under it stacks */
-  .dock.intro .statement {
-    font-size: var(--t-statement-tall);
+  .world > .card {
+    --at: calc(50svh + var(--card-y) * var(--u));
+    top: var(--at);
   }
-  .dock.intro .foot {
-    grid-template-columns: minmax(0, 1fr);
+  .world[data-step="siteos"] > .card {
+    --at: calc(var(--card-y) * var(--u));
   }
-  /* the sheet spans the stage; its lines keep to a readable measure */
-  .dock > * {
-    max-width: var(--measure);
+  @media (width >= 37.5rem) {
+    .world > .card {
+      translate: 0 var(--clear);
+    }
+  }
+  .closing {
+    font-size: var(--t-closing-tall);
+  }
+  .dock.work {
+    margin-inline: auto;
   }
 }
 
-/* compact: the tall layout where the whole card does not fit under the laptop (the complement of the old tall tiers
-   above: 37.5rem x 60rem, 43.75rem x 54rem), i.e. phones. Name, type and line stay whole; the three links shorten to
-   their key words (the rest of each name stays in the DOM, unseen) and share one row of 44px targets with the
-   facts' disclosure, which opens on a row of its own under them. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) and (width < 37.5rem),
-  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) and (width < 43.75rem) and (height < 60rem),
-  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) and (height < 54rem) {
-  .pin {
-    --dock: var(--laptop-dock-phone);
-    --laptop-bar-gap: var(--laptop-bar-gap-phone);
+/* phones, in either layout: the name small, the sentence, the links, then the facts */
+@media (aspect-ratio < 8/7) and (width < 37.5rem) {
+  .name {
+    gap: var(--s-2);
+    font-size: var(--t-h3);
   }
-  .dock.card {
-    flex-flow: row wrap;
-    align-items: center;
-    column-gap: var(--s-3);
+  .no {
     padding-top: var(--s-2);
+    font-size: var(--t-step-no-phone);
+    border-radius: var(--r-soft);
   }
-  /* the sheet fades in from the picture instead of cutting it with an edge */
-  .dock.card::before {
-    content: "";
-    position: absolute;
-    inset: calc(var(--s-6) * -1) 0 auto;
-    height: var(--s-6);
-    background: var(--laptop-scrim);
-    pointer-events: none;
+  .line {
+    margin-top: var(--s-2);
+    font-size: var(--t-body-sm);
   }
-  .dock.card > * {
-    flex: 1 0 100%;
-  }
-  .card .links,
-  .card .more:not([open]) {
-    flex: 0 1 auto;
-    order: 0;
+  .meta {
+    display: none;
   }
   .card .links {
-    gap: 0 var(--s-2);
-    margin-top: var(--s-1);
+    order: 0;
+    margin-top: var(--s-2);
   }
-  /* open facts would run the sheet under the Touch Bar: the sheet stops above it and scrolls inside instead */
-  .dock.card:has(.more[open]) {
-    max-height: calc(100svh - var(--dock) - var(--laptop-bar) - var(--laptop-bar-gap) * 2);
-    overflow-y: auto;
-    overscroll-behavior: contain;
+}
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) and (width < 37.5rem) {
+  .pin {
+    --dock: var(--laptop-dock-phone);
   }
-  .more {
-    margin-top: var(--s-1);
+  /* the last word in two rows, off both edges */
+  .statement wbr {
+    display: inline;
   }
-  /* the browser's own disclosure triangle marks it as one */
+  .statement > :last-child {
+    line-height: var(--lh-statement-last);
+  }
+  .statement [data-word] {
+    width: var(--word-fold-w);
+    height: var(--word-fold-h);
+    white-space: normal; /* Safari takes no break at a <wbr> where spaces are kept */
+  }
+  .statement [data-block="fold"] {
+    display: block;
+  }
+  .statement [data-block="small"] {
+    display: none;
+  }
+  .dock.intro {
+    padding-bottom: var(--s-3); /* its line ends over the sound key in the corner */
+  }
+  .dock.intro .lede {
+    max-width: none;
+    font-size: var(--lede-size);
+  }
+  .foot > div {
+    width: auto;
+  }
+  .last .lede,
+  .links.ask {
+    margin-top: var(--s-3);
+  }
+  /* here the print grows above the closing words: they hold the lower half until About is there. The same animation as
+     while they show, so it goes on and does not start again */
+  .pin[data-past="print"][data-world=""] .last > .dock {
+    opacity: 1;
+    transition: none;
+    pointer-events: auto;
+  }
+  .pin[data-past="print"][data-world=""] .outro > * {
+    animation: word-in var(--dur-word) var(--ease-out-soft) var(--late, 0s) backwards;
+  }
+  /* then they go up with the stage, under About */
+  .pin[data-past="about"] .last > .dock {
+    position: sticky;
+  }
+  /* opened facts can need more room than a short phone has left: the ground they stand on rises with them, just as far
+     as it takes, so every line is on the screen and on a flat colour */
+  .card:has(.more[open]) {
+    translate: 0 min(0px, calc(100svh - var(--at) - 100% - var(--s-3)));
+    background: var(--under, var(--world));
+    box-shadow: var(--shadow-under) var(--under, var(--world));
+  }
+  .card:has(.more[open]) .links {
+    margin-top: var(--s-3); /* the number is right above them now, and its shadow */
+  }
+  /* the last line can end in the sound key's corner: the key is away until the facts are shut */
+  .pin:has([data-shown] .more[open]) {
+    --sound-seen: hidden;
+  }
+  .step[data-step="arus"] {
+    --under: var(--world-sea);
+  }
+  .step[data-step="arus"],
+  .step[data-step="siteos"] {
+    --shadow-under: var(--shadow-under-name);
+  }
+  .step[data-step="pixy"] {
+    --under: var(--world-sun);
+  }
+  /* the Work label sits just under the scattered windows instead of at the foot of an empty half screen */
+  .dock.work {
+    translate: 0 calc(var(--laptop-work-phone) - var(--dock) - 100%);
+  }
+}
+/* a phone, or a short window: the facts fold away, and take the sentence's place when they are opened. Standing open, the
+   last of them lay on SiteOS's lid, on Pixy's name and under the sound key, on every phone short of 830px of height; in an
+   upright window short of 66rem they pushed Arus's links under the Touch Bar, or off the screen */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem) and (height < 45rem),
+  screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 37.5rem) and (height >= 35rem) and (height < 66rem),
+  screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) and (width < 37.5rem) {
   .more > summary {
     display: list-item;
     list-style-position: inside;
-    line-height: var(--hit);
   }
   @supports selector(::details-content) {
     .more:not([open])::details-content {
@@ -730,81 +1041,46 @@
       content-visibility: hidden;
     }
   }
-  .name {
-    padding-top: var(--s-2);
-    line-height: 1;
-  }
-  .line {
-    margin-top: var(--s-1);
-  }
-  /* the intro: three lines of statement over the lid, and under the laptop the lede, the cue and the owner row; the
-     note about the lid's stickers (too small to make out here) stays for screen readers only */
-  .dock.intro .statement {
-    font-size: var(--t-statement-phone);
-  }
-  .dock.intro .foot {
-    gap: var(--s-3);
-  }
-  .dock.intro .cue {
-    margin-top: var(--s-1);
-  }
-  .dock.intro .owner {
-    gap: var(--s-3);
+  .more .facts {
     margin-top: 0;
   }
-  /* the closing text fits between the closed laptop and the Touch Bar on the smallest phone (320 x 568) */
-  .dock.outro .closing {
-    font-size: var(--t-closing-phone);
+  .card:has(.more[open]) .line {
+    display: none;
   }
-  .dock.outro .lede,
-  .dock.outro .ask {
-    margin-top: var(--s-2);
+  .card .links {
+    order: 0;
+    margin-top: var(--s-1);
   }
-  .pill {
+}
+/* on the shortest phones SiteOS's words have little sky over the lid: the giant name right above them says it, so the
+   small one is only read out */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) and (width < 37.5rem) and (height < 39rem) {
+  .step[data-step="siteos"] .name {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
+/* the narrowest columns: a card's links keep to one row, clear of the sound key, and so do the two closing buttons */
+@media (width < 22.5rem),
+  screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width < 37.5rem) and (height >= 35rem) and (height < 40rem) {
+  .app {
+    font-size: 0; /* "sign-in" is left of "app (sign-in)", which is still what is read out */
+  }
+  .links,
+  .links.ask {
+    column-gap: var(--s-2);
+  }
+  .card .pill {
     padding-inline: var(--s-2);
   }
-  .wordy,
-  .dock.intro .note {
-    position: absolute;
-    width: var(--hair);
-    height: var(--hair);
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .ask > a {
+    padding-inline: var(--s-3);
   }
 }
-
-/* short wide stages (80rem wide, 38.5rem to 45rem tall, e.g. 1280 x 616): the lid reaches down to the intro's row, so
-   the lede and the owner row keep to the free corners either side of it, and the note goes to screen readers only */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem) and (height < 45rem) {
-  .dock.intro .foot {
-    grid-template-columns: minmax(0, var(--measure-cap)) minmax(0, var(--measure-cap));
-    justify-content: space-between;
-  }
-  .dock.intro .note {
-    position: absolute;
-    width: var(--hair);
-    height: var(--hair);
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-/* phones: the stage has no Touch Bar (LaptopStage), so nothing is held back for it */
-@media (width < 40rem) {
+/* phones and narrow windows: the stage has no Touch Bar (LaptopStage), so nothing is held back for it */
+@media (width < 48rem) {
   .pin {
     --laptop-bar: var(--laptop-bar-none);
-    --laptop-bar-gap: var(--laptop-bar-none);
   }
-  /* the Work label sits just under the scattered windows instead of at the foot of an empty half screen */
-  .dock.work {
-    translate: 0 calc(var(--laptop-work-phone) - var(--dock) - 100%);
-  }
-}
-
-/* the owner's display face on everything that is a name, a button or a label; running text stays in the sans */
-.pill {
-  font-family: var(--f-wide);
-  font-weight: 700; /* the free pack has one weight: the browser thickens it */
 }

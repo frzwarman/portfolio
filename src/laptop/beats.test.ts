@@ -1,42 +1,51 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { BEATS, SETTLED, STEPS, settleAt, STILLS, newStillMix, stepAt, stillMix, stillOf, type BeatId } from "./beats";
+import { BEATS, BEAT_SLACK, STEPS, STILLS, newStillMix, stepAt, stillMix, stillOf, stillSrc, type BeatId } from "./beats";
+import { WORLDS } from "./worlds";
 
-const file = JSON.parse(readFileSync(path.join(process.cwd(), "public/models/mbp13.json"), "utf8")) as { beats: { id: string; at: number }[] };
+const file = JSON.parse(readFileSync(path.join(process.cwd(), "public/models/mbp13.json"), "utf8")) as {
+  beats: { id: string; at: number }[];
+  nodes: string[];
+  poses: Record<string, number[][]>;
+};
 
 describe("BEATS", () => {
   it("matches the show file beat for beat, in order", () => {
     expect(Object.entries(BEATS)).toEqual(file.beats.map((b) => [b.id, b.at]));
   });
 
-  it("starts the intro and Work on a beat, and each project's card mid-way through its picture's travel", () => {
-    const ats = Object.values(BEATS) as number[];
-    for (const s of STEPS.slice(0, 2)) expect(ats, s.id).toContain(s.from);
-    const hold = (id: string) => BEATS[`${id}.hold` as keyof typeof BEATS];
-    const arrive = (id: string) => BEATS[id as keyof typeof BEATS];
-    const prev = ["bang", "takar", "arus", "siteos", "pixy"];
-    ["takar", "arus", "siteos", "pixy", "fold"].forEach((id, i) => {
-      const step = STEPS.find((s) => s.id === (id === "fold" ? "outro" : id))!;
-      expect(step.from, id).toBeCloseTo((hold(prev[i]) + arrive(id)) / 2, 4);
-    });
+  it("starts each project at its number key, and the last step when it is night", () => {
+    const from = Object.fromEntries(STEPS.map((s) => [s.id, s.from]));
+    expect(from.intro).toBe(BEATS.shut);
+    expect(from.work).toBe(BEATS.bang);
+    for (const w of WORLDS) expect(from[w], w).toBe(BEATS[`${w}.key`]);
+    expect(from.outro).toBeCloseTo((BEATS.shutter + BEATS.fold) / 2, 3);
+  });
+});
+
+describe("a project's hold", () => {
+  it("brings its own window forward and tucks the other three away (tools/film.mjs)", () => {
+    const windows = file.nodes.flatMap((name, row) => (name.startsWith("Lp_Win_") ? [{ slug: name.slice("Lp_Win_".length), row }] : []));
+    expect(windows.map((w) => w.slug).sort()).toEqual(["arus", "pixy", "siteos", "takar"]);
+    for (const held of windows)
+      for (const beat of [held.slug, `${held.slug}.hold`])
+        for (const w of windows) {
+          const scale = file.poses[beat][w.row][7];
+          if (w === held) expect(scale, `${w.slug} at ${beat}`).toBeGreaterThan(1);
+          else expect(scale, `${w.slug} at ${beat}`).toBeLessThan(0.01);
+        }
   });
 });
 
 describe("stepAt", () => {
   it("is the last step whose from is at or before p", () => {
-    expect(stepAt(0)).toBe("intro");
-    expect(stepAt(0.2)).toBe("intro"); // the boot and the desktop play under the statement
-    expect(stepAt(0.284)).toBe("intro");
-    expect(stepAt(0.285)).toBe("work");
-    expect(stepAt(0.344)).toBe("work");
-    expect(stepAt(0.375)).toBe("takar"); // takar's picture has arrived and its card has been up since .345
-    expect(stepAt(0.474)).toBe("takar");
-    expect(stepAt(0.475)).toBe("arus");
-    expect(stepAt(0.6)).toBe("arus"); // arus's window is leaving, its card not yet
-    expect(stepAt(0.65)).toBe("siteos");
-    expect(stepAt(0.8)).toBe("pixy");
-    expect(stepAt(0.93)).toBe("outro");
+    STEPS.forEach((step, i) => {
+      expect(stepAt(step.from), step.id).toBe(step.id);
+      if (i) expect(stepAt(step.from - 2 * BEAT_SLACK), `before ${step.id}`).toBe(STEPS[i - 1].id);
+    });
+    expect(stepAt(BEATS.desk)).toBe("intro"); // the boot and the desktop play before Work
+    for (const w of WORLDS) for (const beat of [w, `${w}.hold`] as const) expect(stepAt(BEATS[beat]), beat).toBe(w);
     expect(stepAt(1)).toBe("outro");
   });
 
@@ -49,7 +58,8 @@ describe("stepAt", () => {
 
 describe("boot", () => {
   it("opens, boots and logs in, in that order, before the desktop", () => {
-    expect(BEATS.shut).toBeLessThan(BEATS.open);
+    expect(BEATS.shut).toBeLessThan(BEATS.tongue);
+    expect(BEATS.tongue).toBeLessThan(BEATS.open);
     expect(BEATS.open).toBeLessThan(BEATS.boot);
     expect(BEATS.boot).toBeLessThan(BEATS.booted);
     expect(BEATS.booted).toBeLessThan(BEATS.login);
@@ -65,9 +75,10 @@ describe("stills", () => {
 
   it("maps every beat to the still that shows it", () => {
     const want: Record<BeatId, string> = {
-      shut: "shut", open: "open", boot: "open", booted: "boot", login: "boot", desk: "desk", bang: "bang", "bang.hold": "bang",
-      takar: "takar", "takar.hold": "takar", arus: "arus", "arus.hold": "arus", siteos: "siteos", "siteos.hold": "siteos",
-      pixy: "pixy", "pixy.hold": "pixy", fold: "fold", end: "shut",
+      shut: "shut", tongue: "shut", open: "open", boot: "open", booted: "boot", login: "boot", desk: "desk", bang: "bang", "bang.hold": "bang",
+      "takar.key": "bang", takar: "takar", "takar.hold": "takar", "arus.key": "takar", arus: "arus", "arus.hold": "arus",
+      "siteos.key": "arus", siteos: "siteos", "siteos.hold": "siteos", "pixy.key": "siteos", pixy: "pixy", "pixy.hold": "pixy",
+      shutter: "pixy", fold: "fold", end: "shut", room: "shut",
     };
     for (const id of Object.keys(BEATS) as BeatId[]) expect(stillOf(id), id).toBe(want[id]);
   });
@@ -77,30 +88,36 @@ describe("stills", () => {
   });
 });
 
+// the pictures are cached for a day (next.config.mjs): redone under the same address, the old one went on showing
+describe("stillSrc", () => {
+  it("gives a still an address that names its render", () => {
+    expect(stillSrc("wide", "arus")).toMatch(/^\/laptop\/wide\/arus\.webp\?v=\d+$/);
+    expect(stillSrc("tall", "shut")).toMatch(/^\/laptop\/tall\/shut\.webp\?v=\d+$/);
+  });
+});
+
 describe("stillMix", () => {
   const at = (p: number) => ({ ...stillMix(p, newStillMix()) });
 
   it("is one still at a beat", () => {
     expect(at(0)).toEqual({ a: "shut", b: "shut", weight: 0 });
-    expect(at(0.375)).toEqual({ a: "takar", b: "takar", weight: 0 });
+    expect(at(BEATS.takar)).toEqual({ a: "takar", b: "takar", weight: 0 });
     expect(at(1)).toEqual({ a: "shut", b: "shut", weight: 0 });
   });
 
-  it("holds one still through a hold, and through open..boot and booted..login, which share a still", () => {
-    expect(at(0.11)).toEqual({ a: "open", b: "open", weight: 0 }); // the black display before the bar appears
-    expect(at(0.178)).toEqual({ a: "boot", b: "boot", weight: 0 }); // the full bar, before the cut to the desktop
-    for (const p of [0.3, 0.4, 0.54, 0.67, 0.8]) expect(at(p).weight, String(p)).toBe(0);
-    expect(at(0.4).a).toBe("takar");
+  const ids = Object.keys(BEATS) as BeatId[];
+  const travels = ids.slice(1).map((to, i) => ({ from: ids[i], to, mid: (BEATS[ids[i]] + BEATS[to]) / 2 }));
+
+  it("holds one still between two beats that share one: through a hold, and on to the next number key", () => {
+    const still = travels.filter(({ from, to }) => stillOf(from) === stillOf(to));
+    for (const w of WORLDS) expect(still.map((t) => t.from), w).toContain(w);
+    for (const { from, mid } of still) expect(at(mid), from).toEqual({ a: stillOf(from), b: stillOf(from), weight: 0 });
   });
 
-  it("cross-fades linearly between two beats' stills", () => {
-    expect(at(0.05)).toEqual({ a: "shut", b: "open", weight: expect.closeTo(0.5, 6) });
-    expect(at(0.1475)).toEqual({ a: "open", b: "boot", weight: expect.closeTo(0.5, 6) });
-    expect(at(0.1975)).toEqual({ a: "boot", b: "desk", weight: expect.closeTo(0.5, 6) });
-    expect(at(0.25)).toEqual({ a: "desk", b: "bang", weight: expect.closeTo(0.5, 6) });
-    expect(at(0.475)).toEqual({ a: "takar", b: "arus", weight: expect.closeTo(0.5, 6) });
-    expect(at(0.8825)).toEqual({ a: "pixy", b: "fold", weight: expect.closeTo(0.5, 6) });
-    expect(at(0.965)).toEqual({ a: "fold", b: "shut", weight: expect.closeTo(0.5, 6) });
+  it("cross-fades linearly between two beats' stills: each world's comes in after its number key", () => {
+    const fades = travels.filter(({ from, to }) => stillOf(from) !== stillOf(to));
+    for (const w of WORLDS) expect(fades.map((t) => t.from), w).toContain(`${w}.key`);
+    for (const { from, to, mid } of fades) expect(at(mid), `${from} to ${to}`).toEqual({ a: stillOf(from), b: stillOf(to), weight: expect.closeTo(0.5, 6) });
   });
 
   it("is safe outside 0..1 and for NaN", () => {
@@ -116,22 +133,3 @@ describe("stillMix", () => {
   });
 });
 
-describe("settleAt", () => {
-  it("leaves the boot, the resting spans and the outro where they are", () => {
-    for (const p of [0, 0.1, BEATS.login, BEATS.desk, BEATS.bang, 0.3, BEATS["takar.hold"], BEATS.arus, 0.95, 1, NaN]) expect(settleAt(p)).toBeNull();
-  });
-  it("sends a stop in a grey area to the nearer edge of the spans around it", () => {
-    expect(settleAt(0.46)).toBe(BEATS["takar.hold"]);
-    expect(settleAt(0.49)).toBe(BEATS.arus);
-    expect(settleAt(0.23)).toBe(BEATS.desk);
-    expect(settleAt(0.28)).toBe(BEATS.bang);
-    expect(settleAt(0.9)).toBe(BEATS.fold);
-  });
-  it("only ever lands on a resting point", () => {
-    const edges = new Set(SETTLED.flat());
-    for (let k = 0; k <= 1000; k++) {
-      const to = settleAt(k / 1000);
-      if (to !== null) expect(edges.has(to)).toBe(true);
-    }
-  });
-});

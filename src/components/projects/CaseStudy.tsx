@@ -1,10 +1,14 @@
-import type { CSSProperties } from "react";
-import Image from "next/image";
+import { Fragment, type CSSProperties } from "react";
 import Link from "next/link";
+import { CaseLink } from "@/components/home/CaseLink";
 import { contacts, projects } from "@/config/portfolio";
 import type { ProjectCaseStudy, ProjectSummary } from "@/config/project-types";
+import { stillSrc } from "@/laptop/beats";
+import { WORD, type World } from "@/laptop/worlds";
 import { ArchitectureDiagram } from "./ArchitectureDiagram";
+import { AWNING, EDGE, PRINTS, sea, SUN } from "./ascii";
 import { CaseClip } from "./CaseClip";
+import { CaseIndex } from "./CaseIndex";
 
 const sections = [
   ["overview", "Overview"],
@@ -20,67 +24,139 @@ const sections = [
 
 const email = contacts.find((contact) => contact.href.startsWith("mailto:"))!;
 const face = (slug: string) => ({ "--case-face": `var(--f-${slug})` }) as CSSProperties;
+/** What the laptop's parts are put together as in each world (src/laptop/worlds.ts). */
+const OBJECT: Record<string, string> = {
+  takar: "a packed lunch box",
+  arus: "a boat on a sea of keys",
+  siteos: "a shop front",
+  pixy: "an instant camera and its print",
+};
+
+/** A paragraph's first sentence, and the rest of it: the first is set large, so the section opens on its point. */
+function open(text: string): [string, string] {
+  const end = text.indexOf(". ") + 1;
+  return end ? [text.slice(0, end), text.slice(end + 1)] : [text, ""];
+}
+
+/** Large type in a narrow box: "built-in" and its like stay on one line. */
+const whole = (text: string) => text.split(/(\w+-\w+)/).map((part, i) => (i % 2 ? <span key={i}>{part}</span> : part));
+
+/** What stands behind each machine, in characters. */
+const BEHIND: Record<string, string> = { arus: sea(160, 18), siteos: SUN, pixy: SUN };
+
+/** The project's world as on the home page: its shape, and the laptop's parts, see-through, standing on it. */
+function Scene({ project, first }: { project: ProjectSummary; first?: boolean }) {
+  return (
+    <>
+      {project.slug in BEHIND && <pre className="world__shape" aria-hidden="true">{BEHIND[project.slug]}</pre>}
+      <picture className="world__still">
+        <source media="(aspect-ratio < 8/7) and (width < 40rem)" srcSet={stillSrc("tall", project.slug)} width={810} height={1440} />
+        <img
+          src={stillSrc("wide", project.slug)}
+          width={1440}
+          height={810}
+          alt={first ? `${project.name} on the screen of ${OBJECT[project.slug]}, built from a laptop's own parts` : ""}
+          decoding="async"
+          {...(first ? { fetchPriority: "high" as const } : { loading: "lazy" as const })}
+        />
+      </picture>
+    </>
+  );
+}
+
+/** The world's word in loose keycaps, and the esc key that got away. */
+function Caps({ slug }: { slug: string }) {
+  return (
+    <p className="case-caps" aria-hidden="true">
+      {Array.from(WORD[slug as World], (letter) => <i key={letter}>{letter}</i>)}
+      <i className="case-caps__esc">esc</i>
+    </p>
+  );
+}
+
+/** The fan in Takar's tray, as in the poster. */
+const Fan = () => (
+  <svg className="case-fan" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="49" />
+    <circle className="case-fan__blades" cx="50" cy="50" r="31" pathLength="96" />
+    <circle className="case-fan__hub" cx="50" cy="50" r="13" />
+  </svg>
+);
+
+/** A drawing in characters, as wide as its box. */
+const Art = ({ className, children }: { className: string; children: string }) => (
+  <div className={`case-art ${className}`} aria-hidden="true"><pre>{children}</pre></div>
+);
+
+/** Arus's water, across the whole page from where it is put. */
+const Sea = () => <div className="case-sea" aria-hidden="true"><pre>{sea(200, 9)}</pre></div>;
 
 type CaseStudyProps = {
   project: ProjectSummary;
   study: ProjectCaseStudy;
 };
 
-/** The server-rendered long-form page for one product. */
+/** The server-rendered long-form page for one product, set in its world's colours (the case pages block in tokens.css). */
 export function CaseStudy({ project, study }: CaseStudyProps) {
-  const next = projects[(projects.findIndex((item) => item.slug === project.slug) + 1) % projects.length];
+  const { slug } = project;
+  const next = projects[(projects.findIndex((item) => item.slug === slug) + 1) % projects.length];
+  const [overview, overviewRest] = open(study.overview);
+  const [problem, problemRest] = open(study.problem);
   return (
-    <div className={`case-study case-study--${project.paper.kind}`} style={face(project.slug)}>
+    <div className="case-study" data-case={slug} data-ground="poster" style={face(slug)}>
       <main id="main">
-        <section className="case-hero" aria-labelledby="case-title">
+        <section className={`world world--${slug} case-hero`} aria-labelledby="case-title" data-light={slug === "pixy" || undefined}>
+          {/* Shares its view-transition name with the project's name on the home page, so the lettering carries over. */}
+          <h1 id="case-title" className="world__name" style={{ viewTransitionName: `name-${slug}` }}>{project.name}</h1>
+          <Scene project={project} first />
           <div className="case-hero__text">
             <p className="case-location">Case study / {project.name}</p>
-            {/* Shares its view-transition name with the project's name on the home page's card, so the name carries over. */}
-            <h1 id="case-title" style={{ viewTransitionName: `name-${project.slug}` }}>{project.name}</h1>
-            {project.formerly && <p className="case-formerly">Earlier name: {project.formerly}</p>}
             <p className="case-positioning">{study.positioning}</p>
-            <div className="case-hero__links">
-              <a href={project.href} target="_blank" rel="noreferrer">
-                Visit {project.name}<span className="sr-only"> (opens in a new tab)</span>
-                <span aria-hidden="true">↗</span>
+            <p className="case-role">
+              {study.role.join(". ")}. {project.formerly && <span>Earlier name: {project.formerly}</span>}
+            </p>
+            <p className="case-hero__links">
+              <a className="case-pill" href={project.href} target="_blank" rel="noreferrer">
+                Visit {project.name}{project.gated && " (sign-in)"}<span className="sr-only"> (opens in a new tab)</span>
               </a>
               {project.repository && (
-                <a href={project.repository} target="_blank" rel="noreferrer">
+                <a className="case-link" href={project.repository} target="_blank" rel="noreferrer">
                   View source<span className="sr-only"> (opens in a new tab)</span>
-                  <span aria-hidden="true">↗</span>
                 </a>
               )}
-            </div>
+            </p>
           </div>
-          <Image
-            className="case-shot"
-            src={project.image}
-            alt={`${project.name} on screen, its window lifted out of the laptop`}
-            width={1440}
-            height={810}
-            priority
-            sizes="100vw"
-          />
         </section>
 
-        <div className="case-layout">
-          <nav className="case-index" aria-label="Case study sections">
-            {sections.map(([id, title]) => <a key={id} href={`#${id}`}>{title}</a>)}
-          </nav>
+        <div className="case-body">
+          <CaseIndex sections={sections} />
           <div className="case-content">
             <section id="overview" className="case-section" aria-labelledby="overview-heading">
               <h2 id="overview-heading">Overview</h2>
-              <p className="case-lede">{study.overview}</p>
+              <p className="case-lead">{overview}</p>
+              <p>{overviewRest}</p>
+              <div className="case-show">
+                {slug === "siteos" && <Art className="case-awning">{AWNING}</Art>}
+                {slug === "arus" && <Sea />}
+                <Caps slug={slug} />
+                <ol className="case-three" role="list" aria-label={`${project.name} in three facts`}>
+                  {project.facts.map((fact, i) => (
+                    <li key={fact}>{slug === "pixy" && <Art className="case-print">{PRINTS[i]}</Art>}{whole(fact)}</li>
+                  ))}
+                </ol>
+                {slug === "takar" && <Fan />}
+              </div>
               <dl className="case-facts">
-                <div><dt>Role</dt><dd>{study.role.join(", ")}</dd></div>
+                <div><dt>Role</dt><dd>{study.role.join(". ")}.</dd></div>
                 <div><dt>Status</dt><dd>{study.status}</dd></div>
-                <div><dt>Core stack</dt><dd>{project.stack.join(" · ")}</dd></div>
+                <div><dt>Core stack</dt><dd>{project.stack.join(", ")}</dd></div>
               </dl>
             </section>
 
             <section id="problem" className="case-section" aria-labelledby="problem-heading">
               <h2 id="problem-heading">The problem</h2>
-              <p className="case-lede">{study.problem}</p>
+              <p className="case-lead">{problem}</p>
+              <p>{problemRest}</p>
             </section>
 
             <section id="constraints" className="case-section" aria-labelledby="constraints-heading">
@@ -97,46 +173,56 @@ export function CaseStudy({ project, study }: CaseStudyProps) {
             <section id="architecture" className="case-section" aria-labelledby="architecture-heading">
               <h2 id="architecture-heading">Architecture</h2>
               {study.architecture.map((flow) => <ArchitectureDiagram key={flow.title} flow={flow} />)}
-              <div className="case-boundaries" role="note" aria-labelledby="limits-heading">
+              <div className="case-limits" role="note" aria-labelledby="limits-heading">
                 <h3 id="limits-heading">Known limits</h3><p>{study.limitations}</p>
               </div>
             </section>
 
-            <section id="hard-problem" className="case-section case-section--challenge" aria-labelledby="hard-problem-heading">
+            <section id="hard-problem" className="case-section case-band case-hard" aria-labelledby="hard-problem-heading">
+              <pre className="case-edge" aria-hidden="true">{[...EDGE].reverse().join("\n")}</pre>
               <h2 id="hard-problem-heading">{study.hardProblem.title}</h2>
-              <p>{study.hardProblem.problem}</p>
-              <p>{study.hardProblem.solution}</p>
-              <ol className="case-sequence">
-                {study.hardProblem.steps.map((step) => <li key={step}>{step}</li>)}
-              </ol>
-              {project.clip && <CaseClip {...project.clip} />}
+              <div className="case-hard__words">
+                <div><h3>Why it is hard</h3><p>{study.hardProblem.problem}</p></div>
+                <div><h3>How it works</h3><p>{study.hardProblem.solution}</p></div>
+              </div>
+              <div className="case-hard__show">
+                {slug === "arus" && <Sea />}
+                {project.clip && (
+                  <div className="case-hard__clip">
+                    {slug === "siteos" && <Art className="case-awning">{AWNING}</Art>}
+                    {slug === "pixy" && <Art className="case-sun">{SUN}</Art>}
+                    <CaseClip {...project.clip} />
+                  </div>
+                )}
+                <ol className="case-sequence" role="list">
+                  {study.hardProblem.steps.map((step) => <li key={step}>{step}</li>)}
+                </ol>
+              </div>
+              <pre className="case-edge" aria-hidden="true">{EDGE.join("\n")}</pre>
             </section>
 
             <section id="decisions" className="case-section" aria-labelledby="decisions-heading">
               <h2 id="decisions-heading">Engineering decisions</h2>
-              <div className="case-decisions">
-                {study.decisions.map((decision) => (
-                  <article key={decision.decision}>
-                    <h3>{decision.decision}</h3>
-                    <dl>
-                      <div><dt>Why</dt><dd>{decision.why}</dd></div>
-                      <div><dt>Tradeoff</dt><dd>{decision.tradeoff}</dd></div>
-                    </dl>
-                  </article>
-                ))}
-              </div>
+              {study.decisions.map((decision) => (
+                <article className="case-decision" key={decision.decision}>
+                  <h3>{decision.decision}</h3>
+                  <dl>
+                    <div><dt>Why</dt><dd>{decision.why}</dd></div>
+                    <div><dt>Trade-off</dt><dd>{decision.tradeoff}</dd></div>
+                  </dl>
+                </article>
+              ))}
             </section>
 
             <section id="failure-states" className="case-section" aria-labelledby="failures-heading">
               <h2 id="failures-heading">Failure states</h2>
-              <p>What happens when the happy path breaks.</p>
               <div className="case-failures">
-                {study.failureStates.map((failure) => (
-                  <details key={failure.trigger}>
-                    <summary>{failure.trigger}<span aria-hidden="true">+</span></summary>
-                    <p>{failure.response}</p>
-                  </details>
-                ))}
+                <p className="case-failures__head" aria-hidden="true"><span>When this breaks</span><span>This happens</span></p>
+                <dl>
+                  {study.failureStates.map((failure) => (
+                    <div key={failure.trigger}><dt>{failure.trigger}</dt><dd>{failure.response}</dd></div>
+                  ))}
+                </dl>
               </div>
             </section>
 
@@ -149,38 +235,43 @@ export function CaseStudy({ project, study }: CaseStudyProps) {
               </ul>
             </section>
 
-            <section id="result" className="case-section" aria-labelledby="result-heading">
+            <section id="result" className="case-section case-band case-result" aria-labelledby="result-heading" data-light={slug === "pixy" || undefined}>
+              <pre className="case-edge" aria-hidden="true">{[...EDGE].reverse().join("\n")}</pre>
+              <div className="case-mark" aria-hidden="true"><span>{project.name[0]}</span></div>
               <h2 id="result-heading">What this enables</h2>
-              {study.results.map((result) => <p className="case-lede" key={result}>{result}</p>)}
+              {study.results.map((result) => <p className="case-lead" key={result}>{result}</p>)}
               {project.repository && study.sources.length > 0 && (
-                <details className="case-sources">
-                  <summary>Inspect the implementation</summary>
-                  <ul>
+                <div className="case-sources">
+                  <h3>Read the code</h3>
+                  <ul role="list">
                     {study.sources.map((source) => (
                       <li key={source.path}>
                         <a href={`${project.repository}/blob/HEAD/${source.path}`} target="_blank" rel="noreferrer">
-                          {source.label}<span className="sr-only"> (opens in a new tab)</span>
-                          <span aria-hidden="true"> ↗</span>
+                          <span>{source.label}</span> <code>{source.path.split(/(?<=\/)/).map((part) => <Fragment key={part}>{part}<wbr /></Fragment>)}</code>
+                          <span className="sr-only"> (opens in a new tab)</span>
                         </a>
                       </li>
                     ))}
                   </ul>
-                </details>
+                </div>
               )}
             </section>
           </div>
         </div>
 
+        {/* the page ends on the next world, laid out as that study opens: its lettering is where the link lands */}
         <nav className="case-footer" aria-label="Case study">
-          <Link className="case-next" href={`/projects/${next.slug}`} style={face(next.slug)}>
-            <span className="case-footer__label">Next case study</span>
-            <span className="case-next__name">{next.name}</span>
-          </Link>
-          <a className="case-email" href={email.href}>
-            <span className="case-footer__label">Email me</span>
-            <span className="case-email__address">{email.href.replace("mailto:", "")}</span>
-          </a>
-          <Link className="case-home" href={`/#${project.slug}`} prefetch={false}>Back to {project.name} on the home page</Link>
+          <div data-case={next.slug} style={face(next.slug)}>
+            <CaseLink className={`world world--${next.slug} case-next`} href={`/projects/${next.slug}`}>
+              <span className="case-pill">Next case study</span>{" "}
+              <span className="world__name" style={{ viewTransitionName: `name-${next.slug}` }}>{next.name}</span>
+              <Scene project={next} />
+            </CaseLink>
+          </div>
+          <p className="case-ways">
+            <a className="case-link" href={email.href}>Email me at {email.href.replace("mailto:", "")}</a>
+            <Link className="case-link" href={`/#${slug}`} prefetch={false}>Back to {project.name} on the home page</Link>
+          </p>
         </nav>
       </main>
     </div>
