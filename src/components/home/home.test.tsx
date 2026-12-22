@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { usePathname } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import NotFound from "@/app/not-found";
 import Home from "@/app/page";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
+import { projects } from "@/config/portfolio";
+import { BEATS, STEPS, stillSrc } from "@/laptop/beats";
 
 vi.mock("next/navigation", () => ({ usePathname: vi.fn(() => "/"), useRouter: () => ({ push: vi.fn() }) }));
 
@@ -61,13 +63,12 @@ describe("Home page without JavaScript", () => {
   });
 
   // the card's meta line (type and earlier name) went in the audit (S9): the earlier name stays on the case study
-  it("shows one article per product, in order, without a meta line", () => {
+  it("shows one article per product, in order, without its earlier name", () => {
     const { container } = renderHome();
     const ids = Array.from(container.querySelectorAll("#work article")).map((article) => article.id);
     expect(ids).toEqual(["takar", "arus", "siteos", "pixy"]);
     const takar = container.querySelector<HTMLElement>("#takar")!;
     expect(takar).not.toHaveTextContent("Earlier name");
-    expect(takar).not.toHaveTextContent("Local-first restaurant system");
   });
 
   it("names each card's product for the view transition into its case study", () => {
@@ -94,14 +95,12 @@ describe("Home page without JavaScript", () => {
     expect(container.querySelector("#pixy #project-pixy")).toBeInTheDocument();
   });
 
-  it("links to four case studies and four live demos that open safely", () => {
+  it("links to four case studies and four live sites that open safely, and says which ones only show a sign-in", () => {
     renderHome();
-    const caseStudies = screen.getAllByRole("link", { name: "Read the case study" });
-    expect(caseStudies.map((link) => link.getAttribute("href"))).toEqual(
-      ["takar", "arus", "siteos", "pixy"].map((slug) => `/projects/${slug}`),
-    );
     for (const name of ["Takar", "Arus", "SiteOS", "Pixy"]) {
-      const demo = screen.getByRole("link", { name: `Open the live demo of ${name} (opens in a new tab)` });
+      expect(screen.getByRole("link", { name: `Read the case study of ${name}` })).toHaveAttribute("href", `/projects/${name.toLowerCase()}`);
+      const live = name === "Arus" || name === "SiteOS" ? "app \\( ?sign-in ?\\)" : "demo"; // the test's name puts a space round every span
+      const demo = screen.getByRole("link", { name: new RegExp(`^Open the live ${live} of ${name} \\(opens in a new tab\\)$`) });
       expect(demo.getAttribute("rel")).toContain("noreferrer");
       expect(screen.getByRole("link", { name: `View the source of ${name} (opens in a new tab)` })).toBeInTheDocument();
     }
@@ -113,22 +112,22 @@ describe("Home page without JavaScript", () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it("keeps each link's short phone label inside its full name, and keeps the facts out of the hero", () => {
+  it("shows each link by a short name that is part of its full one, and folds nothing in the card but the facts", () => {
     const { container } = renderHome();
     for (const slug of ["takar", "arus", "siteos", "pixy"]) {
       const article = container.querySelector<HTMLElement>(`#${slug}`)!;
-      expect(article.querySelector("details")).toBeNull();
-      // the words a phone shows (everything outside the hidden spans) are part of the accessible name (WCAG 2.5.3)
-      const links = Array.from(article.querySelectorAll("p > a")).slice(0, 3);
-      expect(links).toHaveLength(3);
-      for (const link of links) {
-        const shown = Array.from(link.firstElementChild!.childNodes)
-          .filter((n) => n.nodeType === Node.TEXT_NODE)
-          .map((n) => n.textContent)
-          .join("");
-        expect(["case study", "demo", "source"]).toContain(shown);
-        expect(link.textContent!.toLowerCase()).toContain(shown);
-      }
+      const folds = article.querySelectorAll("details");
+      expect(folds).toHaveLength(1);
+      expect(Array.from(folds[0].children, (el) => el.tagName)).toEqual(["SUMMARY", "OL"]);
+      // the words on show are part of the accessible name (WCAG 2.5.3)
+      const links = Array.from(article.querySelectorAll("p > a"));
+      const shown = links.map((link) => {
+        const copy = link.cloneNode(true) as Element;
+        copy.querySelectorAll(".sr-only").forEach((el) => el.remove());
+        return copy.textContent!.trim();
+      });
+      expect(shown).toEqual(["case study", projects.find((p) => p.slug === slug)!.gated ? "live app (sign-in)" : "live demo", "source"]);
+      links.forEach((link, i) => expect(link.textContent!.toLowerCase()).toContain(shown[i]));
     }
   });
 
@@ -147,19 +146,18 @@ describe("Home page without JavaScript", () => {
     }
   });
 
-  it("closes on the contact: one Email me button, the address as text, then WhatsApp, LinkedIn and GitHub as tiles", () => {
+  it("closes on the contact: the address as its one mail link, then WhatsApp, LinkedIn and GitHub", () => {
     const { container } = renderHome();
     const contact = container.querySelector<HTMLElement>("#contact")!;
-    const links = within(contact).getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("href")!.split(/[:/]+/)[1])).toEqual(["farizwarman@gmail.com", "farizwarman@gmail.com", "wa.me", "www.linkedin.com", "github.com"]);
-    expect(links[0]).toHaveAccessibleName("Email me");
+    const ways = within(contact).getAllByRole("link").filter((link) => link.getAttribute("href") !== "/lab"); // the visitor's own turn at the keys
+    expect(ways.map((link) => link.getAttribute("href")!.split(/[:/]+/)[1])).toEqual(["farizwarman@gmail.com", "wa.me", "www.linkedin.com", "github.com"]);
     // the link's visible words are its name (WCAG 2.5.3); the mailto has no external arrow
-    expect(links[1]).toHaveAccessibleName("farizwarman@gmail.com");
-    expect(links[1].querySelector("svg")).toBeNull();
-    // each tile shows the real handle from the config, not an invented one
-    expect(links[3]).toHaveTextContent("linkedin.com/in/frzwarman");
-    expect(links[4]).toHaveTextContent("github.com/frzwarman");
-    // the product-name credits are decoration; the only hidden things are it and the drawings
+    expect(ways[0].textContent).toBe("farizwarman@gmail.com");
+    expect(ways[0].querySelector("svg")).toBeNull();
+    // each way says the real handle from the config, not an invented one
+    expect(contact).toHaveTextContent("linkedin.com/in/frzwarman");
+    expect(contact).toHaveTextContent("github.com/frzwarman");
+    // the only hidden things are decoration and drawings
     for (const hidden of Array.from(contact.querySelectorAll("[aria-hidden='true']:not(svg)"))) {
       expect(hidden.querySelector("a, button")).toBeNull();
     }
@@ -182,9 +180,9 @@ describe("Home page without JavaScript", () => {
   it("shows each earlier piece as a tile with its name, its note and a named way to view it", () => {
     renderHome();
     const tiles = within(screen.getByRole("list", { name: "Earlier work" })).getAllByRole("listitem");
-    expect(tiles).toHaveLength(6);
+    expect(tiles).toHaveLength(5);
     expect(within(tiles[2]).getByRole("link", { name: /^Visit Orbit/ })).toHaveAttribute("href", "https://orbit-ai-virid-three.vercel.app");
-    for (const [i, name] of [[3, "Atlas"], [4, "Forma Attendance"], [5, "React Kit"]] as const) expect(within(tiles[i]).getByRole("link", { name: new RegExp(`^View the source of ${name}`) })).toBeInTheDocument();
+    for (const [i, name] of [[3, "Forma Attendance"], [4, "React Kit"]] as const) expect(within(tiles[i]).getByRole("link", { name: new RegExp(`^View the source of ${name}`) })).toBeInTheDocument();
     expect(within(tiles[0]).getByRole("heading", { level: 3 })).toHaveTextContent("3D Soda Can");
     expect(within(tiles[0]).getByRole("link", { name: /^Visit 3D Soda Can/ })).toBeInTheDocument();
     expect(within(tiles[1]).getByRole("link", { name: /^View the source of Pokédex/ })).toBeInTheDocument();
@@ -238,21 +236,21 @@ describe("Laptop hero", () => {
     expect(document.getElementById("main")).toHaveAttribute("data-ground", "cabin");
   });
 
-  it("pins a stage that holds the laptop over a decorative dot field, whose poster is decorative and loads first", () => {
+  it("pins a stage that holds the laptop between decorations, whose poster is decorative and loads first", () => {
     const { container } = renderHome();
     const pin = container.querySelector<HTMLElement>("[data-laptop-pin]")!;
     const stageBox = pin.firstElementChild!;
-    // the cursor's dot field (decorative, hidden until it runs) sits behind the laptop
-    expect(stageBox.children).toHaveLength(2);
-    expect(stageBox.firstElementChild).toHaveAttribute("aria-hidden", "true");
-    const stage = stageBox.lastElementChild!;
-    expect(stage).toHaveAttribute("data-laptop-stage");
+    // the worlds lie behind everything, the last print in front; the laptop's own stage stands in the box itself
+    expect(stageBox.firstElementChild).toHaveAttribute("data-worlds");
+    expect(stageBox.lastElementChild).toHaveAttribute("data-print");
+    const stage = stageBox.querySelector<HTMLElement>(":scope > [data-laptop-stage]")!;
+    for (const other of Array.from(stageBox.children).filter((el) => el !== stage)) expect(other).toHaveAttribute("aria-hidden", "true");
     const poster = stage.querySelector("img")!;
     expect(poster).toHaveAttribute("alt", "");
-    expect(poster).toHaveAttribute("src", "/laptop/wide/shut.webp");
+    expect(poster).toHaveAttribute("src", stillSrc("wide", "shut"));
     expect(poster).toHaveAttribute("fetchpriority", "high");
     expect(poster).not.toHaveAttribute("loading");
-    expect(stage.querySelector("source")).toHaveAttribute("srcset", "/laptop/tall/shut.webp");
+    expect(stage.querySelector("source")).toHaveAttribute("srcset", stillSrc("tall", "shut"));
     // the Touch Bar indexes the four products in order
     expect(within(screen.getByRole("navigation", { name: "On this page" })).getAllByRole("link").slice(1, 5).map((a) => a.getAttribute("href"))).toEqual(["/#takar", "/#arus", "/#siteos", "/#pixy"]);
   });
@@ -262,8 +260,8 @@ describe("Laptop hero", () => {
     const pin = container.querySelector<HTMLElement>("[data-laptop-pin]")!;
     const steps = Array.from(pin.querySelectorAll<HTMLElement>("[data-step]"));
     expect(steps.map((step) => step.dataset.step)).toEqual(["intro", "work", "takar", "arus", "siteos", "pixy", "outro"]);
-    // every step but the last is as long as its share of the show
-    expect(steps.map((step) => step.style.getPropertyValue("--span"))).toEqual(["0.285", "0.06", "0.13", "0.13", "0.13", "0.1475", "0.1175"]);
+    // every step is as long as its share of the show, up to where the next one starts
+    steps.forEach((step, i) => expect(Number(step.style.getPropertyValue("--span")), step.dataset.step).toBeCloseTo((STEPS[i + 1]?.from ?? 1) - STEPS[i].from, 4));
   });
 
   // the outro used to dock centred across the top of the stage, where the shutting lid came back up under its links
@@ -271,10 +269,9 @@ describe("Laptop hero", () => {
     const css = readFileSync(path.join(__dirname, "LaptopHero.module.css"), "utf8");
     const outro = Array.from(css.matchAll(/\.dock\.outro \{([^}]*)\}/g), (m) => m[1]).join(" ");
     expect(outro).not.toMatch(/translate|margin-inline: auto|text-align: center/);
-    // on a wide stage Work keeps to the column's foot, clear of the scattered base, and above the Touch Bar
-    const work = css.match(/--laptop-layout: wide;[\s\S]*?\.dock\.work \{([^}]*)\}/)![1];
-    expect(work).toContain("width: min(var(--laptop-col), var(--laptop-work-w));");
-    expect(work).toContain("calc(100svh - var(--dock) - var(--laptop-bar) - var(--laptop-bar-gap) * 2 - 100%)");
+    // Work stands at the stage's foot, above the Touch Bar; on a wide one at the left, clear of the scattered machine
+    expect(css).toContain("translate: 0 calc(100svh - var(--dock) - var(--laptop-bar) - var(--laptop-bar-gap) * 2 - 100%);");
+    expect(css.match(/--laptop-layout: wide;[\s\S]*?\.dock\.work \{([^}]*)\}/)![1]).toContain("margin-inline-start: var(--gutter);");
     // the closing step holds its text as long as the text is tall, per layout
     expect(css).toContain("--laptop-outro-h: var(--laptop-outro-h-wide);");
     expect(css).toContain("--laptop-outro-h: var(--laptop-outro-h-tall);");
@@ -291,13 +288,13 @@ describe("Laptop hero", () => {
 
   it("gives each product a still of its window for the calm layout, decorative and lazy", () => {
     const { container } = renderHome();
-    for (const slug of ["takar", "arus", "siteos", "pixy"]) {
+    for (const slug of ["takar", "arus", "siteos", "pixy"] as const) {
       const still = container.querySelector<HTMLElement>(`#${slug} img`)!;
-      expect(still).toHaveAttribute("src", `/laptop/wide/${slug}.webp`);
+      expect(still).toHaveAttribute("src", stillSrc("wide", slug));
       expect(still).toHaveAttribute("alt", "");
       expect(still).toHaveAttribute("loading", "lazy");
       expect(still).toHaveAttribute("width", "1440");
-      expect(container.querySelector(`#${slug} source`)).toHaveAttribute("srcset", `/laptop/tall/${slug}.webp`);
+      expect(container.querySelector(`#${slug} source`)).toHaveAttribute("srcset", stillSrc("tall", slug));
     }
   });
 
@@ -331,29 +328,140 @@ describe("Laptop hero layout", () => {
     expect(css).toContain("padding: var(--dock) 0 calc(100svh - var(--dock) - var(--laptop-outro-h));");
     expect(css).not.toContain("100svh - var(--dock));\n  }");
   });
+
+  // a jump landed a fixed 30svh into the step: right on a wide stage, but on a portrait one, where the text docks
+  // low, that was past the hold, on a card already fading out with its window gone
+  it("lands a link to a project in the middle of its hold, whatever the layout", () => {
+    const css = readFileSync(path.join(__dirname, "LaptopHero.module.css"), "utf8");
+    expect(css).toContain("scroll-margin-top: calc(var(--dock) - var(--laptop-len) * var(--laptop-land));");
+    const tokens = readFileSync(path.join(process.cwd(), "src/styles/tokens.css"), "utf8");
+    const land = Number(tokens.match(/--laptop-land:\s*([\d.]+);/)![1]);
+    for (const slug of ["takar", "arus", "siteos", "pixy"] as const) {
+      const from = STEPS.find((step) => step.id === slug)!.from;
+      expect(from + land, slug).toBeCloseTo((BEATS[slug] + BEATS[`${slug}.hold`]) / 2, 4);
+    }
+  });
+
+  // a step's words that are not on show are invisible but still lie over the stage, where they used to take the clicks
+  // meant for the keys. The statement's words keep the pointer for their ASCII hover, but only while they show
+  it("lets words that are not on show take no clicks, and still be reached by Tab", () => {
+    const css = readFileSync(path.join(__dirname, "LaptopHero.module.css"), "utf8");
+    const off = css.match(/\.pin\[data-text\] \.step:not\(\[data-shown\]\) \.dock,\s*\.pin\[data-text\] \.step:not\(\[data-shown\]\) \.statement > span \{([^}]*)\}/)![1];
+    expect(off.trim()).toBe("pointer-events: none;");
+    const hidden = css.match(/\.pin\[data-text\] \.dock \{([^}]*)\}/)![1];
+    expect(hidden).toContain("opacity: 0;");
+    expect(hidden).not.toMatch(/visibility|display/);
+  });
+
+  // the film trails the scroll by up to a screen: sticky words had left their place, or lay on the next world, before it
+  // took them away. Fixed, they all lie in the window, so a name that is not showing must not join a view transition
+  it("holds the words to the screen, not to the scroll, once the film says which of them show", () => {
+    const css = readFileSync(path.join(__dirname, "LaptopHero.module.css"), "utf8");
+    expect(css.match(/\.pin\[data-text\] \.dock \{([^}]*)\}/)![1]).toContain("position: fixed;");
+    expect(css.match(/\.pin\[data-text\] \.step:not\(\[data-shown\]\) \.name > span:last-child \{([^}]*)\}/)![1]).toContain("view-transition-name: none !important;");
+  });
+
+  // the stage does not scroll under held words, so on a 320x568 phone the last fact ended below the screen for good
+  it("lifts a project's opened facts by what they need to end on the screen, on the ground they stand on", () => {
+    const css = readFileSync(path.join(__dirname, "LaptopHero.module.css"), "utf8");
+    const open = css.match(/\.card:has\(\.more\[open\]\) \{([^}]*translate[^}]*)\}/)![1];
+    expect(open).toContain("translate: 0 min(0px, calc(100svh - var(--at) - 100% - var(--s-3)));");
+    expect(open).toContain("background: var(--under, var(--world));");
+    expect(css.match(/\.world > \.card \{\s*--at: [^;]*;\s*top: var\(--at\);/)).not.toBeNull(); // the lift starts from where the card is held
+  });
+
+  // from 740px of height they stood open, but there is only room from about 830: on most phones the last of them lay on
+  // SiteOS's lid, on Pixy's name and under the sound key
+  it("folds the facts on every phone, whatever its height", () => {
+    const css = readFileSync(path.join(__dirname, "LaptopHero.module.css"), "utf8").replace(/\s+/g, " ");
+    expect(css).toContain("(aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) and (width < 37.5rem) { .more > summary { display: list-item;");
+  });
+
+  // Safari breaks at a <wbr> only where white space may wrap: PAPERWORK. stayed on one line there, cut off at both ends
+  it("gives the last word two rows on a phone, letters and characters alike, in Safari too", () => {
+    const css = readFileSync(path.join(__dirname, "LaptopHero.module.css"), "utf8");
+    const phone = css.slice(css.indexOf("display: inline;", css.indexOf(".statement wbr {")));
+    const rule = (part: string) => phone.match(new RegExp(`\\.statement \\[${part}\\] \\{([^}]*)\\}`))![1];
+    expect(rule("data-word")).toContain("white-space: normal;");
+    expect(rule('data-block="fold"')).toContain("display: block;");
+    expect(rule('data-block="small"')).toContain("display: none;");
+  });
+
+  it("draws the last word in characters that are no text of the page, a block for each layout", () => {
+    const { container } = renderHome();
+    const word = container.querySelector("#statement [data-word]")!;
+    expect(word).toHaveTextContent(/^paperwork\.$/);
+    const blocks = Array.from(word.querySelectorAll("[data-block]"));
+    expect(blocks.map((block) => block.getAttribute("data-block"))).toEqual(["wide", "small", "fold"]);
+    for (const block of blocks) {
+      expect(block).toHaveAttribute("aria-hidden", "true");
+      expect(new Set(Array.from(block.children, (row) => row.getAttribute("data-row")!.length)).size).toBe(1);
+    }
+  });
+
+  it("lets About come up over the stage's last screen, in the pinned layouts only", () => {
+    const css = readFileSync(path.join(__dirname, "LaptopHero.module.css"), "utf8");
+    expect(css.split("margin-bottom: -100svh;")).toHaveLength(2);
+    expect(css.indexOf("margin-bottom: -100svh;")).toBeGreaterThan(css.indexOf("@media screen and (scripting: enabled)"));
+  });
 });
 
 describe("Footer", () => {
-  it("signs off with one line and the name, leaving the ways to write to the contact section", () => {
+  it("signs off with the name, the plain links to write and the esc key back, so no page ends in a dead end", () => {
+    vi.mocked(usePathname).mockReturnValue("/projects/arus");
     render(<Footer />);
     const footer = screen.getByRole("contentinfo");
     expect(footer).toHaveTextContent("Say hello any time.");
     expect(footer).toHaveTextContent("Muhamad Fariz Warman");
-    expect(within(footer).queryAllByRole("link")).toHaveLength(0);
+    const links = within(footer).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["mailto:farizwarman@gmail.com", "https://github.com/frzwarman", "https://www.linkedin.com/in/frzwarman/", "/#top"]);
+    expect(links[0]).toHaveAccessibleName("farizwarman@gmail.com");
+  });
+
+  it("keeps to the way back up on the home page, which has just given the ways to write", () => {
+    render(<Footer />);
+    const links = within(screen.getByRole("contentinfo")).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/#top"]);
   });
 });
 
 describe("404", () => {
-  it("has one h1 and a link back to the work", () => {
+  it("has one h1 and one way back, the esc key", () => {
     render(<NotFound />);
     const h1s = screen.getAllByRole("heading", { level: 1 });
     expect(h1s).toHaveLength(1);
-    expect(h1s[0]).toHaveTextContent("This is not the page you are looking for.");
-    expect(screen.getByRole("link", { name: "See the work" })).toHaveAttribute("href", "/#work");
+    expect(h1s[0]).toHaveTextContent("Page not found");
+    expect(screen.getByRole("link", { name: /back to the home page/ })).toHaveAttribute("href", "/");
   });
+});
 
-  it("keeps the planet drawing out of the accessibility tree", () => {
-    const { container } = render(<NotFound />);
-    expect(container.querySelector("main > svg")).toHaveAttribute("aria-hidden", "true");
+describe("the recruiter layer", () => {
+  it("says the role and city on the first screen, and what each project is", async () => {
+    const { LaptopHero } = await import("./LaptopHero");
+    const { container } = render(<LaptopHero />);
+    expect(container.querySelector("#top")).toHaveTextContent("Front-end engineer in Jakarta");
+    expect(container.querySelector("#takar")).toHaveTextContent("Local-first restaurant system · built solo · React");
+  });
+  it("jumps to a project on its number key, but not while typing", async () => {
+    const { LaptopHero } = await import("./LaptopHero");
+    render(<LaptopHero />);
+    fireEvent.keyDown(window, { key: "2" });
+    await waitFor(() => expect(location.hash).toBe("#arus")); // jsdom follows a link on a later task
+    const field = document.body.appendChild(document.createElement("input"));
+    fireEvent.keyDown(field, { key: "3" });
+    await new Promise((done) => setTimeout(done));
+    expect(location.hash).toBe("#arus");
+    field.remove();
+  });
+  // setting the same hash twice does nothing, and a hash set by script leaves the bar's own link out of it
+  it("presses the bar's own key for a number, so a second press jumps again", async () => {
+    const { LaptopHero } = await import("./LaptopHero");
+    render(<LaptopHero />);
+    const click = vi.fn();
+    document.querySelector('a[aria-keyshortcuts="4"]')!.addEventListener("click", click);
+    fireEvent.keyDown(window, { key: "4" });
+    fireEvent.keyDown(window, { key: "4" });
+    expect(click).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(location.hash).toBe("#pixy"));
   });
 });

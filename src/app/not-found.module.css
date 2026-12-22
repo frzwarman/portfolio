@@ -1,122 +1,73 @@
-.nf {
+/* The 404: a full-screen poster like the projects' worlds, black, with the one red key on it. Sizes are in tokens.css, "case pages". */
+.lost {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  align-items: center;
-  gap: var(--s-5);
-  width: min(100% - var(--gutter) * 2, var(--page));
-  margin-inline: auto;
-  padding-block: var(--s-8) var(--s-10);
+  grid-template-rows: 1fr auto;
+  min-height: 100svh;
+  overflow: clip;
+  padding: var(--case-bar) var(--gutter) var(--s-7);
 }
-
-.copy {
-  grid-column: 1 / 8;
-  display: grid;
-  justify-items: start;
-  gap: var(--s-5);
+.lost ~ footer {
+  display: none; /* it ends on an esc key of its own, and this page is about the one that is lost */
 }
-.sticker {
-  padding: var(--s-1) var(--s-3);
-  border: var(--stroke-sticker);
-  border-radius: var(--r-pill);
-  background: var(--marigold);
-  box-shadow: var(--shadow-pop);
-  color: var(--on-accent);
-  font: 600 var(--t-label)/var(--lh-ui) var(--f-mono);
-  transform: rotate(var(--sticker-tilt));
-}
-.title {
-  font: 900 var(--t-display)/var(--lh-display) var(--f-wide);
-  letter-spacing: var(--tr-display);
-}
-.text {
-  max-width: var(--measure-short);
-  color: var(--ink-soft);
-}
-.actions {
+.no {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-5);
+  justify-content: center;
+  font-size: calc(var(--lost-no) / var(--lost-no-em));
 }
-
-/* the primary action: red fill, ink outline, a hard shadow that lifts under the hand and presses under the thumb */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  min-height: var(--hit);
-  padding: 0 var(--s-5);
-  border: var(--stroke-sticker);
-  border-radius: var(--r-pill);
-  background: var(--carbon);
-  color: var(--on-carbon);
-  font: 700 var(--t-body-sm)/1 var(--f-sans);
-  white-space: nowrap;
-  text-decoration: none;
-  box-shadow: var(--shadow-pop);
-  touch-action: manipulation;
-  transition:
-    transform var(--dur-pop) var(--ease-bounce),
-    box-shadow var(--dur-pop) var(--ease-out-soft);
+/* the fours, in characters */
+.no pre {
+  flex: none;
+  width: calc(var(--lost-no-em) * 1em);
+  margin: 0;
+  font: 400 1em / 1 var(--f-mono);
+  font-variant-ligatures: none;
 }
-.btn svg {
-  width: var(--s-4);
-  height: var(--s-4);
+.key {
+  position: relative; /* over the fours */
+  flex: none;
+  width: var(--lost-key);
+  margin: var(--lost-lap);
+  border-radius: var(--case-r);
+  rotate: var(--lost-tilt);
+  animation: drop var(--dur-pop-l) var(--ease-bounce) backwards;
 }
-.btn:hover {
-  transform: translate(var(--pop-lift), var(--pop-lift));
-  box-shadow: var(--shadow-pop-l);
-}
-.btn:active {
-  background: var(--carbon-deep);
-  transform: none;
-  box-shadow: var(--shadow-pop-press);
-}
-
-.link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--hit);
-  font: 600 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
-  color: var(--carbon);
-  text-decoration: underline;
-  text-decoration-thickness: var(--stroke-2);
-  text-underline-offset: var(--underline-offset);
-}
-.link:active {
-  color: var(--carbon-deep);
-  background: var(--carbon-wash);
-}
-
-/* the planet: flat token fills, ink outlines */
-.planet {
-  grid-column: 8 / -1;
-  justify-self: center;
-  width: var(--nf-planet);
+.key img {
+  display: block;
+  width: 100%;
   height: auto;
-  color: var(--ink);
-  transform: rotate(var(--sticker-tilt));
+  transition: transform var(--dur-pop) var(--ease-out-soft);
 }
-.body {
-  fill: var(--sky);
+@media (hover: hover) {
+  .key:hover img {
+    transform: translateY(calc(var(--hello-press) / 2));
+  }
 }
-.crater {
-  fill: var(--bright-card);
+.key:active img,
+.key[data-down] img {
+  transform: translateY(var(--hello-press));
 }
-.star {
-  fill: var(--marigold);
+.say {
+  max-width: var(--measure-short);
+  font: 500 var(--t-case-lead) / var(--lh-ui) var(--f-sans);
+  letter-spacing: var(--tr-h2);
+  text-wrap: balance;
 }
 
-@media (width < 48rem) {
-  .nf {
-    grid-template-columns: minmax(0, 1fr);
+/* upright: 4, esc, 4, from top to bottom */
+@media (aspect-ratio < 8/7) {
+  .no {
+    flex-direction: column;
+    font-size: calc(var(--lost-no-tall) / var(--lost-no-em));
   }
-  .copy,
-  .planet {
-    grid-column: 1;
+  .key {
+    width: var(--lost-key-tall);
+    margin: var(--lost-lap-tall);
   }
-  .planet {
-    grid-row: 1;
-    width: calc(var(--nf-planet) * 0.6);
+}
+
+@keyframes drop {
+  from {
+    transform: translateY(var(--lost-drop));
   }
 }

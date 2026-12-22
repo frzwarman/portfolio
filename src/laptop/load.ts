@@ -15,7 +15,9 @@ export type LaptopAssets = {
   images: (ImageBitmap | null)[];
 };
 
-export const SHOW_URL = "/models/mbp13.json";
+/** /models/* is cached for a day (next.config.mjs), so the show file and the model it names carry a version: bump it when either file changes. */
+const VERSION = "?v=11";
+export const SHOW_URL = `/models/mbp13.json${VERSION}`;
 
 const get = (url: string) => fetch(url).then((r) => (r.ok ? r : Promise.reject(new Error(`${url}: ${r.status}`))));
 // the shaders expect straight alpha and the file's own colour values
@@ -28,7 +30,7 @@ export async function loadLaptop(showUrl = SHOW_URL): Promise<LaptopAssets> {
     import("@/paper-gl/show"),
     get(showUrl).then((r) => r.json()),
   ]);
-  const [buf, envBlob] = await Promise.all([get(file.model).then((r) => r.arrayBuffer()), get(file.env.src).then((r) => r.blob())]);
+  const [buf, envBlob] = await Promise.all([get(file.model + VERSION).then((r) => r.arrayBuffer()), get(file.env.src).then((r) => r.blob())]);
   const model = parseGlb(buf);
   const show = prepareShow(file, model);
   const [env, images] = await Promise.all([

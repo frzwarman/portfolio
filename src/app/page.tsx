@@ -1,97 +1,68 @@
 import { About } from "@/components/home/About";
+import { Atlas } from "@/components/home/Atlas";
 import { Contact } from "@/components/home/Contact";
 import { LaptopHero } from "@/components/home/LaptopHero";
 import { archive } from "@/config/portfolio";
+import { SoundKey } from "@/sound/SoundKey";
+import { EarlierLoop } from "./EarlierLoop";
 import styles from "./page.module.css";
 
-/** A link that leaves the site, named by its visible words plus a hidden note. */
-function Out({ href, children }: { href: string; children: string }) {
+/** A link that leaves the site. Its visible word is the action; the piece's name follows for screen readers only, so the tile prints the name once. `whole` stretches it over its tile. */
+function Out({ href, verb, rest, whole }: { href: string; verb: string; rest: string; whole?: boolean }) {
   return (
-    <a className={styles.view} href={href} target="_blank" rel="noreferrer">
-      {children}
-      <span className="sr-only"> (opens in a new tab)</span>
+    <a className={whole ? `${styles.view} ${styles.whole}` : styles.view} href={href} target="_blank" rel="noreferrer">
+      {verb}
+      <span className="sr-only">{` ${rest} (opens in a new tab)`}</span>
       <svg viewBox="0 0 20 20" aria-hidden="true">
-        <path
-          d="M6 14 14 6M8 6h6v6"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        <path d="M6 14 14 6M8 6h6v6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </a>
   );
 }
 
 /**
- * The archive, credited honestly, before the contact: the hero's closing step links here. A tile shows its real
- * screenshot where the repo has one; otherwise its face is its name set large on a flat colour. Tiles alternate in width and tilt.
+ * The archive, credited honestly, before the contact: the hero's closing step links here. It is still night: pieces
+ * with a recording hang on the wall as large prints whose picture plays under the hand; pieces with only a repository
+ * are their names. The whole piece is its first link (the live site, else the source), so each address is one stop on
+ * the keyboard; a second link sits above it.
  */
-const shots: Record<
-  string,
-  { src: string; width: number; height: number; alt: string }
-> = {
-  Pokédex: {
-    src: "/assets/images/pokedex.png",
-    width: 800,
-    height: 400,
-    alt: "The Pokédex: a search box, a sort menu, type filters and a grid of coloured cards, one per Pokémon.",
-  },
-};
-
 function EarlierWork() {
   return (
-    <section
-      id="earlier"
-      className={styles.earlier}
-      aria-labelledby="earlier-heading"
-    >
+    <section id="earlier" className={styles.earlier} aria-labelledby="earlier-heading">
       <div className={styles.earlierInner}>
         <header className={styles.earlierHead}>
           <h2 id="earlier-heading" className={styles.heading}>
             Earlier work
           </h2>
-          <p className={styles.earlierLead}>
-            Smaller pieces outside the four products, each credited as what it
-            is.
-          </p>
+          <p className={styles.earlierLead}>Smaller pieces outside the four products, each credited as what it is.</p>
         </header>
         <ul className={styles.tiles} aria-labelledby="earlier-heading">
-          {archive.map((entry, i) => (
-            <li key={entry.name} className={styles.tile}>
-              {shots[entry.name] ? (
-                // eslint-disable-next-line @next/next/no-img-element -- a small fixed screenshot; nothing for the optimiser to do
-                <img
-                  className={styles.shot}
-                  loading="lazy"
-                  decoding="async"
-                  src={shots[entry.name].src}
-                  width={shots[entry.name].width}
-                  height={shots[entry.name].height}
-                  alt={shots[entry.name].alt}
-                />
-              ) : (
-                <p className={styles.face} aria-hidden="true">
-                  <span>{entry.name}</span>
-                  <span className={styles.no}>
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                </p>
-              )}
-              <div className={styles.body}>
-                <h3 className={styles.name}>{entry.name}</h3>
-                <p className={styles.note}>{entry.note}</p>
-                <p className={styles.links}>
-                  {entry.href && (
-                    <Out href={entry.href}>{`Visit ${entry.name}`}</Out>
-                  )}
-                  {entry.repository && (
-                    <Out
-                      href={entry.repository}
-                    >{`View the source of ${entry.name}`}</Out>
-                  )}
-                </p>
+          {archive.map((entry) => (
+            <li key={entry.name} className={`${styles.tile} ${entry.loop ? styles.reel : styles.type}`}>
+              <div className={styles.card}>
+                {entry.loop && (
+                  <div className={styles.screen}>
+                    <EarlierLoop src={entry.loop.src} poster={entry.loop.poster} name={entry.name} />
+                  </div>
+                )}
+                <div className={styles.body}>
+                  <h3 className={styles.name}>
+                    {entry.name.split(/(é)/).map((part) =>
+                      part === "é" ? (
+                        <span key={part} className={styles.acute}>
+                          <span>é</span>
+                        </span>
+                      ) : (
+                        part
+                      ),
+                    )}
+                  </h3>
+                  <p className={styles.note}>{entry.note}</p>
+                  <p className={styles.links}>
+                    {entry.href && <Out whole href={entry.href} verb="Visit" rest={entry.name} />}
+                    {entry.repository && <Out whole={!entry.href} href={entry.repository} verb="View the source" rest={`of ${entry.name}`} />}
+                  </p>
+                </div>
               </div>
             </li>
           ))}
@@ -105,11 +76,11 @@ export default function Home() {
   return (
     <main id="main" data-ground="cabin">
       <LaptopHero />
-      <div className={styles.rest}>
-        <About />
-      </div>
+      <About />
       <EarlierWork />
+      <Atlas />
       <Contact />
+      <SoundKey className={styles.sound} />
     </main>
   );
 }

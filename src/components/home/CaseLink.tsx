@@ -26,7 +26,8 @@ export function CaseLink({ href, className, children }: { href: string; classNam
       () =>
         new Promise<void>((resolve) => {
           router.push(href);
-          const wait = () => (location.pathname === href ? resolve() : setTimeout(wait));
+          const end = Date.now() + 3000; // a navigation that never lands must not poll for ever
+          const wait = () => (location.pathname === href || Date.now() > end ? resolve() : setTimeout(wait));
           wait();
         }),
     );

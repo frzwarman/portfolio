@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import { Spare } from "@/components/site/Spare";
 import { BOX, CHIT_BOXES, CHIT_RULES, CHIT_SUMMARY, CHIT_TEXT, TICK, TICK_PATH, type ChitText } from "./chit";
 import s from "./PaperGL.module.css";
 
@@ -63,7 +64,11 @@ export function PaperGL({ className = "", compact = false }: { className?: strin
             </svg>
           </div>
         </div>
-        {mount && mode !== "flat" && <PaperCanvas className={s.canvas} lifted={lifted} onLiftedChange={setLifted} onState={setMode} />}
+        {mount && mode !== "flat" && (
+          <Spare onFail={() => setMode("flat")}>
+            <PaperCanvas className={s.canvas} lifted={lifted} onLiftedChange={setLifted} onState={setMode} />
+          </Spare>
+        )}
       </div>
       <p className={s.sr}>{CHIT_SUMMARY}</p>
       <div className={s.foot}>

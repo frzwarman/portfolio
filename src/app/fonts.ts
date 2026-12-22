@@ -12,10 +12,10 @@ export const sans = localFont({
   display: "swap",
 });
 
-/** Figures and data only. */
+/** Figures, data, and everything drawn in characters: those need the face from its thinnest to its blackest. */
 export const mono = localFont({
   src: "../fonts/GeistMono-latin-var.woff2",
-  weight: "400 500",
+  weight: "100 900",
   variable: "--font-mono",
   display: "swap",
   preload: false,

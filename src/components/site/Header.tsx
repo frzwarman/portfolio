@@ -36,7 +36,8 @@ function Scrawl() {
 }
 
 export function Header() {
-  const current = currentHref(usePathname());
+  const pathname = usePathname();
+  const current = currentHref(pathname);
   return (
     <header className={styles.header}>
       <Link className={styles.name} href="/">
@@ -47,14 +48,18 @@ export function Header() {
       </Link>
       <nav aria-label="Main">
         <ul className={styles.list}>
-          {links.map(({ href, label }) => (
-            <li key={href}>
-              <Link className={styles.item} href={href} aria-current={href === current ? "true" : undefined}>
-                {label}
-                {href === current && <Scrawl />}
-              </Link>
-            </li>
-          ))}
+          {links.map(({ href, label }) => {
+            // to a place on this page: a plain link, whose jump the keyboard's focus follows. The router's only scrolls
+            const A = pathname === "/" && href.startsWith("/#") ? "a" : Link;
+            return (
+              <li key={href}>
+                <A className={styles.item} href={href} aria-current={href === current ? "true" : undefined}>
+                  {label}
+                  {href === current && <Scrawl />}
+                </A>
+              </li>
+            );
+          })}
         </ul>
       </nav>
     </header>

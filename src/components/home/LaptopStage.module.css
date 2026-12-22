@@ -1,11 +1,12 @@
 /*
-  The hero's stage (LaptopStage.tsx). The root fills the stage box that LaptopHero lays out.
+  The hero's stage (LaptopStage.tsx and the overlays it holds: HeldWindow, WordKeys, ProjectPins). The root fills the
+  stage box that LaptopHero lays out.
 
   Flow (the default; reduced motion, no script, small viewports): a column, the shut poster and the Touch Bar as a
   static list under it. On a portrait screen the poster is the whole 9:16 frame and the bar sits in its empty lower
   part, just under the laptop; the text below starts after the bar (see --laptop-flow-pull).
-  Pinned (wide and tall): poster, stills and canvas are stacked layers that fill the sticky box, and the bar floats
-  along its bottom edge. The engine (src/laptop/stage.ts) reports which layer shows through data-mode.
+  Pinned (wide and tall): the picture fills the sticky box, and the bar floats along its bottom edge. The engine
+  (src/laptop/stage.ts) reports which layer shows through data-mode.
 */
 
 .stage {
@@ -13,13 +14,18 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  max-height: 100svh; /* the box around it has the same cap, but Safari takes the 100% from before that */
 }
 
-/* ---------- the picture ---------- */
-.poster {
-  display: block;
+/* ---------- the picture: poster, stills, canvas and what is laid over them, framed as one ---------- */
+.picture {
+  position: relative;
   flex: 1 1 0;
   min-height: 0;
+}
+.poster {
+  display: block;
+  height: 100%;
 }
 .poster img,
 .stills img {
@@ -33,8 +39,10 @@
    ground never shows through between them (at p = 0 they are the same picture) */
 .stills,
 .stills picture,
-.floor,
-.canvas {
+.canvas,
+.over,
+.pins,
+.words {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -58,147 +66,258 @@
   transition: opacity 0s linear var(--dur-laptop-fade);
 }
 
-/* the contact shadow: a soft ellipse on the floor quad under the base (the script places it; live mode only) */
-.floor {
-  overflow: hidden;
+/* ---------- what is laid over the picture. Each piece is placed by the script, and hidden until it is ---------- */
+.over {
+  overflow: clip; /* a box is big before it is placed: never a sideways scroll */
   pointer-events: none;
-  transition: opacity var(--dur-laptop-fade) var(--ease-software-ui);
 }
-.stage:not([data-mode="live"]) .floor {
-  opacity: 0;
-}
-.contact {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: var(--laptop-floor-w);
-  height: var(--laptop-floor-h);
-  background: var(--laptop-contact);
-  transform-origin: 0 0;
-  visibility: hidden;
-}
-
-/* a pointer shortcut over the held window, placed by a matrix3d from its own box (the script reads this size) */
+/* laid on the picture by a matrix3d from its own box: the script reads this size, and min-height as the least it may
+   measure on the screen */
 .window,
-.hit {
+.pin,
+.word {
   position: absolute;
   top: 0;
   left: 0;
   width: var(--laptop-screen-w);
   height: var(--laptop-screen-h);
-  border-radius: var(--r-soft);
   transform-origin: 0 0;
-}
-.window,
-.windowTag {
-  visibility: hidden;
-}
-/* the held window's ring, in the window's own plane, and its chip (a sibling, square to the screen) */
-.window .plate {
-  transition:
-    opacity var(--dur-software-l) var(--ease-software-ui),
-    transform var(--dur-software-l) var(--ease-software-ui);
-}
-.windowTag {
-  pointer-events: none;
-}
-.windowTag .chip {
-  transition:
-    opacity var(--dur-software-l) var(--ease-software-ui),
-    transform var(--dur-software-l) var(--ease-software-ui);
-}
-@media (hover: hover) and (pointer: fine) {
-  .window:hover .plate,
-  .window:hover + .windowTag .chip {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* the scatter (bang to its hold): a link over each window, its ring, and its name chip, which stays square to the
-   screen; the script shows the layer, places each piece and tweens the ring and chip in on hover or focus */
-.scatter {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.hit {
   pointer-events: auto;
 }
-.hit:focus-visible {
-  outline: none; /* the ring below is the focus mark, drawn in the window's plane */
+.pin,
+.word {
+  min-height: var(--hit);
+  border-radius: var(--r-soft);
 }
-.plate {
+
+/* the held window: as big as a recording's frame, so the video is drawn from its own pixels, not from a thumbnail */
+.window {
+  width: var(--show-window-w);
+  height: var(--show-window-h);
+  border-radius: var(--r-soft);
+  overflow: hidden;
+}
+/* the project's recording, exactly on the window; shown once it plays, so the picture's own window shows until then */
+.clip {
   position: absolute;
   inset: 0;
-  border: var(--stroke-3) solid var(--marigold);
-  border-radius: inherit;
-  box-shadow: var(--shadow-pop);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   opacity: 0;
-  transform: scale(var(--laptop-plate-rest));
 }
-.tag {
+.clip[data-on] {
+  opacity: 1;
+}
+
+/* square to the screen, placed by the script's transform */
+.tag,
+.pause,
+.hint {
   position: absolute;
   top: 0;
   left: 0;
-  display: grid;
-  padding-bottom: var(--s-2);
-  translate: 0 -100%; /* above the window's corner; the script's transform places the corner */
 }
-/* the chip and, under it, its name at rest: one grid cell, the lit chip on top */
-.chip,
-.ghost {
-  grid-area: 1 / 1;
+.tag {
+  padding: var(--s-2); /* its air: the script keeps this box whole on the screen */
+}
+.name,
+.study,
+.hint > span {
   display: block;
-  padding: var(--s-1) var(--s-4);
   border: var(--stroke-sticker);
-  border-radius: var(--r-pill);
-  background: var(--marigold);
-  color: var(--on-accent);
+  background: var(--key, var(--bone));
+  color: var(--legend, var(--soot));
   box-shadow: var(--shadow-pop);
-  font-size: var(--t-h3);
-  line-height: 1.1;
   white-space: nowrap;
 }
-.chip {
-  position: relative;
-  z-index: 1;
+/* a project's name tag, in its own face and its number key's colour */
+.name {
+  padding: var(--s-1) var(--s-4) var(--s-2);
+  border-radius: var(--r-sticker);
+  font-size: var(--t-pin);
+  line-height: 1.1;
+  rotate: var(--sticker-tilt);
+}
+.pin:nth-of-type(even) + .tag .name {
+  rotate: var(--sticker-tilt-alt);
+}
+.win .tag {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.study {
+  padding: var(--s-1) var(--s-4);
+  border-radius: var(--r-pill);
+  font: 700 var(--t-body)/1.3 var(--f-wide); /* the free pack has one weight: the browser thickens it */
+}
+
+/* the ring round the thing a pointer or the keyboard is on, in the thing's own plane */
+.plate {
+  position: absolute;
+  inset: 0;
+  border: var(--stroke-3) solid var(--ink);
+  border-radius: inherit;
+  opacity: 0;
+  transform: scale(var(--laptop-plate-rest));
+}
+/* at rest a sticker's tag and the case study chip are folded away; a scattered window always shows its name */
+.study,
+.stk .name {
   opacity: 0;
   transform: translateY(var(--laptop-chip-lift));
 }
-/* every window shows its name while the scatter is on, quietly, so it reads as something to point at; the hovered
-   or focused one lights up over it */
-.ghost {
-  border-color: var(--rule-strong);
-  background: var(--bright-card);
-  color: var(--ink-soft);
+@media (prefers-reduced-motion: no-preference) {
+  .clip {
+    transition: opacity var(--dur-software-l) var(--ease-software-ui);
+  }
+  .plate,
+  .name,
+  .study {
+    transition:
+      opacity var(--dur-software-l) var(--ease-software-ui),
+      transform var(--dur-pop) var(--ease-bounce);
+  }
+}
+.pin:focus-visible {
+  outline: none; /* the ring is the focus mark */
   box-shadow: none;
 }
-/* a touch screen has no hover: every name shows lit for as long as the scatter does, so a tap knows where it goes */
-@media (pointer: coarse) {
-  .chip {
+/* with a line of the ground's colour on either side: on a window as dark, or as light, as the ring it could not be seen */
+.pin:focus-visible .plate {
+  opacity: 1;
+  outline: var(--stroke-2) solid var(--counter);
+  box-shadow: inset 0 0 0 var(--stroke-2) var(--counter);
+  transform: none;
+}
+.stk .pin:focus-visible + .tag .name {
+  opacity: 1;
+  transform: none;
+}
+.win .pin:focus-visible + .tag .name {
+  transform: translate(var(--pop-lift), var(--pop-lift));
+}
+@media (hover: hover) and (pointer: fine) {
+  .window:hover .plate,
+  .pin:hover .plate,
+  .pin:has(+ .tag:hover) .plate,
+  .window:hover + .tag .study,
+  .stk .pin:hover + .tag .name {
     opacity: 1;
     transform: none;
   }
-  .ghost {
-    visibility: hidden;
+  .win .pin:hover + .tag .name,
+  .win .tag:hover .name {
+    transform: translate(var(--pop-lift), var(--pop-lift)) scale(var(--laptop-tag-lift));
   }
 }
 
-/* ---------- the Touch Bar: a sticker strip of flat keys on the bright ground; the lit key is a marigold sticker ---------- */
-.bar {
-  position: relative; /* holds the fill; offsets apply only once it floats */
-  left: 0;
+/* pause and play, in the held window's lower right corner: a small round sticker in a full-size target */
+.pause {
+  display: grid;
+  place-items: center;
+  width: var(--hit);
+  height: var(--hit);
+  translate: -100% -100%;
+  color: var(--ink);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.pause:focus-visible {
+  border-radius: var(--r-pill);
+}
+/* the card's own pause button has no look: this one shows its focus */
+:global([data-laptop-pin]):has(:global([data-pause]):focus-visible) .pause {
+  outline: var(--stroke-2) solid var(--focus);
+  outline-offset: var(--focus-gap);
+  border-radius: var(--r-pill);
+  box-shadow: var(--focus-halo);
+}
+.pause::before {
+  content: "";
+  position: absolute;
+  inset: var(--s-1);
+  border: var(--stroke-sticker);
+  border-radius: var(--r-pill);
+  background: var(--soot-panel);
+}
+.pause svg {
+  position: relative;
+  width: var(--s-4);
+  height: var(--s-4);
+  fill: currentColor;
+}
+.arrow,
+.pause[data-stopped] .bars {
+  visibility: hidden;
+}
+.pause[data-stopped] .arrow {
+  visibility: inherit;
+}
+
+/* the word keys: the caps are the picture's own, so the button on them has no look but its focus ring */
+.word {
+  width: var(--laptop-word-w);
+  height: var(--laptop-word-h);
+  cursor: pointer;
+}
+/* the hint sits above the last letter and never over one; it is for a mouse, which has a keyboard beside it */
+.hint {
+  display: none;
+  padding-bottom: var(--s-2);
+  translate: -100% -100%;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hint[data-on] {
+    display: block;
+  }
+}
+.hint > span {
+  padding: var(--s-1) var(--s-3);
+  border-radius: var(--r-soft);
+  font: 500 var(--t-label)/var(--lh-ui) var(--f-mono);
+  rotate: var(--sticker-tilt);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hint[data-on] > span {
+    animation: hint var(--dur-pop-l) var(--ease-bounce) backwards;
+  }
+}
+@keyframes hint {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* ---------- the Touch Bar: the laptop's own number row as a strip of flat keys. esc is the red key, each project has
+   the colour of the number key its world opens from, and the lit key is filled with it ---------- */
+.row {
+  position: relative;
+  left: 0; /* from edge to edge of the stage once it floats */
   right: 0;
-  width: min(100% - var(--gutter) * 2, var(--laptop-bar-w));
+  display: flex;
+  justify-content: center;
+  gap: var(--s-3);
+  margin: var(--laptop-bar-gap) var(--gutter) 0;
+  pointer-events: none; /* the picture is there beside the bar */
+}
+.bar,
+.sound {
+  opacity: var(--laptop-bar-on, 1);
+  pointer-events: auto;
+}
+.sound {
+  display: flex; /* as high as the bar */
+}
+.bar {
+  position: relative; /* holds the fill */
+  flex: 0 1 var(--laptop-bar-w);
   height: var(--laptop-bar);
-  margin: var(--laptop-bar-gap) auto 0;
   padding: var(--stroke-3);
   border: var(--stroke-sticker);
   border-radius: var(--r-sticker);
-  background: var(--bright-card);
+  background: var(--soot-panel);
   box-shadow: var(--shadow-pop);
-  container-type: inline-size;
 }
 .keys {
   display: flex;
@@ -214,104 +333,51 @@
   flex: 1;
   align-items: center;
   justify-content: center;
-  gap: var(--s-1);
+  gap: var(--s-2);
   min-width: var(--hit);
   min-height: var(--hit);
-  padding-inline: var(--s-1);
-  border-radius: var(--laptop-key-r);
-  background: transparent;
-  font: 500 var(--t-label)/1 var(--f-sans);
+  padding-inline: var(--s-2);
+  border-radius: calc(var(--r-sticker) - var(--stroke-3) - var(--stroke-2));
+  font: 700 var(--t-label)/1 var(--f-wide); /* the free pack has one weight: the browser thickens it */
   color: var(--ink);
   text-decoration: none;
   white-space: nowrap;
   transition: background-color var(--dur-software) var(--ease-software-ui);
 }
-.no {
-  font-family: var(--f-mono);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-soft);
+/* a keycap: its colour, an ink edge, and a little depth under it */
+.cap {
+  display: grid;
+  place-items: center;
+  min-width: var(--laptop-cap);
+  height: var(--laptop-cap);
+  padding-inline: var(--s-1);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--laptop-key-r);
+  background: var(--key, var(--blood)); /* the first is esc */
+  box-shadow: 0 var(--stroke-2) 0 var(--drop);
+  color: var(--legend, var(--bone));
+  font: 500 var(--t-label)/1 var(--f-mono);
 }
 @media (hover: hover) and (pointer: fine) {
   .key:hover {
-    background: var(--bright-deep);
+    background: var(--soot-well);
   }
 }
-/* pressed: the system's pressed fill and text, and the key sinks a hairline into the bar */
+/* the docked step's key is lit: bone all over, its cap keeps its colour */
+.key[aria-current] {
+  background: var(--bone);
+  color: var(--soot);
+}
+.key[aria-current] .cap {
+  border-color: var(--soot);
+}
+/* pressed: the cap goes down onto its depth, and a key without one sinks a hairline */
 .key:active {
-  background: var(--carbon-wash);
-  color: var(--carbon-deep);
   translate: 0 var(--hair);
 }
-.sub {
-  display: none;
-}
-/* the docked step's key is lit: a filled key, heavier type */
-.key[aria-current] {
-  background: var(--marigold);
-  color: var(--on-accent);
-  font-weight: 700;
-}
-.key[aria-current] .no {
-  color: inherit;
-}
-/* where the seven keys cannot all carry numbers and names, the project keys keep the numbers and the names stay in the
-   accessible name, so every label is body size; esc says where it goes under its own label */
-@container (width < 30rem) {
-  .name {
-    position: absolute;
-    width: var(--hair);
-    height: var(--hair);
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .key {
-    padding-inline: 0;
-  }
-  .esc {
-    gap: var(--s-1);
-  }
-  .sub {
-    display: inline;
-    color: var(--ink-soft);
-  }
-  .key[aria-current] .sub {
-    color: inherit;
-  }
-  /* seven 44px keys with 12px+ labels do not always fit one row: the row wraps between keys (never inside one),
-     each key keeps its 44px with a gap beside it */
-  .keys {
-    gap: var(--s-1);
-    height: auto;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .keys li {
-    flex: 0 0 auto;
-  }
-  .key {
-    flex: none;
-    padding-inline: var(--s-2);
-    font-size: var(--t-label);
-  }
-}
-
-/* the bar grows to a second row when seven keys do not fit one (it sits at the bottom, so it grows upward) */
-@media (width < 30rem) {
-  .bar {
-    height: auto;
-    min-height: var(--laptop-bar);
-  }
-}
-
-/* a narrow phone: the strip runs edge to edge, so seven keys keep their 44px */
-@media (width < 23rem) {
-  .bar {
-    width: 100%;
-    padding-inline: 0;
-    border-inline: 0;
-    border-radius: 0;
-  }
+.key:active .cap {
+  translate: 0 var(--stroke);
+  box-shadow: none;
 }
 
 /* progress through the show, as a red line along the bar's lower edge: decorative, scaleX only */
@@ -327,60 +393,43 @@
 }
 /* flow, portrait: the bar sits in the frame's empty part, just under the laptop (the subject ends near 52%) */
 @media (aspect-ratio < 8/7) {
-  .bar {
+  .row {
     position: absolute;
     top: calc(100% + var(--laptop-flow-pull) - var(--laptop-bar) - var(--laptop-bar-gap));
     margin-top: 0;
+  }
+  /* a phone has only the sound key, and the first poster lies over the frame's foot: it stands where the bar would */
+  .sound {
+    --sound-bottom: calc(var(--laptop-bar-gap) - var(--laptop-flow-pull));
   }
 }
 
 /* ---------- pinned: wide and tall ----------
    The same conditions as the pinned block in LaptopHero.module.css (a test keeps the two in step). */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 60rem) and (height >= 45rem),
-  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem),
-  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) {
-  .bar {
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 60rem) and (height >= 45rem),
+  screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem),
+  screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) {
+  .row {
     position: absolute;
     top: auto;
     bottom: var(--laptop-bar-gap);
     margin-top: 0;
   }
+  .sound {
+    --sound-bottom: initial;
+  }
   /* the framed picture slides past the right edge on the widest screens: no sideways scroll for it */
   .stage {
     overflow-x: clip;
   }
-  /* the framing: the picture (poster, stills, floor and scene together, so they always agree) scales and slides by the
-     script's --laptop-in and --laptop-out; the tokens leave it as it is unless a layout below says otherwise */
-  .poster,
-  .stills,
-  .floor,
-  .canvas {
-    transform: translate(calc(var(--laptop-out, 0) * var(--laptop-out-x)), calc(var(--laptop-in, 1) * var(--laptop-in-y) + var(--laptop-out, 0) * var(--laptop-out-y)))
+  /* the framing: the picture scales and slides as the script's --laptop-in, --laptop-boot, --laptop-out and --laptop-drop go
+     from 0 to 1 (LaptopStage.tsx). In the four worlds all of them are 0: there it is exactly the stage */
+  .picture {
+    transform: translate(
+        calc(var(--laptop-out, 0) * var(--laptop-out-x)),
+        calc(var(--laptop-in, 1) * var(--laptop-in-y) + var(--laptop-boot, 0) * var(--laptop-boot-y) + var(--laptop-out, 0) * var(--laptop-out-y) + var(--laptop-drop, 1) * var(--laptop-drop-y))
+      )
       scale(calc(1 - var(--laptop-in, 1) * (1 - var(--laptop-in-scale)) - var(--laptop-out, 0) * (1 - var(--laptop-out-scale))));
-  }
-}
-
-/* wide: the statement and its row sit above and below a smaller shut laptop, and at the end the laptop closes in the
-   right-hand part of the stage while the closing text takes the column on the left (the same conditions as wide in
-   LaptopHero.module.css) */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 60rem) and (height >= 45rem),
-  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem) {
-  .stage {
-    --laptop-in-scale: var(--laptop-in-scale-wide);
-    --laptop-out-scale: var(--laptop-out-scale-wide);
-    --laptop-out-x: var(--laptop-out-x-wide);
-  }
-}
-
-/* tall: the shut laptop sits a little smaller between the statement and the row under it, and the closing laptop
-   shrinks and rises so the closing text docks under it (the same conditions as tall in
-   LaptopHero.module.css) */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) {
-  .stage {
-    --laptop-in-scale: var(--laptop-in-scale-tall);
-    --laptop-in-y: var(--laptop-in-y-tall);
-    --laptop-out-scale: var(--laptop-out-scale-tall);
-    --laptop-out-y: var(--laptop-out-y-tall);
   }
 }
 
@@ -401,26 +450,26 @@
   }
 }
 
-/* phones: no Touch Bar; the header's links and the page's own scroll do the navigating */
-@media (width < 40rem) {
+/* phones, and any window too narrow for the whole Touch Bar: none; the header's links and the page's own scroll do the
+   navigating. The sound key stands by itself in the lower right corner, the one that no step's small text or link reaches */
+@media (width < 48rem) {
+  .row {
+    display: contents;
+  }
   .bar {
     display: none;
   }
-}
-
-/* phones, pinned: the whole picture sits lower, so the room is shared above and below it instead of left under the text */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) and (width < 40rem) {
-  .stage {
-    translate: 0 var(--laptop-drop-phone);
-    --laptop-in-scale: var(--laptop-in-scale-phone);
-    --laptop-in-y: var(--laptop-in-y-phone);
-    --laptop-out-y: var(--laptop-out-y-phone);
+  .sound {
+    position: absolute;
+    right: var(--gutter);
+    bottom: var(--sound-bottom, var(--s-2));
+    visibility: var(--sound-seen, visible);
   }
 }
-
-/* the owner's display face on everything that is a name, a button or a label; running text stays in the sans */
-.chip,
-.key {
-  font-family: var(--f-wide);
-  font-weight: 700; /* the free pack has one weight: the browser thickens it */
+/* the smallest phones: in the very corner, clear of a card's links */
+@media (width < 22.5rem) {
+  .sound {
+    right: var(--s-1);
+    bottom: var(--sound-bottom, var(--s-1));
+  }
 }

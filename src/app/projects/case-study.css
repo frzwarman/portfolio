@@ -1,487 +1,1098 @@
-/* Case-study reading layout: opaque surfaces and normal document flow. Every value comes from tokens.css. */
+/*
+  Case studies. A study opens on its project's poster from the home page, is read in bone on soot, and ends on the next
+  world's poster. Every value comes from tokens.css: the "case pages" block, one set per [data-case]. The shapes behind
+  the machines are drawn in characters (src/components/projects/ascii.ts).
+
+  Three widths of page: narrow (the index is a row of keys that sticks to the top), 64rem and up (the index is a column),
+  and for the posters portrait or landscape, by the same 8/7 the stills and the home page switch at.
+*/
 .case-study {
-  --case-accent: var(--accent);
-  --case-face: var(--f-sans); /* set per product on the root from its own --f-<slug> */
-  --case-ease: var(--dur-software) var(--ease-software-ui);
-  --case-wrap: min(100% - var(--gutter) * 2, var(--page));
-  min-height: 100dvh;
+  --u: var(--case-unit);
+  container-type: inline-size; /* 100cqw is the page without its scrollbar */
+  overflow-x: clip; /* the full-width bands reach past their column */
 }
-.case-study :focus-visible {
-  outline-color: var(--case-accent);
+/* a character is 0.6 as wide as its line is high: a drawing's font size is its width over its columns' --em */
+.case-study pre {
+  margin: 0;
+  font: 400 1em / 1 var(--f-mono);
+  font-variant-ligatures: none;
+}
+.case-art {
+  container-type: inline-size;
+  overflow: clip;
+}
+.case-art pre {
+  font-size: calc(100cqw / var(--em));
 }
 
-/* ---- Hero: the product name in its own face, over the laptop frame the home page shows ---- */
-.case-hero {
+/* ---- The poster ---- */
+.world {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
   display: grid;
-  width: var(--case-wrap);
-  margin-inline: auto;
-  padding-block: var(--s-9) var(--s-7);
+  grid-template-columns: 100%;
+  grid-auto-rows: max-content;
+  min-height: 100svh;
+  padding-top: var(--case-bar);
+  background: var(--w-ground);
+  color: var(--ink);
 }
-.case-hero > * {
-  grid-area: 1 / 1;
+.world__name {
+  margin: 0;
+  color: var(--w-name);
+  font: 400 var(--w-size) / 1 var(--case-face);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.world__still {
+  display: block;
+  position: relative;
+  z-index: 1; /* over the name, as the live machine is; the words are over both */
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.world__still img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* the sea, or the sun, in characters */
+.case-study .world__shape {
+  position: absolute;
+  z-index: -1;
+  color: var(--w-glyph);
+  font-size: calc(var(--w-sun) * var(--u) / var(--case-sun-em));
+}
+.case-study .world--arus .world__shape {
+  background: var(--world-sea);
+  font-size: var(--case-sea-type);
+}
+.world--takar .world__name {
+  rotate: var(--w-tilt);
+}
+
+/* the words */
+.case-location {
+  font: 500 var(--t-label) / var(--lh-ui) var(--f-mono);
+}
+.case-positioning {
+  font: 500 var(--t-case-say) / var(--lh-head) var(--f-sans);
+  letter-spacing: var(--tr-h3);
+  text-wrap: balance;
+}
+.case-role {
+  font-size: var(--t-body);
+  line-height: var(--lh-ui);
 }
 .case-hero__text {
   position: relative;
-  z-index: 1;
-  align-self: center;
-  max-width: var(--laptop-col);
-}
-.case-shot {
-  display: block;
-  width: 100%;
-  height: auto;
-  mix-blend-mode: multiply; /* the frame's white studio ground takes the page's ground */
-}
-.case-location {
-  margin: 0;
-  color: var(--ink-soft);
-  font: var(--t-label)/var(--lh-body) var(--f-mono);
-}
-.case-hero h1 {
-  margin: var(--s-2) 0 0;
-  font: var(--t-display)/var(--lh-display) var(--case-face);
-  letter-spacing: var(--tr-display);
-}
-.case-formerly {
-  margin: var(--s-3) 0 0;
-  color: var(--ink-soft);
-}
-.case-positioning {
-  max-width: var(--measure-cap);
-  margin: var(--s-5) 0 var(--s-6);
-  font-size: var(--t-h3);
-  letter-spacing: var(--tr-h3);
-  line-height: var(--lh-head);
-  text-wrap: balance;
+  z-index: 2;
+  display: grid;
+  align-content: start;
+  gap: var(--s-3);
+  max-width: var(--case-words-tall);
+  padding: var(--s-4) var(--gutter) var(--s-6);
 }
 .case-hero__links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s-4) var(--s-6);
-}
-.case-hero__links a {
-  display: inline-flex;
-  gap: var(--s-6);
   align-items: center;
-  min-height: var(--hit);
-  padding: var(--s-2) 0;
-  border-bottom: var(--hair) solid var(--case-accent);
-  font-size: var(--t-body-sm);
+  gap: var(--s-2) var(--s-5);
 }
 
-/* ---- Body: a section index beside the reading column ---- */
-.case-layout {
-  display: grid;
-  grid-template-columns: var(--col-key-l) minmax(0, var(--measure));
-  justify-content: space-between;
-  gap: var(--s-8);
-  width: var(--case-wrap);
+/* the one button of these pages: a squared tag in the text's own colour. Under the hand the two change places */
+.case-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+  padding-inline: var(--s-5);
+  border: var(--stroke-2) solid var(--carbon);
+  border-radius: var(--r-pill);
+  background: var(--carbon);
+  color: var(--on-carbon);
+  font: 600 var(--t-case-tag) / 1 var(--f-sans);
+  text-decoration: none;
+}
+@media (hover: hover) { /* a tap would leave it on */
+  a.case-pill:hover,
+  .case-next:hover .case-pill {
+    background: var(--w-ground);
+    color: var(--carbon);
+  }
+}
+.case-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: var(--stroke-2);
+  text-underline-offset: var(--underline-offset);
+}
+@media (hover: hover) {
+  .case-link:hover {
+    text-decoration-thickness: var(--stroke-3);
+  }
+}
+
+/* the page's ending is the next study's poster, all of it one link */
+.case-next {
+  color: var(--ink);
+  text-decoration: none;
+}
+.case-next:focus-visible {
+  outline-offset: calc(var(--s-3) * -1);
+}
+.case-next .case-pill {
+  z-index: 2;
+  justify-self: start;
+  margin: 0 var(--gutter) var(--s-5);
+  padding: var(--s-4) var(--s-6);
+}
+.case-next .world__still {
+  transition: transform var(--dur-pop-l) var(--ease-out-soft);
+}
+@media (hover: hover) {
+  .case-next:hover .world__still {
+    transform: translateY(var(--case-next-lift));
+  }
+}
+
+/* landscape: the machine stands where it stands on the home page, its frame on the poster's foot (Pixy's hangs from the top edge) */
+@media (aspect-ratio >= 8/7) and (width >= 60rem) {
+  .world {
+    display: block;
+    min-height: max(100svh, var(--case-frame) + var(--case-bar));
+    padding: 0;
+  }
+  .world__still {
+    position: absolute;
+    inset: auto 0 0;
+    width: auto;
+  }
+  .world__name {
+    position: absolute;
+    top: calc(var(--case-bar) + var(--w-name-y) * var(--u));
+    left: calc(var(--w-name-x) * var(--u));
+  }
+  .world__shape {
+    left: calc(var(--w-sun-x) * var(--u));
+    bottom: calc(var(--w-sun-y) * var(--u));
+  }
+  .case-hero__text,
+  .case-next .case-pill {
+    position: absolute;
+    top: calc(var(--case-bar) + var(--w-text-y) * var(--u));
+    left: var(--w-text-x);
+  }
+  .case-hero__text {
+    width: var(--w-text-w);
+    padding: 0;
+  }
+  .case-next .case-pill {
+    margin: 0;
+  }
+  /* the sea's hard, level edge, and the name standing in it */
+  .world--arus .world__shape {
+    inset: auto 0 0;
+    height: calc(var(--w-sea) * var(--u));
+  }
+  .world--arus .world__name {
+    top: auto;
+    bottom: calc(var(--w-name-y) * var(--u));
+  }
+  .world--pixy .world__still {
+    inset: 0 0 auto;
+  }
+  .world--pixy .world__shape {
+    top: calc(var(--w-sun-y) * var(--u));
+    bottom: auto;
+  }
+  /* up the left edge, like the lettering on film */
+  .world--pixy .world__name {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    transform-origin: 0 100%;
+    translate: calc(1em + var(--w-name-x) * var(--u)) calc(var(--w-name-y) * var(--u));
+    rotate: -90deg;
+  }
+}
+
+/* portrait: the still is cropped to the half its object stands in, and the words follow in the page */
+@media (aspect-ratio < 8/7) {
+  .world__still {
+    width: calc(100 * var(--u));
+    aspect-ratio: var(--w-crop);
+    margin-inline: auto 0;
+  }
+  .world__still img {
+    object-position: 50% var(--w-crop-y);
+  }
+  .world__name {
+    margin-left: calc(var(--w-name-x) * var(--u));
+  }
+  .world--takar .world__still {
+    margin-block: calc(var(--w-lap) * var(--u)) calc(var(--w-lift) * var(--u));
+  }
+  .world--arus .world__still {
+    order: -1;
+  }
+  .world--arus .world__shape {
+    inset: calc(var(--case-bar) + var(--w-sea) * var(--u)) 0 0;
+  }
+  .world--arus .world__name {
+    margin-top: calc(var(--w-lap) * var(--u));
+  }
+  .world:is(.world--siteos, .world--pixy) {
+    grid-template-rows: auto auto 1fr; /* the last of the three stands on the foot of the screen */
+  }
+  .world--siteos .world__still {
+    order: 1;
+    align-self: end;
+  }
+  .world--siteos .world__shape {
+    left: calc(var(--w-sun-x) * var(--u));
+    bottom: calc(var(--w-sun-y) * var(--u));
+  }
+  .world--pixy {
+    padding-top: 0;
+  }
+  .world--pixy .world__still {
+    order: -1;
+  }
+  .world--pixy .world__shape {
+    left: calc(var(--w-sun-x) * var(--u));
+    top: calc(var(--w-sun-y) * var(--u));
+  }
+  .world--pixy .world__name {
+    order: 1;
+    align-self: end;
+    margin-bottom: calc(var(--w-name-y) * var(--u));
+  }
+  /* the ending has no header to clear and no words to carry: it is as tall as its name and its object */
+  .case-next {
+    --case-bar: var(--s-7);
+    min-height: 0;
+  }
+  .case-next:is(.world--arus, .world--pixy) .case-pill {
+    margin-top: var(--s-5);
+  }
+  .case-next.world--arus .case-pill {
+    order: 1;
+    margin-block: var(--s-4) var(--s-8);
+  }
+  .case-next.world--takar .world__still {
+    margin-bottom: 0;
+  }
+}
+
+/* a tablet held upright takes the landscape still, drawn wider than the page: its empty side runs off the screen */
+@media (aspect-ratio < 8/7) and (width >= 40rem) {
+  .world__still {
+    width: calc(var(--w-zoom) * var(--u));
+    aspect-ratio: 16 / 9;
+    margin-left: calc(var(--w-shift) * var(--u));
+  }
+  .world--takar {
+    grid-template-rows: auto auto 1fr;
+  }
+  .world--takar .world__still {
+    order: 1;
+    align-self: end;
+  }
+  .world--siteos .world__still {
+    margin-top: calc(var(--w-lap) * var(--u));
+  }
+  /* the P's flourish stands higher than its line: the button keeps clear of it */
+  .world--pixy .world__name {
+    margin-top: var(--s-7);
+  }
+}
+
+/* ---- The body: the index beside or above the sections ---- */
+.case-body {
+  width: min(100% - var(--gutter) * 2, var(--page));
   margin-inline: auto;
 }
 .case-index {
   position: sticky;
-  top: var(--s-6);
-  align-self: start;
-  display: grid;
-  border-left: var(--hair) solid var(--case-accent);
-  padding-left: var(--s-4);
+  z-index: 2;
+  top: 0;
+  display: flex;
+  overflow-x: auto;
+  margin-inline: calc(var(--gutter) * -1);
+  padding-inline: calc(var(--gutter) - var(--s-3));
+  border-bottom: var(--case-rule);
+  background: var(--soot);
+  scroll-behavior: smooth;
+  scrollbar-width: none;
 }
 .case-index a {
+  flex: none;
   display: flex;
   align-items: center;
   min-height: var(--hit);
-  color: var(--ink-soft);
-  font-size: var(--t-label);
-  line-height: var(--lh-ui);
+  margin-block: var(--s-1);
+  padding-inline: var(--s-3);
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  font: 500 var(--t-label) / var(--lh-ui) var(--f-sans);
+  text-decoration: none;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .case-index a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: var(--stroke-2);
+    text-underline-offset: var(--underline-offset);
+  }
+}
+.case-index a[aria-current] {
+  background: var(--carbon);
+  color: var(--on-carbon);
 }
 .case-content {
+  isolation: isolate;
   min-width: 0;
 }
 .case-section {
-  padding: var(--s-7) 0;
-  border-top: var(--hair) solid var(--rule);
-  scroll-margin-top: var(--s-5);
+  position: relative;
+  padding-block: var(--case-room);
+  scroll-margin-top: calc(var(--case-strip) + var(--s-6));
+}
+/* there the index is a strip across the top: Shift+Tab must not leave the focus under it */
+@media (width < 64rem) {
+  .case-content :is(a, summary, video) {
+    scroll-margin-top: calc(var(--case-strip) + var(--s-3));
+  }
+}
+.case-section:not(.case-band) + .case-section:not(.case-band),
+.case-hard + .case-section {
+  padding-top: 0;
+}
+.case-section p,
+.case-section dd {
+  max-width: var(--measure);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
 }
 .case-section h2 {
-  margin: 0 0 var(--s-5);
-  font-size: var(--t-h2);
-  font-weight: 450;
-  line-height: var(--lh-head);
+  margin: 0 0 var(--s-6);
+  padding-top: var(--s-4);
+  border-top: var(--rule-bold);
+  font: 400 var(--t-case-h2) / var(--lh-case-h2) var(--f-tall);
+  letter-spacing: 0;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.case-section h3,
+.case-constraints dt {
+  margin: 0;
+  font: 600 var(--t-case-head) / var(--lh-head) var(--f-sans);
   letter-spacing: var(--tr-h2);
   text-wrap: balance;
 }
-.case-section h3 {
-  margin: 0;
-  font-size: var(--t-body);
-  font-weight: 550;
+.case-section .case-lead {
+  max-width: none;
+  margin-bottom: var(--s-5);
+  font-size: var(--t-case-lead);
+  font-weight: 500;
+  line-height: var(--lh-ui);
+  letter-spacing: var(--tr-h2);
+  text-wrap: pretty;
 }
-.case-section p, .case-section dd {
-  max-width: var(--measure);
+#problem .case-lead {
+  font-size: var(--t-case-problem);
+  line-height: var(--lh-head);
+  text-wrap: balance;
+}
+/* data is set in the mono, like a sleeve's credits */
+.case-facts dt,
+.case-decision dt,
+.case-section .case-failures__head {
   color: var(--ink-soft);
-  font-size: var(--t-body);
-  line-height: var(--lh-body);
-}
-.case-section .case-lede {
-  color: var(--ink);
-}
-.case-section .case-lede + .case-lede {
-  margin-top: var(--s-4);
-}
-.case-index a, .case-footer a, .case-hero__links a, .case-sources a {
-  transition: color var(--case-ease);
-}
-.case-index a:hover, .case-hero__links a:hover, .case-sources a:hover, .case-footer a:hover {
-  color: var(--case-accent);
+  font: 500 var(--t-mono) / var(--lh-ui) var(--f-mono);
 }
 
-.case-facts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--s-5);
-  margin: var(--s-6) 0 0;
-}
-.case-facts > div:last-child {
-  grid-column: 1 / -1;
-}
-.case-facts dt, .case-constraints dt, .case-decisions dt {
-  margin-bottom: var(--s-2);
-  color: var(--case-accent);
-  font-size: var(--t-label);
-}
-.case-facts dd, .case-constraints dd, .case-decisions dd {
-  margin: 0;
-}
-.case-constraints {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 var(--s-6);
-  margin: 0;
-}
-.case-constraints > div {
-  padding: var(--s-4) 0;
-  border-top: var(--hair) solid var(--rule);
-}
-
-/* ---- Architecture flow ---- */
-.architecture-flow {
-  margin: var(--s-6) 0 var(--s-7);
-}
-.architecture-flow .architecture-flow__hint {
-  font-size: var(--t-label);
-}
-.architecture-flow__steps {
-  list-style: none;
-  margin: var(--s-5) 0 0;
-  padding: 0;
-}
-.architecture-flow__steps > li {
+/* ---- The three facts, each time in the world's own shape, signed with its word in loose keys ---- */
+.case-show {
   position: relative;
-  padding: 0 0 var(--s-6);
+  margin-block: var(--case-gap-show);
 }
-.architecture-flow__steps > li:not(:last-child)::after {
-  position: absolute;
-  content: "";
-  left: 50%;
-  bottom: var(--s-1);
-  height: var(--s-5);
-  border-left: var(--hair) solid var(--case-accent);
+.case-three {
+  display: grid;
+  gap: var(--s-3);
 }
-.architecture-node {
-  border: var(--hair) solid var(--rule);
-  border-left: var(--stroke-2) solid var(--case-accent);
-  background: var(--ground-deep);
+.case-three li {
+  font: 500 var(--t-case-fact) / var(--lh-head) var(--f-sans);
+  letter-spacing: var(--tr-h2);
+  text-wrap: balance;
 }
-.architecture-flow__steps > li.architecture-flow__step--branched::after {
-  content: none;
-}
-.architecture-node summary, .case-failures summary {
+.case-section .case-caps {
+  --cap: var(--case-cap);
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--s-4);
-  min-height: var(--row);
-  padding: var(--s-4) var(--s-5);
-  font-size: var(--t-body-sm);
+  gap: calc(var(--cap) * 0.12);
+  max-width: none;
+}
+.case-caps i {
+  display: grid;
+  place-items: center;
+  width: var(--cap);
+  aspect-ratio: 1;
+  border-radius: var(--case-cap-r);
+  background: var(--case-cap-top);
+  box-shadow: var(--case-cap-edge);
+  color: var(--bone);
+  font: 500 calc(var(--cap) * 0.36) / 1 var(--f-sans);
+}
+.case-caps .case-caps__esc {
+  width: calc(var(--cap) * 1.5);
+  aspect-ratio: auto;
+  background: var(--blood);
+  box-shadow: var(--case-cap-edge-esc);
+  font-size: calc(var(--cap) * 0.26);
+}
+
+/* lunch: a metal tray and its compartments */
+[data-case="takar"] .case-show,
+[data-case="takar"] .case-clip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-3);
+  padding: var(--s-3);
+  border-radius: calc(var(--case-r) + var(--s-3));
+  background: var(--case-metal);
+}
+[data-case="takar"] .case-three li,
+[data-case="takar"] .case-clip figcaption {
+  padding: var(--s-5);
+  border-radius: var(--case-r);
+  background: var(--soot);
+}
+[data-case="takar"] .case-three li:first-child {
+  background: var(--w-ground);
+}
+[data-case="takar"] .case-caps {
+  order: 1;
+  padding: var(--s-2);
+}
+.case-fan {
+  display: none;
+  fill: var(--soot);
+}
+.case-fan__blades {
+  fill: none;
+  stroke: var(--case-fan);
+  stroke-width: 30;
+  stroke-dasharray: 1 3;
+}
+.case-fan__hub {
+  stroke: var(--case-fan);
+}
+[data-case="takar"] .case-clip video {
+  border-radius: var(--case-r);
+}
+
+/* the water: a hard, level line, and the keys riding on it */
+.case-sea {
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--case-cap) * 0.62) -100cqw 0;
+  display: grid;
+  justify-content: center;
+  overflow: clip;
+  background: var(--world-sea);
+  color: var(--w-glyph);
+}
+.case-study .case-sea pre {
+  font-size: var(--case-sea-type);
+}
+[data-case="arus"] .case-show {
+  padding-bottom: var(--case-gap-show);
+}
+[data-case="arus"] .case-caps {
+  margin-bottom: calc(var(--case-sea-type) * var(--case-sea-rows)); /* the facts stand under the last wave */
+}
+[data-case="arus"] .case-three {
+  gap: var(--s-5); /* no boxes of their own: room keeps the three apart */
+}
+[data-case="arus"] .case-caps i:nth-child(1) { transform: translateY(-6%) rotate(8deg); }
+[data-case="arus"] .case-caps i:nth-child(2) { transform: translateY(12%) rotate(4deg); }
+[data-case="arus"] .case-caps i:nth-child(3) { transform: translateY(6%) rotate(-7deg); }
+[data-case="arus"] .case-caps i:nth-child(4) { transform: translateY(-14%) rotate(-3deg); }
+[data-case="arus"] .case-caps i:nth-child(5) { transform: translateY(-10%) rotate(6deg); }
+
+/* the shop: an awning, the sign under it, and the facts in the window, whose frame hangs from the awning's last row but one */
+.case-awning {
+  --em: var(--case-awning-em);
+}
+[data-case="siteos"] :is(.case-show, .case-hard__clip)::before {
+  position: absolute;
+  z-index: -1;
+  content: "";
+  inset: 0 var(--s-3);
+  margin-top: calc(100% * 8 / var(--case-awning-em));
+  border: var(--stroke-sticker);
+  border-top: 0;
+}
+[data-case="siteos"] .case-caps {
+  justify-content: center;
+  margin-block: var(--s-6);
+}
+[data-case="siteos"] .case-three {
+  gap: var(--s-5);
+  padding: 0 var(--s-6) var(--s-6);
+}
+
+/* the photos: three prints of the same evening, the keys dropped on them */
+[data-case="pixy"] .case-caps {
+  position: relative;
+  z-index: 1;
+  margin: 0 0 calc(var(--case-cap) * -0.3) var(--s-5);
+}
+[data-case="pixy"] .case-three li,
+[data-case="pixy"] .case-clip {
+  padding: var(--s-3) var(--s-3) var(--s-5);
+  border-radius: var(--r-paper);
+  background: var(--case-paper);
+  color: var(--soot);
+}
+.case-print {
+  --em: var(--case-print-em);
+  margin-bottom: var(--s-4);
+  padding-block: var(--s-3);
+  background: var(--soot);
+  color: var(--bone);
+}
+.case-three span {
+  white-space: nowrap;
+}
+
+/* ---- Role, constraints, strategies ---- */
+.case-facts,
+.case-constraints,
+.case-strategies {
+  display: grid;
+  gap: var(--s-6) var(--s-7);
+}
+.case-facts > div,
+.case-constraints > div,
+.case-strategies > li {
+  padding-top: var(--s-4);
+  border-top: var(--case-rule);
+}
+.case-facts dt {
+  margin-bottom: var(--s-2);
+}
+.case-constraints dt,
+.case-strategies h3 {
+  margin-bottom: var(--s-3);
+}
+
+/* ---- The architecture: boxes and arrows ---- */
+.flow figcaption {
+  display: grid;
+  gap: var(--s-3);
+  margin-bottom: var(--s-6);
+}
+.flow__steps {
+  --cols: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: var(--case-flow-gap);
+}
+.flow__steps > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+/* an open stage is a sheet of paper: soot on bone */
+.flow__node,
+.flow__paths li {
+  border: var(--stroke-sticker);
+  border-radius: var(--r-sticker);
+}
+.flow details[open] {
+  background: var(--carbon);
+  color: var(--on-carbon);
+}
+.flow summary {
   cursor: pointer;
   list-style: none;
 }
-.architecture-node summary::-webkit-details-marker, .case-failures summary::-webkit-details-marker {
+.flow summary::-webkit-details-marker {
   display: none;
 }
-.architecture-node summary span, .case-failures summary span {
-  color: var(--case-accent);
-  transition: transform var(--case-ease);
-}
-.architecture-node[open] summary span, .case-failures details[open] summary span {
-  transform: rotate(45deg);
-}
-.architecture-node p, .case-failures details p {
-  margin: 0;
-  padding: 0 var(--s-5) var(--s-5);
-}
-.architecture-branches {
+.flow__node summary {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--s-4);
-  padding: var(--s-4) 0 0;
-  list-style: none;
-}
-.architecture-branches li {
+  align-content: start;
+  gap: var(--s-2);
   padding: var(--s-4);
-  border-top: var(--hair) dashed var(--case-accent);
-  background: var(--ground-deep);
+  font-size: var(--t-body);
+  font-weight: 600;
+  line-height: var(--lh-ui);
 }
-.architecture-branches strong {
-  color: var(--case-accent);
-  font-size: var(--t-label);
-  font-weight: 500;
+.flow__no {
+  display: flex;
+  justify-content: space-between;
+  font: 400 var(--t-case-no) / 1 var(--f-tall);
 }
-.architecture-branches li.architecture-branch--continues {
-  position: relative;
+/* the plus that says a stage opens */
+.flow__no::after,
+.flow__paths summary::after {
+  content: "+";
+  font: 500 var(--t-case-point) / 1 var(--f-sans);
 }
-.architecture-branch--continues::after {
+[open] > summary .flow__no::after,
+.flow__paths [open] > summary::after {
+  content: "\2212";
+}
+.flow__node p {
+  padding: 0 var(--s-4) var(--s-4);
+}
+@media (hover: hover) {
+  .flow :not([open]) > summary:hover {
+    background: var(--carbon);
+    color: var(--on-carbon);
+  }
+}
+/* the way into each stage: down on a phone; across on a wider page, where the last box of a row leads round to the next row */
+.flow__arrow {
   position: absolute;
-  content: "↓";
   left: 50%;
-  bottom: calc(var(--s-6) * -1);
-  transform: translateX(-50%);
-  color: var(--case-accent);
+  bottom: calc(100% + var(--case-flow-gap) / 2);
+  width: var(--case-flow-gap);
+  overflow: visible;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: var(--stroke-3);
+  transform: translate(-50%, 50%) rotate(90deg);
 }
-.architecture-branches p {
-  margin: var(--s-2) 0 0;
+/* where a stage can go: on, or no further (a broken line) */
+.flow__paths {
+  display: grid;
+  gap: var(--s-2);
+}
+.flow__paths li:not(.flow__path--on) {
+  border-style: dashed;
+}
+.flow__paths summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: var(--hit);
+  padding: var(--s-2) var(--s-4);
   font-size: var(--t-body-sm);
+  font-weight: 600;
+  line-height: var(--lh-ui);
 }
-.case-boundaries {
-  margin: var(--s-6) 0 0;
-  border-left: var(--stroke-2) solid var(--case-accent);
-  padding-left: var(--s-5);
+.flow__paths summary::after {
+  margin-left: auto;
+}
+.flow__paths p {
+  padding: 0 var(--s-4) var(--s-4);
+}
+.case-limits {
+  display: grid;
+  gap: var(--s-4);
+  margin-top: var(--case-gap-show);
+  padding-top: var(--s-4);
+  border-top: var(--case-rule);
 }
 
-/* ---- The hard problem, its steps and its recording ---- */
-.case-section--challenge h2 {
-  color: var(--case-accent);
+/* ---- The two bands of the world's own tone: the hard problem, and at the end the result ---- */
+.case-section.case-band {
+  scroll-margin-top: 0; /* it brings its own room */
 }
-.case-sequence {
-  padding-left: var(--s-5);
+.case-band::before {
+  position: absolute;
+  z-index: -1;
+  content: "";
+  inset: 0 -100cqw;
+  background: var(--w-deep);
 }
-.case-sequence li {
-  padding: var(--s-2) 0 var(--s-2) var(--s-2);
-  font-size: var(--t-body-sm);
-  line-height: var(--lh-body);
+/* above and below it the tone comes apart into characters */
+.case-study .case-edge {
+  position: absolute;
+  z-index: -1;
+  inset: auto -100cqw 100%;
+  display: grid;
+  justify-content: center;
+  overflow: clip;
+  color: var(--w-deep);
+  font-size: calc(var(--case-room) / var(--case-edge-rows));
 }
-.case-sequence li::marker {
-  color: var(--case-accent);
-  font: var(--t-label) var(--f-mono);
+.case-section.case-hard {
+  margin-bottom: var(--case-room);
 }
-.case-clip {
-  margin: var(--s-6) 0 0;
+.case-study .case-edge:last-child {
+  inset-block: 100% auto;
 }
-.case-clip video {
+.case-section.case-hard h2 {
+  font-size: var(--t-case-h2-long);
+}
+.case-hard__words {
+  display: grid;
+  gap: var(--s-6) var(--s-7);
+}
+.case-hard__words h3 {
+  margin-bottom: var(--s-3);
+}
+.case-hard__show {
+  position: relative;
+  display: grid;
+  gap: var(--s-7);
+  margin-top: var(--case-gap-show);
+}
+.case-hard__clip {
+  position: relative;
+}
+.case-clip :is(video, img) {
   display: block;
   width: 100%;
   height: auto;
-  border: var(--hair) solid var(--rule);
-  border-radius: var(--r-soft);
-  box-shadow: var(--shadow-rest);
+  background: var(--screen);
 }
-.case-clip figcaption {
-  max-width: var(--measure);
-  margin-top: var(--s-3);
-  color: var(--ink-soft);
-  font-size: var(--t-label);
+.case-clip img {
+  display: none;
 }
-
-/* ---- Decisions, failures, performance ---- */
-.case-decisions article {
-  padding: var(--s-5) 0;
-  border-top: var(--hair) solid var(--rule);
-}
-.case-decisions dl {
-  display: grid;
-  gap: var(--s-4);
-  margin: var(--s-4) 0 0;
-}
-.case-decisions dl > div {
-  display: grid;
-  grid-template-columns: var(--s-9) minmax(0, 1fr);
-  gap: var(--s-4);
-}
-.case-decisions dt {
-  padding-top: var(--s-1);
-}
-.case-failures details {
-  border-bottom: var(--hair) solid var(--rule);
-}
-.case-failures details:first-child {
-  border-top: var(--hair) solid var(--rule);
-}
-.case-failures summary {
-  padding-left: 0;
-}
-.case-failures details[open] summary, .architecture-node[open] summary {
-  color: var(--case-accent);
-}
-.architecture-node summary:hover, .case-failures summary:hover {
-  color: var(--case-accent);
-}
-.case-failures details[open] {
-  padding-bottom: var(--s-1);
-}
-.case-failures details p {
-  padding-left: 0;
-}
-.case-strategies {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.case-strategies li {
-  padding: var(--s-4) 0;
-  border-bottom: var(--hair) solid var(--rule);
-}
-.case-strategies p {
-  margin-bottom: 0;
-}
-.case-sources summary {
-  min-height: var(--hit);
-  padding-block: var(--s-3);
-  cursor: pointer;
+.case-section .case-clip figcaption {
   font-size: var(--t-body-sm);
+  line-height: var(--lh-ui);
 }
-.case-sources ul {
-  padding-left: var(--s-4);
-}
-.case-sources a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--hit);
-  color: var(--ink-soft);
-  font-size: var(--t-body-sm);
-  text-decoration: underline;
-  text-underline-offset: var(--underline-offset);
-}
-
-/* ---- The ending: the next product in its own face, and the way to write ---- */
-.case-footer {
+.case-sequence {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
   gap: var(--s-6);
-  width: var(--case-wrap);
-  margin: var(--s-7) auto 0;
-  padding-block: var(--s-7) var(--s-8);
-  border-top: var(--hair) solid var(--rule);
+  counter-reset: step;
 }
-.case-footer a {
-  display: inline-grid;
-  align-content: center;
-  min-height: var(--hit);
-}
-.case-footer__label {
-  color: var(--ink-soft);
-  font: var(--t-label)/var(--lh-body) var(--f-mono);
-}
-.case-next__name {
-  font: var(--t-display)/var(--lh-display) var(--case-face);
-  letter-spacing: var(--tr-display);
-}
-.case-email {
-  justify-self: end;
-  text-align: end;
-}
-.case-email__address {
-  font-size: var(--t-h3);
-  text-decoration: underline;
-  text-decoration-thickness: var(--hair);
-  text-underline-offset: var(--underline-offset);
-}
-.case-home {
-  grid-column: 1 / -1;
-  justify-self: start;
-  color: var(--ink-soft);
-  font-size: var(--t-body-sm);
-}
-
-/* ---- A slug that is not a product ---- */
-.case-not-found {
+.case-sequence li {
+  counter-increment: step;
   max-width: var(--measure);
-  margin: auto;
-  padding: var(--s-10) var(--s-5);
-}
-.case-not-found h1 {
-  font-size: var(--t-h1);
-  letter-spacing: var(--tr-h1);
-}
-.case-not-found p {
-  color: var(--ink-soft);
+  font-size: var(--t-body);
   line-height: var(--lh-body);
 }
-.case-not-found a {
-  display: inline-block;
-  padding: var(--s-4) 0;
-  color: var(--accent);
-  text-decoration: underline;
+.case-sequence li::before {
+  display: block;
+  margin-bottom: var(--s-3);
+  content: counter(step);
+  font: 400 var(--t-case-step) / 1 var(--f-tall);
+}
+/* the boat: the recording floats across the waterline, the steps go on under it */
+.case-hard__show > .case-sea {
+  inset: var(--case-float) -100cqw calc(var(--case-room) * -1);
+}
+[data-case="arus"] .case-edge:last-child {
+  color: var(--world-sea); /* the band ends under water */
+}
+[data-case="arus"] .case-clip video {
+  border-radius: var(--case-r);
+}
+[data-case="arus"] .case-clip figcaption {
+  margin-top: var(--s-4);
+}
+/* the shop window */
+[data-case="siteos"] .case-clip {
+  margin-inline: calc(var(--s-3) + var(--stroke-2));
+}
+[data-case="siteos"] .case-clip figcaption {
+  padding: var(--s-4);
+}
+/* the print, over the evening sun */
+[data-case="pixy"] .case-clip {
+  rotate: var(--case-print-tilt);
+}
+[data-case="pixy"] .case-clip figcaption {
+  padding: var(--s-4) var(--s-2) 0;
+}
+.case-sun {
+  --em: var(--case-sun-em);
+  position: absolute;
+  z-index: -1;
+  inset: -7% auto auto 13%;
+  width: 74%;
 }
 
-@media (max-width: 800px) {
-  .case-hero {
-    padding-block: var(--s-8) var(--s-5);
+/* ---- Decisions: the decision big, its reason and its price side by side ---- */
+.case-decision {
+  padding-block: var(--s-5) var(--s-7);
+  border-top: var(--case-rule);
+}
+h2 + .case-decision {
+  padding-top: 0;
+  border-top: 0;
+}
+.case-section .case-decision:last-child {
+  padding-bottom: 0;
+}
+.case-section .case-decision h3 {
+  font-size: var(--t-case-decision);
+}
+.case-decision dl {
+  display: grid;
+  gap: var(--s-5) var(--s-7);
+  margin-top: var(--s-5);
+}
+.case-decision dt {
+  margin-bottom: var(--s-2);
+}
+
+/* ---- Failure states: what breaks, and what happens then ---- */
+.case-failures__head {
+  display: none;
+}
+.case-failures dl > div {
+  display: grid;
+  gap: var(--s-2) var(--s-7);
+  padding-block: var(--s-5);
+  border-top: var(--case-rule);
+}
+.case-failures dt {
+  font-size: var(--t-h3);
+  font-weight: 600;
+  line-height: var(--lh-ui);
+  text-wrap: pretty;
+}
+
+/* ---- What it enables, and the code: the band runs into the next poster, the name's first letter behind it ---- */
+.case-result {
+  --w-deep: var(--w-ground);
+  color: var(--ink);
+}
+.case-mark {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  clip-path: inset(0 -100cqw);
+  color: var(--w-mark);
+  font: 400 var(--case-mark) / 1 var(--case-face);
+}
+.case-mark span {
+  position: absolute;
+  top: var(--case-mark-y);
+  right: var(--case-mark-x);
+}
+.case-sources {
+  margin-top: var(--case-gap-show);
+}
+.case-sources ul {
+  margin-top: var(--s-5);
+  border-bottom: var(--case-rule);
+}
+.case-sources li {
+  border-top: var(--case-rule);
+}
+.case-sources a {
+  display: grid;
+  gap: 0 var(--s-6);
+  padding: var(--s-3);
+  margin-inline: calc(var(--s-3) * -1);
+  color: var(--ink);
+  font-size: var(--t-body);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .case-sources a:hover {
+    background: var(--carbon);
+    color: var(--on-carbon);
   }
-  .case-hero > * {
-    grid-area: auto;
+}
+.case-sources span:first-child {
+  font-weight: 600;
+}
+.case-sources code {
+  overflow-wrap: anywhere;
+  font: 400 var(--t-mono) / var(--lh-body) var(--f-mono);
+}
+
+/* ---- Under the ending: write to me, or go back ---- */
+.case-ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--s-6);
+  padding: var(--s-6) var(--gutter);
+}
+
+/* ---- Wider pages ---- */
+@media (width >= 40rem) {
+  .case-facts {
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: var(--s-6);
   }
-  .case-hero__text {
+  .case-constraints,
+  .case-strategies,
+  .case-hard__words {
+    grid-template-columns: 1fr 1fr;
+  }
+  .case-decision dl,
+  .case-sequence {
+    grid-template-columns: 1fr 1fr;
+  }
+  [data-case="takar"] .case-show {
+    grid-template-columns: 3fr 2fr;
+    align-items: center;
+  }
+  [data-case="takar"] .case-three {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  [data-case="takar"] .case-caps {
+    --cap: var(--case-cap-tray);
+  }
+  .case-fan {
+    display: block;
+    order: 2;
+    justify-self: end;
+    height: var(--case-cap-tray);
+    margin-right: var(--s-4);
+  }
+  [data-case="takar"] .case-three li:first-child {
+    grid-row: span 2;
+    font-size: var(--t-case-dish);
+  }
+  .case-study:not([data-case="takar"]) .case-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-5);
+  }
+  .case-failures__head,
+  .case-failures dl > div {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+  }
+  .case-section .case-failures__head {
+    column-gap: var(--s-7);
     max-width: none;
+    margin-bottom: var(--s-3);
   }
-  .case-shot {
-    order: -1; /* the frame first, under the header, then the name */
-    width: calc(100% + var(--gutter) * 2);
-    max-width: none;
-    margin: 0 calc(var(--gutter) * -1) var(--s-2); /* bleeds to the screen's edges, as on the home page */
+  .case-sources a {
+    grid-template-columns: 5fr 7fr;
+    align-items: baseline;
   }
-  .case-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s-4);
+  [data-case="pixy"] .case-three li:nth-child(odd) {
+    rotate: var(--case-print-tilt);
+  }
+  [data-case="pixy"] .case-three li:nth-child(2) {
+    rotate: calc(var(--case-print-tilt) * -0.7);
+  }
+  .flow__steps {
+    --cols: 3;
+    padding-right: var(--s-4);
+    row-gap: calc(var(--case-flow-gap) * 1.5);
+  }
+  .flow__node > summary {
+    min-height: var(--case-flow-box);
+  }
+}
+@media (width >= 64rem) {
+  .case-body {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--case-gap-col);
   }
   .case-index {
-    position: static;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--s-5);
-    padding: var(--s-2) 0;
-    border-left: 0;
-    border-block: var(--hair) solid var(--rule);
+    top: var(--s-6);
+    display: grid;
+    align-self: start;
+    overflow: visible;
+    margin: var(--case-room) 0;
+    padding: 0;
+    border: 0; /* its black stays: a label on the bands it passes over */
+  }
+  .case-index a {
+    margin-block: 0;
   }
   .case-section {
-    padding: var(--s-6) 0;
+    scroll-margin-top: var(--s-6);
   }
-  .case-footer {
-    grid-template-columns: minmax(0, 1fr);
+  .case-section > p:not(.case-lead) {
+    margin-left: auto; /* the reading column hangs on the right, under the full-width opening */
   }
-  .case-email {
-    justify-self: start;
-    text-align: start;
+  .case-hard__show {
+    margin-right: calc(max(0px, (100cqw - var(--page)) / 2 - var(--gutter)) * -1); /* the recording takes the page's margin where there is one */
   }
-}
-@media (max-width: 480px) {
-  .case-facts, .case-constraints, .architecture-branches {
-    grid-template-columns: 1fr;
-  }
-  .case-decisions dl > div {
-    grid-template-columns: 1fr;
-    gap: var(--s-1);
-  }
-  .case-hero h1, .case-email__address {
-    overflow-wrap: anywhere;
+  .case-sequence {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .architecture-node summary span, .case-failures summary span {
-    transition: none;
+@media (width >= 40rem) {
+  .flow__steps > li::before {
+    position: absolute;
+    content: "";
   }
 }
-@media (prefers-contrast: more) {
-  .architecture-node, .case-clip video {
-    border-color: var(--ink);
+@media (40rem <= width < 80rem) {
+  .flow__steps > li:not(:nth-child(3n + 1)) .flow__arrow {
+    left: auto;
+    right: 100%;
+    bottom: auto;
+    top: var(--case-flow-line);
+    transform: translateY(-50%);
+  }
+  .flow__steps > li:nth-child(3n):not(:last-child)::before {
+    left: 100%;
+    top: var(--case-flow-line);
+    bottom: calc(var(--case-flow-gap) / -2);
+    width: var(--s-4);
+    border: solid var(--ink);
+    border-width: var(--stroke-3) var(--stroke-3) 0 0;
+  }
+  .flow__steps > li:nth-child(3n + 1):not(:first-child)::before {
+    left: 50%;
+    bottom: calc(100% + var(--case-flow-gap));
+    width: calc(50% + 2 * (100% + var(--case-flow-gap)) + var(--s-4));
+    border-top: var(--rule-bold);
+  }
+}
+@media (width >= 80rem) {
+  .flow__steps {
+    --cols: 4;
+  }
+  .flow__steps > li:not(:nth-child(4n + 1)) .flow__arrow {
+    left: auto;
+    right: 100%;
+    bottom: auto;
+    top: var(--case-flow-line);
+    transform: translateY(-50%);
+  }
+  .flow__steps > li:nth-child(4n):not(:last-child)::before {
+    left: 100%;
+    top: var(--case-flow-line);
+    bottom: calc(var(--case-flow-gap) / -2);
+    width: var(--s-4);
+    border: solid var(--ink);
+    border-width: var(--stroke-3) var(--stroke-3) 0 0;
+  }
+  .flow__steps > li:nth-child(4n + 1):not(:first-child)::before {
+    left: 50%;
+    bottom: calc(100% + var(--case-flow-gap));
+    width: calc(50% + 3 * (100% + var(--case-flow-gap)) + var(--s-4));
+    border-top: var(--rule-bold);
+  }
+}
+
+/* ---- On paper ---- */
+@media print {
+  .case-next, /* nobody can follow it there */
+  .case-mark, /* it would lie black under the text */
+  .case-study .case-edge, /* and these would slip onto the next sheet, over its heading */
+  .case-clip video {
+    display: none;
+  }
+  .case-clip img {
+    display: block;
+  }
+  /* small enough for the sheet of its name: moved to the next one, where its world is over, it was not printed at all */
+  .world:is(.world--takar, .world--siteos) .world__still {
+    width: 100%;
+    height: var(--case-sheet);
+    margin: 0;
+  }
+  .world:is(.world--takar, .world--siteos) .world__still img {
+    object-fit: contain;
   }
 }

@@ -10,7 +10,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       "Sole developer, client to database",
       "Built with AI coding agents"
     ],
-    status: "Working implementation, with a demo mode that runs entirely on the device; built as static files for Cloudflare Workers.",
+    status: "Working implementation, with a demo mode that keeps its data on the device; built as static files for Cloudflare Workers.",
     overview: "Takar is a Progressive Web App for one cafe or restaurant. It combines the cashier till, kitchen and bar station tickets, and a recipe-level stock ledger. A cashier sells on one tablet, kitchen crew and baristas work from station tablets, and owners and managers run a back office on a laptop. The interface is in Bahasa Indonesia. Takar is built to write work to the device first and queue it for the server second. The hard part is keeping Postgres the authority on money and stock when the tablet was offline.",
     problem: "A cashier has to keep serving when the internet drops, and the server still has to be the authority on money and stock afterwards. The project documents describe Takar as a replacement for a till whose stock is never right and whose deleted sales hide fraud. The documents specify that every sale, batch, delivery, count and waste entry becomes a movement in one append-only stock ledger, and that voids, discounts and refunds need a manager PIN and land in an audit log.",
     constraints: [
@@ -38,7 +38,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
         steps: [
           {
             label: "Screens read the device",
-            detail: "A Vite and React 19 single-page app with TanStack Router. Screens generally read live from IndexedDB through useLiveQuery, and the till, login screen and app shell load first while 17 other screens are lazy imports."
+            detail: "A Vite and React 19 single-page app with TanStack Router. Screens generally read live from IndexedDB through useLiveQuery, and the till, login screen and app shell load first while the other screens are lazy imports."
           },
           {
             label: "A command checks and stamps",
@@ -70,7 +70,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
           },
           {
             label: "Pull and merge",
-            detail: "The device pulls from its cursor minus a 10-second overlap and upserts by id, keeping local orders, shifts and counts that still have a pending operation. The same answer carries server time and the device's pairing state, and polling runs every 5 s on stations, 10 s on the till and 30 s on laptops while the page is visible."
+            detail: "The device pulls from its cursor minus a 10-second overlap and upserts by id, keeping local orders, shifts and counts that still have a pending operation. The same answer carries server time and the device's pairing state. A Supabase Realtime message tells the device when to pull. Polling backs it up while the page is visible: every 5 s on stations, 10 s on the till and 30 s on laptops when that connection is down, and six times slower when it is up."
           },
           {
             label: "Offline shell",
@@ -122,7 +122,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
     failureStates: [
       {
         trigger: "The network drops while selling.",
-        response: "The action is already saved on the device and its operation stays pending, retried with exponential back-off and random jitter. The shell shows 'Offline', 'Tersimpan di perangkat' (saved on this device) or 'Belum sinkron' (not synced yet), and actions that need the server answer 'Tindakan ini perlu koneksi server' (this action needs a server connection)."
+        response: "The action is already saved on the device and its operation stays pending, retried with exponential back-off and random jitter. The shell shows 'Offline', or how many operations wait, as in '3 belum tersinkron' (3 not synced yet), and actions that need the server answer 'Tindakan ini perlu koneksi server' (this action needs a server connection)."
       },
       {
         trigger: "The server applies an operation but the acknowledgement is lost.",
@@ -144,11 +144,11 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
     performance: [
       {
         strategy: "Order entry is built to never wait on the network",
-        detail: "Screens subscribe to IndexedDB and commands write locally, while sync runs in the background on a timer, on the online event and when the tab becomes visible. No latency figure is recorded in the repository."
+        detail: "Screens subscribe to IndexedDB and commands write locally, while sync runs in the background on a Realtime message, on a timer, on the online event and when the tab becomes visible. No latency figure is recorded in the repository."
       },
       {
-        strategy: "Route-level code splitting with a bundle gate",
-        detail: "The till, the login screen and the app shell are in the initial bundle, and 17 other screens are lazy imports. A measure script targets 250 KiB and fails the build above 300 KiB of gzipped initial JavaScript."
+        strategy: "Route-level code splitting with a bundle budget",
+        detail: "The till, the login screen and the app shell are in the initial bundle, and the other screens are lazy imports. A measure script, run by hand, checks the gzipped initial JavaScript against a 300 KiB budget. The latest build is over it, at 318 KiB."
       },
       {
         strategy: "Precached shell and long-lived asset caching",
@@ -163,7 +163,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       "Takar is built so that a cash order can be taken and paid inside an open shift with no connection, kept on the device, and sent to Postgres in the order the device made it once the network returns.",
       "It renders kitchen and bar tickets that mark reprints and new lines, and it records stock from recipes as movements in one append-only ledger."
     ],
-    limitations: "I have not yet tested Takar on real Android tablets, against the hosted database under load, or as deployed. Printing is unconfirmed on hardware, including an ESC/POS path through the RawBT app. Clearing site data destroys unsynced work, so I built a recovery export for it. Recipe stock is an estimate until a physical count, and a refund never restores stock.",
+    limitations: "I have not yet tested Takar against the hosted database under load. Printing is unconfirmed on hardware, including an ESC/POS path through the RawBT app. Clearing site data destroys unsynced work, so I built a recovery export for it. Recipe stock is an estimate until a physical count, and a refund never restores stock.",
     sources: [
       {
         label: "Commands and the local outbox transaction",
@@ -355,7 +355,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       "Arus records income, expenses and transfers across cash, bank and e-wallet accounts, with monthly budgets that copy forward, reports, and CSV or .xlsx export written in the browser.",
       "A household can share a workspace through single-use, expiring invitations with owner, editor and viewer roles, and a quick-add endpoint parses the text of a bank receipt sent from an iPhone Shortcut."
     ],
-    limitations: "I have not yet verified hosted Google sign-in or a Cloudflare deploy, and not every layout has been inspected in a browser. The bundle is one unsplit chunk. Receipt parsing is tuned for BCA-style receipts. I have no usage or performance numbers yet.",
+    limitations: "I have not yet verified Google sign-in on the hosted app, and not every layout has been inspected in a browser. The bundle is one unsplit chunk. Receipt parsing is tuned for BCA-style receipts. I have no usage or performance numbers yet.",
     sources: [
       {
         label: "Security migration: revokes, row policies, column grants",
@@ -571,7 +571,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
     ],
     status: "Runs in the browser; import, eight editing tools including 39 looks, undo, autosave and export are implemented, with a Cloudflare Worker deploy configured.",
     overview: "Pixy is a photo editor that runs in a browser tab. It imports JPEG, PNG, WebP and, where the browser decodes it, AVIF files. It edits them on the GPU through WebGL2 and exports the result without sending the photo to a server. Its stated audience is people who want to edit personal photos without an account or upload, on ordinary Android phones first and desktop second. The hard part is doing a server's work in a phone browser, including exporting images larger than one GPU render target.",
-    problem: "The README's goal is strong editing and film looks without sending private photos to a server. Decoding, rendering, export and storage all happen in a browser tab, and the README names ordinary Android phones as the first target. Large files must be decoded within a size cap and fail with a clear message when memory runs out. Slider drags must stay interactive on a limited GPU. Exports can be larger than one GPU render target. Projects must persist with no backend.",
+    problem: "The goal is strong editing and film looks without sending private photos to a server. Decoding, rendering, export and storage all happen in a browser tab, and the README names ordinary Android phones as the first target. Large files must be decoded within a size cap and fail with a clear message when memory runs out. Slider drags must stay interactive on a limited GPU. Exports can be larger than one GPU render target. Projects must persist with no backend.",
     constraints: [
       {
         title: "Photos stay on the device",
@@ -663,7 +663,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
         tradeoff: "Every project open decodes and renders the original again, export decodes the full file again, and undo history is lost on reload."
       },
       {
-        decision: "A hand-written 37-line store built on useSyncExternalStore instead of a state library.",
+        decision: "A 37-line store built on useSyncExternalStore instead of a state library.",
         why: "Slider drags update the store and the canvas host passes changes to the renderer outside React, so the canvas component does not re-render during a drag.",
         tradeoff: "There is no middleware, persistence helper or devtools, and listeners receive every change and must compare it themselves. A code comment names Zustand as the swap if those are needed."
       },
@@ -714,8 +714,8 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
         detail: "Bloom and halation are thresholded into a target downsampled by a factor between 2 and 16, then blurred with a 9-tap separable Gaussian. In export every tile reuses the same low-resolution glow."
       },
       {
-        strategy: "Load the GPU engine only where it is used",
-        detail: "PixiJS sits in its own chunk loaded on the editor route, presets load on demand, decoding and histogram binning run in workers, and look thumbnails render one per frame only when scrolled near view."
+        strategy: "Split the GPU engine from the rest",
+        detail: "PixiJS sits in its own chunk, though the current build still fetches it on the home page. The editor and its presets load on demand, decoding and histogram binning run in workers, and look thumbnails render one per frame only when scrolled near view."
       }
     ],
     results: [

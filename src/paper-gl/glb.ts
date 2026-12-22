@@ -5,7 +5,8 @@
  * It reads what those files contain and no more: triangle meshes with one UV set and an optional COLOR_0,
  * vertex attributes as float or as (normalized) 8/16-bit integers (KHR_mesh_quantization), strided buffer
  * views, node names, extras and hierarchies, skins, embedded images, metallic-roughness material factors
- * (emissive scaled by KHR_materials_emissive_strength, base colour and emissive textures, alpha mode),
+ * (emissive scaled by KHR_materials_emissive_strength, KHR_materials_clearcoat's two factors, base colour and
+ * emissive textures, alpha mode),
  * and LINEAR / STEP animation of translation, rotation and scale.
  * Any other extension in extensionsRequired throws; extensions that are only used are ignored.
  * ponytail: no sparse accessors, morph targets, cameras, texture transforms or CUBICSPLINE; each throws or
@@ -58,6 +59,9 @@ export type Material = {
   alphaMode: "OPAQUE" | "MASK" | "BLEND";
   alphaCutoff: number;
   doubleSided: boolean;
+  /** KHR_materials_clearcoat: the coat's strength (0 = none, the glTF default) and roughness. Textures are ignored. */
+  clearcoat: number;
+  clearcoatRoughness: number;
 };
 
 export type Track = {
@@ -111,6 +115,7 @@ function readMaterial(m: any, source: (texture: any) => number | null): Material
   const pbr = m.pbrMetallicRoughness ?? {};
   const e: number[] = m.emissiveFactor ?? [0, 0, 0];
   const k: number = m.extensions?.KHR_materials_emissive_strength?.emissiveStrength ?? 1;
+  const cc = m.extensions?.KHR_materials_clearcoat ?? {};
   return {
     name: m.name ?? "",
     color: pbr.baseColorFactor ?? [1, 1, 1, 1],
@@ -122,6 +127,8 @@ function readMaterial(m: any, source: (texture: any) => number | null): Material
     alphaMode: m.alphaMode ?? "OPAQUE",
     alphaCutoff: m.alphaCutoff ?? 0.5,
     doubleSided: m.doubleSided ?? false,
+    clearcoat: cc.clearcoatFactor ?? 0,
+    clearcoatRoughness: cc.clearcoatRoughnessFactor ?? 0,
   };
 }
 

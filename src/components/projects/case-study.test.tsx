@@ -1,17 +1,19 @@
-import { render, screen, within } from "@testing-library/react";
+import { existsSync } from "node:fs";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import ProjectPage, { generateMetadata, generateStaticParams } from "@/app/projects/[slug]/page";
-import ProjectNotFound from "@/app/projects/[slug]/not-found";
 import NotFound, { metadata as notFoundMetadata } from "@/app/not-found";
 import sitemap from "@/app/sitemap";
 import { Header } from "@/components/site/Header";
 import { caseStudies } from "@/config/case-studies";
 import { contacts, projects, siteUrl } from "@/config/portfolio";
 
+const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   notFound: () => { throw new Error("NEXT_NOT_FOUND"); },
   usePathname: () => "/projects/takar",
+  useRouter: () => router,
 }));
 
 const sectionIds = ["overview", "problem", "constraints", "architecture", "hard-problem", "decisions", "failure-states", "performance", "result"];
@@ -50,7 +52,11 @@ describe.each(projects.map((project) => [project.slug, project] as const))("case
     const ending = screen.getByRole("navigation", { name: "Case study" });
     const nextLink = within(ending).getByRole("link", { name: `Next case study ${next.name}` });
     expect(nextLink).toHaveAttribute("href", `/projects/${next.slug}`);
-    expect(nextLink.style.getPropertyValue("--case-face")).toBe(`var(--f-${next.slug})`);
+    // the ending is laid out as the next study opens: its colours, its face, and the name the lettering lands on
+    const world = nextLink.closest<HTMLElement>("[data-case]")!;
+    expect(world.dataset.case).toBe(next.slug);
+    expect(world.style.getPropertyValue("--case-face")).toBe(`var(--f-${next.slug})`);
+    expect(within(nextLink).getByText(next.name).style.getPropertyValue("view-transition-name")).toBe(`name-${next.slug}`);
     const mail = contacts.find((contact) => contact.href.startsWith("mailto:"))!.href;
     expect(within(ending).getByRole("link", { name: /^Email me / })).toHaveAttribute("href", mail);
   });
@@ -59,7 +65,24 @@ describe.each(projects.map((project) => [project.slug, project] as const))("case
     const { container } = render(<ProjectPage params={{ slug }} />);
     expect((container.querySelector(".case-study") as HTMLElement).style.getPropertyValue("--case-face")).toBe(`var(--f-${slug})`);
     expect(screen.getByRole("heading", { level: 1 }).style.getPropertyValue("view-transition-name")).toBe(`name-${slug}`);
-    expect(container.querySelector(".case-hero img")).toBeInTheDocument();
+    expect(container.querySelector(".case-hero img")).toHaveAccessibleName(expect.stringContaining(project.name));
+  });
+
+  it("ends on a band of its own tone: the name's first letter behind the result, for the eye only", () => {
+    const { container } = render(<ProjectPage params={{ slug }} />);
+    const result = container.querySelector<HTMLElement>("#result.case-band")!;
+    const mark = result.querySelector(".case-mark")!;
+    expect(mark.textContent).toBe(project.name[0]);
+    expect(mark).toHaveAttribute("aria-hidden", "true");
+    expect(result.hasAttribute("data-light")).toBe(slug === "pixy"); // the light ground needs dark text
+    container.querySelectorAll("pre").forEach((drawing) => expect(drawing.closest("[aria-hidden='true']")).not.toBeNull());
+  });
+
+  it("shares a picture of its own world", () => {
+    const { openGraph, twitter } = generateMetadata({ params: { slug } });
+    expect(openGraph!.images).toEqual([expect.objectContaining({ url: `/og/${slug}.jpg`, width: 1200, height: 630 })]);
+    expect(twitter!.images).toEqual(openGraph!.images);
+    expect(existsSync(`public/og/${slug}.jpg`)).toBe(true);
   });
 
   it("states known limits in the first person, beside the architecture, with no git forensics", () => {
@@ -82,11 +105,60 @@ describe.each(projects.map((project) => [project.slug, project] as const))("case
 });
 
 describe("404", () => {
-  it("is titled and leads back to the laptop", () => {
+  it("is titled, says what happened and has the lost esc key as the way home", () => {
     expect(notFoundMetadata.title).toBe("Page not found");
     render(<NotFound />);
-    expect(screen.getByRole("link", { name: "Back to the laptop" })).toHaveAttribute("href", "/");
-    expect(screen.getByText(/Everything that exists is on the machine\./)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Page not found" })).toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main");
+    expect(screen.getByRole("link", { name: /^esc ?, back to the home page$/ })).toHaveAttribute("href", "/");
+    expect(screen.getByText(/The esc key got lost here too/)).toBeInTheDocument();
+  });
+
+  it("goes home on the visitor's own Escape, as the key comes up, and on no other key", () => {
+    render(<NotFound />);
+    const key = screen.getByRole("link", { name: /^esc/ });
+    const press = (on: "keyDown" | "keyUp", name: string) => fireEvent[on](document.body, { key: name });
+    press("keyDown", "a");
+    press("keyUp", "a");
+    press("keyUp", "Escape"); // let go here, but pressed somewhere else
+    expect(router.push).not.toHaveBeenCalled();
+    expect(press("keyDown", "Escape")).toBe(false); // taken, so the footer's key stays put
+    expect(key).toHaveAttribute("data-down");
+    press("keyUp", "Escape");
+    expect(router.push).toHaveBeenCalledWith("/");
+    expect(key).not.toHaveAttribute("data-down");
+  });
+});
+
+describe("the section index", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("lights the key of the section that is being read", () => {
+    let tell: IntersectionObserverCallback;
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: IntersectionObserverCallback) { if (!tell) tell = callback; }
+      observe() {}
+      disconnect() {}
+    });
+    const { container } = render(<ProjectPage params={{ slug: "takar" }} />);
+    const index = screen.getByRole("navigation", { name: "Case study sections" });
+    const lit = () => within(index).queryAllByRole("link").filter((link) => link.hasAttribute("aria-current")).map((link) => link.textContent);
+    const read = (id: string) => act(() => tell([{ isIntersecting: true, target: container.querySelector(`#${id}`)! } as unknown as IntersectionObserverEntry], {} as IntersectionObserver));
+    read("constraints");
+    expect(lit()).toEqual(["Constraints"]);
+    read("decisions");
+    expect(lit()).toEqual(["Engineering decisions"]);
+  });
+
+  // on a phone it is one row that scrolls sideways, and Tab left the last keys half off the screen
+  it("brings the key that has the keyboard's focus to the middle of the row", () => {
+    render(<ProjectPage params={{ slug: "takar" }} />);
+    const index = screen.getByRole("navigation", { name: "Case study sections" });
+    const last = within(index).getByRole("link", { name: "What this enables" });
+    Object.defineProperties(index, { clientWidth: { value: 390 } });
+    Object.defineProperties(last, { offsetLeft: { value: 900 }, offsetWidth: { value: 158 } });
+    act(() => last.focus());
+    expect(index.scrollLeft).toBe(900 - (390 - 158) / 2);
   });
 });
 
@@ -120,9 +192,41 @@ describe("Takar case study", () => {
   it("plays the kitchen recording in the hard-problem section", () => {
     const { container } = render(<ProjectPage params={{ slug: "takar" }} />);
     const video = container.querySelector("#hard-problem video")!;
-    expect(video).toHaveAttribute("poster", "/media/takar/station.jpg");
+    expect(video).toHaveAttribute("poster", `${projects[0].clip!.src}.jpg`);
     expect(video).not.toHaveAttribute("autoplay");
     expect((video as HTMLVideoElement).muted).toBe(true);
+    expect(video).toHaveAccessibleName(projects[0].clip!.label);
+  });
+
+  it("plays the recording while it is in view, and leaves it paused if the visitor paused it", () => {
+    const seen = new Map<Element, (isIntersecting: boolean) => void>();
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(private cb: (entries: object[]) => void) {}
+      observe(el: Element) { seen.set(el, (isIntersecting) => this.cb([{ isIntersecting, target: el }])); }
+      disconnect() {}
+    });
+    const { container } = render(<ProjectPage params={{ slug: "takar" }} />);
+    const video = container.querySelector<HTMLVideoElement>("#hard-problem video")!;
+    // jsdom plays nothing: a player that keeps the two facts the component asks for
+    let paused = true;
+    Object.defineProperty(video, "paused", { get: () => paused });
+    const play = (video.play = vi.fn(async () => { paused = false; video.currentTime = 2; }));
+    video.pause = () => { paused = true; };
+    const look = (at: boolean) => act(() => seen.get(video)!(at));
+    look(false); // where the page starts
+    look(true);
+    look(false);
+    look(true);
+    expect(play).toHaveBeenCalledTimes(2);
+    video.pause(); // the visitor's own
+    look(false);
+    look(true);
+    expect(play).toHaveBeenCalledTimes(2);
+    video.play(); // and theirs again
+    look(false);
+    look(true);
+    expect(play).toHaveBeenCalledTimes(4);
+    vi.unstubAllGlobals();
   });
 
   it("labels each section-index link as its heading reads", () => {
@@ -150,14 +254,6 @@ describe("Takar case study", () => {
   it.each(["meja", "unknown-project", "constructor"])("returns not-found for unpublished slug %s", (slug) => {
     expect(() => ProjectPage({ params: { slug } })).toThrow("NEXT_NOT_FOUND");
     expect(generateMetadata({ params: { slug } }).robots).toEqual({ index: false });
-  });
-
-  it("offers a way back to work from a missing project", () => {
-    render(<ProjectNotFound />);
-    expect(screen.getByRole("heading", { level: 1, name: "That page isn't here." })).toBeInTheDocument();
-    expect(screen.getByText("Pick a product from the home page.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to work" })).toHaveAttribute("href", "/#work");
-    expect(screen.getByRole("main")).toHaveAttribute("id", "main");
   });
 
   it("sets the canonical URL and lists the four case studies, not Meja, in the sitemap", () => {

@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Footer } from "@/components/site/Footer";
+import { HashHistory } from "@/components/site/HashHistory";
 import { Header } from "@/components/site/Header";
 import { contacts, owner, siteUrl } from "@/config/portfolio";
 import { chunk, dirty, hand, mono, print, sans, serif, sitrus, sitrusItalic, soft, tall, wide } from "./fonts";
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: title, template: "%s | Muhamad Fariz Warman" },
   description,
+  alternates: { canonical: "/" },
   keywords: ["Muhamad Fariz Warman", "Front-end engineer", "React", "Next.js", "TypeScript", "Jakarta"],
   authors: [{ name: owner.name }],
   creator: owner.name,
@@ -20,6 +22,9 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description },
   robots: { index: true, follow: true },
 };
+
+// the browser's own bar on a phone. A meta tag cannot read tokens.css: this is --soot
+export const viewport: Viewport = { themeColor: "#0c0c10" };
 
 const person = {
   "@context": "https://schema.org",
@@ -39,6 +44,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable} ${print.variable} ${hand.variable} ${tall.variable} ${wide.variable} ${serif.variable} ${chunk.variable} ${soft.variable} ${dirty.variable} ${sitrus.variable} ${sitrusItalic.variable}`}>
       <body>
+        <HashHistory />
         <a className="skip-link" href="#main">Skip to content</a>
         <Header />
         {children}

@@ -1,0 +1,198 @@
+/*
+  The four worlds as posters (Worlds.tsx): behind the laptop on a pinned stage, one per project in the flow layout.
+
+  Everything is placed in --u, a hundredth of the width the renderer keeps in frame, from the middle of the stage or
+  from the edge that cuts it, so a waterline, a sun or a name stays with the machine on every screen. The numbers are
+  tokens ("worlds" in tokens.css), with their own set for tall screens.
+*/
+
+/* both homes of a poster are size containers: 100cqw is the stage's own width, without the scrollbar */
+.layer {
+  --h: 100svh; /* the stage, which the canvas fills */
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100lvh; /* a phone's toolbar hides as the page scrolls and the screen grows: the ground goes on under it */
+  overflow: clip;
+  container-type: inline-size;
+  pointer-events: none;
+  display: none;
+}
+.layer[data-on] {
+  display: var(--worlds, none); /* the pin says so in the pinned layouts (LaptopHero.module.css) */
+}
+.star,
+.world,
+.night {
+  --u: calc(min(100cqw, var(--h) * var(--pic-ratio)) / 100);
+  --mid: var(--middle, calc(var(--h) / 2)); /* a cut poster of the flow layout moves it (LaptopHero.module.css) */
+  --left: calc(50cqw - 50 * var(--u)); /* the picture's left edge: it is centred on a screen wider than itself */
+}
+.world,
+.night {
+  position: absolute;
+  inset: 0;
+}
+
+/* the square of the number key a world opens out of: the insets from the stage's edges to it (Worlds.tsx closes them) */
+.world {
+  --key: calc(var(--key-wide) * var(--u));
+  --key-x: calc(50cqw - var(--key) / 2);
+  --key-y: calc(var(--mid) - var(--key) * var(--key-ratio) / 2);
+  --key-foot: calc(100% - var(--mid) - var(--key) * var(--key-ratio) / 2);
+  --key-r: calc(var(--world-key-r) * var(--u));
+}
+@media (aspect-ratio < 8/7) {
+  .world {
+    --key: calc(var(--key-tall) * var(--u));
+  }
+}
+
+.star {
+  position: absolute;
+  top: calc(var(--mid) - var(--star-h) / 2 * var(--u));
+  left: calc(50cqw - var(--star-w) / 2 * var(--u));
+  width: calc(var(--star-w) * var(--u));
+  height: calc(var(--star-h) * var(--u));
+}
+.star svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible; /* its longest blades leave the box */
+  fill: var(--world-sun);
+}
+
+.name {
+  position: absolute;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: pre;
+}
+.name > span {
+  display: inline-block;
+}
+.shape {
+  position: absolute;
+  color: var(--world-sun);
+  font: 400 1em/1 var(--f-mono);
+  letter-spacing: 0;
+}
+
+/* where HeroLiquid draws the shapes the still ones go */
+[data-field] .star,
+[data-field] .shape {
+  display: none;
+}
+
+/* lunch: the name climbs to the right with the tray, cut by the top edge */
+.takar {
+  background: var(--world-takar);
+}
+.takar .shape {
+  bottom: calc(100% - var(--mid) + var(--takar-steam) * var(--u));
+  left: calc(var(--left) + var(--steam-x) * var(--u));
+  color: var(--glyph-takar);
+  font-size: calc(var(--steam-w) * var(--u) / 96 / 0.6); /* its columns, each 0.6em */
+}
+.takar .name {
+  top: calc(var(--takar-y) * var(--u));
+  left: calc(var(--left) + var(--takar-x) * var(--u));
+  rotate: var(--takar-tilt);
+  color: var(--name-takar);
+  font-family: var(--f-takar);
+  font-size: calc(var(--takar-size) * var(--u));
+}
+
+/* the afternoon on the water: a hard, level waterline, and the name standing in it */
+.arus {
+  background: var(--world-arus);
+}
+.arus::before,
+.arus .shape {
+  position: absolute;
+  inset: calc(var(--mid) + var(--arus-sea) * var(--u)) 0 0;
+}
+.arus::before {
+  content: "";
+  background: var(--world-sea);
+}
+.arus .shape {
+  max-height: calc(var(--arus-deep) * var(--u)); /* its characters end above the words */
+  overflow: clip;
+  color: var(--glyph-arus);
+  font-size: var(--fluid-cell);
+}
+.arus .name {
+  top: calc(var(--h) + var(--arus-y) * var(--u));
+  left: calc(var(--left) + var(--arus-x) * var(--u));
+  clip-path: inset(-20% -20% 9%); /* cut at its baseline: the letters come up from there */
+  color: var(--name-arus);
+  font-family: var(--f-arus);
+  font-size: calc(var(--arus-size) * var(--u));
+}
+
+/* noon in the street: the sun behind the name's last letters */
+.siteos {
+  background: var(--world-siteos);
+}
+.siteos .shape {
+  top: calc(var(--mid) + var(--siteos-sun-y) * var(--u));
+  left: calc(var(--left) + var(--siteos-sun-x) * var(--u));
+  font-size: calc(var(--siteos-sun) * var(--u) / 72 / 0.6);
+}
+.siteos .name {
+  top: calc(var(--siteos-y) * var(--u));
+  left: calc(var(--left) + var(--siteos-x) * var(--u));
+  color: var(--name-siteos);
+  font-family: var(--f-siteos);
+  font-weight: 800;
+  font-size: calc(var(--siteos-size) * var(--u));
+}
+
+/* the photo at sunset: the name up the left edge like the lettering on film, the sun behind the camera and clear of the words */
+.pixy {
+  background: var(--world-pixy);
+}
+.pixy .shape {
+  top: calc(var(--mid) + var(--pixy-sun-y) * var(--u));
+  left: calc(var(--left) + var(--pixy-sun-x) * var(--u));
+  color: var(--glyph-pixy);
+  font-size: calc(var(--pixy-sun) * var(--u) / 72 / 0.6);
+}
+.pixy .name {
+  top: calc(var(--h) - 1em);
+  left: 0;
+  transform-origin: 0 100%;
+  translate: calc(1em + var(--pixy-x) * var(--u)) calc(var(--pixy-y) * var(--u));
+  rotate: -90deg;
+  color: var(--carbon);
+  font-family: var(--f-pixy);
+  font-size: min(var(--pixy-size) * var(--u), var(--pixy-long) * var(--h));
+}
+
+.night {
+  --lens: calc(50cqw + var(--night-x) * var(--u)) calc(var(--mid) + var(--night-y) * var(--u));
+  background: var(--screen);
+}
+
+/* the calm page: the card's links can reach the name's tops */
+@media (aspect-ratio >= 8/7) {
+  :global([data-step]) .arus {
+    --name-arus: var(--name-arus-low);
+  }
+}
+
+/* tall screens: Arus stands whole in the water, and Pixy lies flat along the bottom edge */
+@media (aspect-ratio < 8/7) {
+  .arus .name {
+    top: calc(var(--mid) + var(--arus-y) * var(--u));
+  }
+  .pixy .name {
+    top: calc(var(--foot, var(--h)) + var(--pixy-y) * var(--u));
+    left: calc(var(--left) + var(--pixy-x) * var(--u));
+    translate: none;
+    rotate: none;
+    font-size: calc(var(--pixy-size) * var(--u));
+  }
+}

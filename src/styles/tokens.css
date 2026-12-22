@@ -1,139 +1,80 @@
 /*
   Tokens for the portfolio. No colour, size, space, radius or shadow value may appear outside this file.
 
-  PALETTE "Sunday matinee" (2026-12-14): the site moved off the dark navy cabin to a bright, flat, warm ground.
-  Cheerful, professional, creative: a warm paper ground, one deep ink, one action red, and a small box of
-  saturated friendly accents used FLAT, as colour blocks, big shapes, stickers and rules. No gradients, no glows,
-  no purple-to-blue. Dark survives only on things that are literally screens (--screen-*).
+  PALETTE "after dark" (2026-12-22): soot, bone and four deep tones, one per project. Colour belongs to the work: the
+  recordings and the laptop's windows are the only things in full colour, and one key is red, esc. What is physical is
+  black, bone or metal; what stands behind the machine is drawn in characters. Flat fills only: no gradients, no glows.
 
-    ground   --bright          #fcf6e9  oklch(97.5% 0.018 88)   warm paper, the site ground
-             --bright-deep     #f4ead5  oklch(94% 0.03 85)      wells, pressed fills, hover pills
-             --bright-card     #fffdf9  oklch(99.5% 0.006 90)   raised sheets and panels
-    text     --ink             #141a29  oklch(22% 0.03 265)     deep ink: all body text, icons, sticker outlines
-             --ink-soft        #495363  oklch(44% 0.03 260)     secondary text (pale grounds only)
-    lines    --rule            #d8d0bf  decorative hairlines (no meaning)
-             --rule-strong     #6f7c8c  control edges, underlines (3:1 on every pale ground)
-    action   --carbon          #b71d00  oklch(50% 0.19 32)      THE action colour: primary buttons, links, selection marks
-             --carbon-deep     #901400  pressed
-             --carbon-wash     #ffdfd6  pressed / hover tint
-             --on-carbon       #fffbf4  text on an action fill
-    accents  --marigold #ffbd29  --tomato #f45536  --grass #57ce70  --sky #8fd5f8  --teal #009a9b  --bubble #f8a9c7
-             flat blocks and stickers; text on them is --ink ONLY (never ink-soft, never carbon)
-    section  --ground-about #ceeefe (sky pale)  --ground-contact #fae7b3 (sun pale)  --ground-work #cff2da (mint pale)
-             pale enough that ink, ink-soft, carbon links and rule-strong edges all pass on them
-    screens  --screen #090f1c  --screen-deep #020511  --screen-ink #e9eff6  --screen-soft #a5b2c4  --screen-edge #6c7b92
+    ground   --soot         #0c0c10  the site ground
+             --soot-well    #15151a  wells, pressed fills
+             --soot-panel   #1f1f24  raised sheets, panels, secondary buttons
+    text     --bone         #e8e4dc  = --ink: body text, outlines, marks
+             --dust         #b1aea6  = --ink-soft: secondary text
+    lines    --rule-strong  #797981  control edges, underlines
+    esc      --blood        #921a1f  the esc key, wherever it is; --ember #e24942 where it is a line or a mark on the dark
+    worlds   --oxblood #551919 Takar   --abyss #143735 Arus (its water --deep #071e23)   --slate #394655 SiteOS
+             --ash     #d2d1cd Pixy, the one light ground: a flash. Text on it is --soot (see "on the light ground" below)
 
-  ROLES
-    body text ............ --ink on any ground, accent block or section ground
-    secondary text ....... --ink-soft on --bright, -deep, -card and the three section grounds; never on a saturated accent
-    links ................ --carbon on pale grounds; --ink (underlined) on a saturated accent block
-    primary action ....... --carbon fill, --on-carbon text, --shadow-pop; pressed --carbon-deep
-    secondary action ..... --bright-card fill, --ink text, --stroke-sticker border, --shadow-pop
-    focus ring ........... --focus (= --ink) 2px with a 2px gap: 3.38 to 16.1 on every ground and accent
-    selection ............ --marigold with --ink
-    stickers / big shapes  an accent fill, --ink text, --stroke-sticker border, --shadow-pop, a --sticker-tilt
-    literal screens ...... --screen-* (laptop display, boot screen, monitor, Touch Bar if it stays a screen)
-
-  CONTRAST (WCAG 2, computed from the oklch values by scratchpad palette/pairs.mjs; need 4.5 text, 3 large/UI)
-    ink on bright 16.13 | on bright-deep 14.54 | on bright-card 17.09 | on carbon-wash 13.86
-    ink on ground-about 14.22 | ground-contact 14.12 | ground-work 14.36
-    ink on marigold 10.34 | sky 10.80 | bubble 9.51 | grass 8.60 | tomato 5.10 | teal 5.04
-    ink-soft on bright 7.23 | bright-deep 6.51 | bright-card 7.66 | about 6.37 | contact 6.32 | work 6.43
-    carbon on bright 6.15 | bright-deep 5.54 | bright-card 6.51 | about 5.42 | contact 5.38 | work 5.47
-    on-carbon on carbon 6.41 | on carbon-deep 8.89 | carbon-deep on carbon-wash 7.33
-    rule-strong (UI edge) on bright 3.98 | bright-deep 3.59 | about 3.51 | contact 3.48 | work 3.54
-    teal (UI) on bright 3.20 | tomato (UI) on bright 3.16 | marigold on ink 10.34
-    screen-ink on screen 16.56 | screen-soft on screen 8.93 | screen-ink on screen-deep 17.58 | screen-edge on screen 4.47
-    FAILS, do not use: ink-soft on grass 3.85, rule-strong on marigold 2.55, ink on carbon 2.63 (focus ring sits on the gap, not the fill)
+  CONTRAST (WCAG 2, computed from the oklch values; need 4.5 text, 3 large/UI)
+    bone on soot 15.44 | well 14.31 | panel 13.01 | blood 6.94 | oxblood 10.80 | abyss 10.21 | deep 13.58 | slate 7.56
+    dust on soot 8.79 | panel 7.41 | oxblood 6.15 | abyss 5.81 | slate 4.31 (large only)
+    soot on ash 12.78 | soot on bone 15.44 | blood on ash 5.74 | ember on soot 4.90
+    rule-strong on soot 4.55 | panel 3.84
+    FAILS, do not use: blood on soot 2.23 (a red key on the dark needs its bone legend or edge), soot on oxblood 1.43 (the giant name only)
 */
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  /* ---- Colour: the bright ground (site ground and site text, every page) ---- */
-  --bright:         oklch(97.5% 0.018 88);   /* site ground: warm paper */
-  --bright-deep:    oklch(94% 0.03 85);      /* wells, pressed fills, hover pills */
-  --bright-card:    oklch(99.5% 0.006 90);   /* raised sheets, panels, secondary buttons */
-  --counter:        var(--bright);           /* legacy name: now means "the site ground" */
-  --counter-deep:   var(--bright-deep);      /* legacy name: now means "the deeper surface" */
-  --ink:            oklch(22% 0.03 265);     /* deep ink: 16.13 on bright */
-  --ink-soft:       oklch(44% 0.03 260);     /* secondary text: 7.23 bright, 6.51 deep */
-  --rule:           oklch(86% 0.025 85);     /* decorative hairlines only (no meaning) */
-  --rule-strong:    oklch(58% 0.03 255);     /* meaningful marks, control edges: 3.98 bright, 3.59 deep */
-  --shade:          oklch(22% 0.03 265);     /* the one shadow colour: the ink */
-  --focus:          var(--ink);              /* focus ring on every ground and accent: 3.38 to 17 */
+  /* ---- Colour: grounds ---- */
+  --soot:           oklch(15.5% 0.008 285);
+  --soot-well:      oklch(20% 0.01 285);
+  --soot-panel:     oklch(24% 0.01 285);
+  --counter:        var(--soot);             /* legacy name: the site ground */
+  --counter-deep:   var(--soot-well);        /* legacy name: the deeper surface */
 
-  /* ---- Colour: the accent box. Flat fills only; text on them is --ink ---- */
-  --marigold:       oklch(84% 0.165 80);     /* ink 10.34; also the selection colour */
-  --tomato:         oklch(66% 0.2 33);       /* ink 5.10; 3.16 as a UI mark on bright */
-  --grass:          oklch(76% 0.17 148);     /* ink 8.60 */
-  --sky:            oklch(84% 0.085 230);    /* ink 10.80 */
-  --teal:           oklch(62% 0.11 195);     /* ink 5.04; 3.20 as a UI mark on bright */
-  --bubble:         oklch(82% 0.1 355);      /* ink 9.51 */
-  --on-accent:      var(--ink);              /* text on any accent above */
+  /* ---- Colour: text and lines ---- */
+  --bone:           oklch(92% 0.012 90);
+  --dust:           oklch(75% 0.012 90);
+  --ink:            var(--bone);
+  --ink-soft:       var(--dust);
+  --rule-strong:    oklch(58% 0.012 285);
+  --drop:           oklch(45% 0.012 285);    /* a sticker's hard shadow */
+  --shade:          oklch(5% 0.01 285);      /* a soft shadow's colour */
+  --focus:          var(--ink);
 
-  /* ---- Colour: section grounds. Each home section sits on its own flat pale ground ---- */
-  --ground-about:   oklch(93% 0.04 230);     /* sky pale: ink 14.22, ink-soft 6.37, carbon 5.42 */
-  --ground-contact: oklch(93% 0.07 90);      /* sun pale: ink 14.12, ink-soft 6.32, carbon 5.38 */
-  --ground-work:    oklch(93% 0.05 155);     /* mint pale: ink 14.36, ink-soft 6.43, carbon 5.47 */
-  --ground-bold:    var(--marigold);         /* a full-colour block (a contact band, a big shape): ink text and ink links only */
+  /* ---- Colour: esc, and the four worlds. Flat fills; text on them is --on-accent, on --ash --soot ---- */
+  --blood:          oklch(43% 0.155 25);
+  --ember:          oklch(62% 0.19 27);
+  --oxblood:        oklch(31% 0.09 24);
+  --abyss:          oklch(31% 0.04 190);
+  --deep:           oklch(22% 0.03 215);
+  --slate:          oklch(39% 0.03 250);
+  --ash:            oklch(86% 0.006 90);
+  --on-accent:      var(--bone);
+  --ground-work:    var(--soot-panel);
+  --raised:         var(--soot-panel);       /* a button's face */
 
   /* ---- Colour: literal screens (laptop display, boot screen, monitor). The only dark left ---- */
-  --screen:         oklch(17% 0.03 265);
-  --screen-deep:    oklch(12% 0.03 265);
-  --screen-ink:     oklch(95% 0.012 250);    /* 16.56 on screen */
-  --screen-soft:    oklch(76% 0.03 255);     /* 8.93 on screen */
-  --screen-edge:    oklch(58% 0.04 258);     /* 4.47 on screen */
+  --screen:         oklch(12.5% 0.008 285);
+  --screen-deep:    oklch(8% 0.008 285);
+  --screen-ink:     oklch(94% 0.008 90);
+  --screen-soft:    oklch(76% 0.01 285);     /* 9.5 on screen */
+  --screen-edge:    oklch(58% 0.012 285);    /* 4.8 on screen */
 
   /* ---- Colour: paper stock (each paper keeps its own stock) ----------- */
   --paper:          oklch(98.3% 0.006 95);   /* HVS white: banner, stock card */
   --paper-edge:     oklch(99.6% 0.004 95);   /* lit top edge of any sheet */
   --paper-pink:     oklch(91.5% 0.045 358);  /* Takar chit, top copy */
   --paper-yellow:   oklch(94.5% 0.07 100);   /* Takar chit, carbon second copy */
-  --paper-ledger:   oklch(97.4% 0.01 215);   /* Arus cash-book page */
-  --manila:         oklch(86% 0.06 78);      /* Pixy photo-lab envelope */
   --print:          oklch(30% 0.035 165);    /* the print shop's one spot ink */
   --print-hair:     color-mix(in oklch, var(--print) 30%, transparent); /* printed rules */
-  --ledger-blue:    oklch(74% 0.07 235);     /* cash-book row rules */
-  --ledger-red:     oklch(64% 0.13 20);      /* cash-book column and margin rules */
 
-  /* ---- Colour: the action colour, and the one second colour ----------- */
-  --carbon:         oklch(50% 0.19 32);      /* ACTION (legacy name): primary buttons, links, what the hand presses. 6.15 on bright */
-  --carbon-deep:    oklch(42% 0.16 32);      /* pressed / active state: 7.33 on carbon-wash */
-  --carbon-wash:    oklch(93% 0.04 35);      /* opaque action tint: hover, pressed link, pressed key */
-  --on-carbon:      oklch(99% 0.01 80);      /* text on carbon fills: 6.41 / 8.89 deep */
+  /* ---- Colour: the action: bone on the dark, soot on it ---- */
+  --carbon:         var(--bone);             /* links, primary fills (legacy name) */
+  --carbon-deep:    var(--dust);             /* pressed */
+  --carbon-wash:    oklch(30% 0.012 285);    /* hover and pressed tint behind text */
+  --on-carbon:      var(--soot);
   --numbering:      oklch(47% 0.19 25);      /* SECOND COLOUR, one job: serial numbers printed on paper. Nothing else. */
-
-  /* ---- Colour: light on paper (one softbox, north-west) --------------- */
-  --sheen:          oklch(100% 0 0 / 0.55);
-  --fold-light:     oklch(100% 0 0 / 0.75);
-  --fold-dark:      color-mix(in oklch, var(--shade) 14%, transparent);
-
-  /* ---- Colour: software. Each product keeps its own, inside its frame - */
-  --tk-ground:      oklch(95.5% 0.01 250);   /* Takar: pale grey-blue ground */
-  --tk-card:        oklch(99.5% 0.002 250);  /* Takar: white cards */
-  --tk-ink:         oklch(20% 0.01 260);
-  --tk-soft:        oklch(48% 0.012 260);
-  --tk-line:        oklch(90% 0.01 255);
-  --tk-primary:     oklch(18% 0.01 260);     /* Takar: black primary button */
-  --tk-on:          oklch(98.5% 0.003 250);
-  --ar-ground:      oklch(20% 0.03 165);     /* Arus: dark green */
-  --ar-panel:       oklch(25% 0.035 165);
-  --ar-line:        oklch(33% 0.03 165);
-  --ar-ink:         oklch(95% 0.015 165);
-  --ar-soft:        oklch(74% 0.03 165);
-  --ar-mint:        oklch(85% 0.12 165);     /* Arus: mint accent, money in */
-
-  /* ---- Colour: the cabin names (2026-12-13), re-mapped 2026-12-14 to the bright system.
-          The cabin is no longer dark: each name now means its bright equivalent, so every
-          cabin-X-on-cabin-Y pair a component wrote stays a readable pair. For real dark, use --screen-*. ---- */
-  --cabin:          var(--bright);           /* now: the stage / page ground */
-  --cabin-deep:     var(--bright-card);      /* now: panels, chips, bars that sit on the ground */
-  --cabin-ink:      var(--ink);              /* now: text on those (17.09 on card) */
-  --cabin-soft:     var(--ink-soft);         /* now: secondary text (7.66 on card) */
-  --cabin-rule:     var(--rule);             /* now: decorative hairline */
-  --cabin-edge:     var(--rule-strong);      /* now: control edges (3.98) */
-  --neon-cyan:      var(--teal);             /* now: the cool accent mark (3.20 on bright) */
-  --neon-pink:      var(--tomato);           /* now: the warm accent mark (3.16 on bright) */
 
   /* ---- Type: families -------------------------------------------------- */
   --f-sans:   var(--font-sans), "Helvetica Neue", Arial, sans-serif;
@@ -145,10 +86,10 @@
   --f-serif: var(--font-serif), Georgia, serif;
   --f-chunk: var(--font-sitrus-italic), var(--font-chunk), var(--font-sans), sans-serif;
   --f-soft:  var(--font-soft), Georgia, serif;
-  --f-takar:  var(--font-chunk), var(--font-sans), sans-serif;   /* each product's name on its card: heavy and warm for the kitchen, */
-  --f-arus:   var(--f-serif);   /* a ledger serif for the money, */
-  --f-siteos: var(--font-wide), var(--font-sans), sans-serif;    /* wide and engineered for the site builder, */
-  --f-pixy:   var(--f-soft);    /* soft and round for the photos */
+  --f-takar:  var(--font-dirty), var(--font-sans), sans-serif;   /* the products' names, with a blackletter capital */
+  --f-arus:   var(--f-takar);
+  --f-siteos: var(--f-takar);
+  --f-pixy:   var(--f-takar);
 
   /* ---- Type: site roles (fluid, 360px to 1440px) ----------------------- */
   --t-display: clamp(2.75rem, 1.4rem + 4.4vw, 5.5rem);
@@ -159,23 +100,6 @@
   --t-body-sm: clamp(1rem, 0.97rem + 0.1vw, 1.0625rem);
   --t-label:   clamp(1rem, 0.97rem + 0.1vw, 1.0625rem);
   --t-mono:    clamp(1rem, 0.97rem + 0.1vw, 1.0625rem);
-  --t-hand:    clamp(1.25rem, 1.12rem + 0.5vw, 1.5rem);
-
-  /* ---- Type: object roles. Paper and product UI are physical; they do
-          not respond to the viewport. Never use these for site prose. ---- */
-  --o-print-xl: 2.25rem;
-  --o-print-l:  1.25rem;
-  --o-print:    0.8125rem;
-  --o-print-s:  0.6875rem;
-  --o-hand:     1.375rem;
-  --o-hand-s:   1.0625rem;
-  --o-hand-l:   1.75rem;
-  --o-num:      1.0625rem;
-  --o-ui-s:     0.75rem;
-  --o-ui:       0.875rem;
-  --o-ui-l:     1.125rem;
-  --o-ui-xl:    1.5rem;
-  --o-ui-2xl:   2rem;
 
   /* ---- Type: leading and tracking -------------------------------------- */
   --lh-display: 0.96;
@@ -186,10 +110,7 @@
   --tr-h1:      -0.03em;
   --tr-h2:      -0.02em;
   --tr-h3:      -0.01em;
-  --tr-label:   0.005em;
   --tr-print:   0.06em;
-  --tr-print-l: 0.03em;
-  --tr-num:     0.12em;
 
   /* ---- Space: 4px base ------------------------------------------------- */
   --s-1: 0.25rem;
@@ -209,10 +130,7 @@
   --row: 3.25rem;                             /* index and contact rows */
   --measure-short: 40ch;                      /* short intros and 404 copy */
   --measure-cap: 34ch;                        /* captions beside a stage, lead lines */
-  --col-key: 8rem;                            /* key column in spec tables */
   --col-key-l: 12rem;
-  --col-note: 22rem;
-  --field-short: 5.5em;                       /* a short printed field (Meja) */
   /* breakpoint: phone composition below 40rem (640px). Media queries cannot read custom properties; keep this in sync by hand. */
 
   /* ---- Lines ------------------------------------------------------------ */
@@ -221,52 +139,38 @@
   --stroke-2: 2px;
   --stroke-3: 3px;
   --focus-gap: 2px;
+  --focus-halo: 0 0 0 var(--focus-gap) var(--soot), 0 0 0 calc(var(--focus-gap) + var(--stroke-2) * 2) var(--soot); /* light, in the ink ring's gap and outside it */
   --underline-offset: 0.22em;
-  --ink-bleed: 0.5px;                         /* ballpoint ink spreading into paper */
 
   /* ---- Object sizes (paper is a real size) ----------------------------- */
   --chit-w: 19.5rem;
-  --chit-h: 25rem;
-  --book-w: 30rem;
-  --banner-w: 21rem;
-  --banner-h: 13rem;
-  --env-w: 16rem;
-  --env-h: 19rem;
   --card-w: 15rem;
-  --tick: 1rem;
-  --mark: 1.25rem;
   --icon: 1.125rem;
-  --dot: 0.375rem;
-  --stage-h: 34rem;
   --laptop-aspect: 16 / 9;                    /* the show file's cameras are framed at 16:9 */
   --laptop-aspect-tall: 9 / 16;               /* and its tall cameras at 9:16 */
   --laptop-flow-tall-h: min(100svh, 177.78vw); /* flow layout, portrait: the 9:16 frame at full width, at most one screen */
   --laptop-flow-pull: calc(var(--laptop-flow-tall-h) * -0.45 + var(--laptop-bar) + var(--laptop-bar-gap) * 2); /* the text lies over the frame's empty lower part: below 55%, after the Touch Bar that sits there */
-  --laptop-still-crop: 1 / 1;                 /* flow, portrait: a project's tall still cropped to its top 56%, where its window is */
   --laptop-screen-w: 16rem;                   /* the DOM block mapped onto the laptop's screen */
   --laptop-screen-h: 10rem;
   /* the laptop hero on the home page: shared by the text track (LaptopHero) and the stage (LaptopStage) */
-  --laptop-len: 760svh;                       /* scroll length of the pin; p runs 0..1 over it (the intro covers lid, boot and desktop, p 0 to 0.285) */
+  --laptop-len: 900svh;                       /* scroll length of the pin: LENGTH in src/laptop/beats.ts; p runs 0..1 over it */
   --laptop-head: 4.75rem;                     /* the intro statement's top on a pinned stage: just under the header (4.25rem) */
-  --laptop-intro-leave: 0.01;                 /* p at which the intro text starts to leave, as the lid lifts */
-  --laptop-intro-gone: 0.06;                  /* p by which it has gone, before the lid settles (BEATS.open 0.1) and the boot plays */
-  --laptop-intro-lift: 20svh;                 /* how far the statement rises as it leaves, ahead of the opening lid */
-  --laptop-col: 36%;                          /* the text column on a landscape stage; the laptop keeps the rest */
-  --laptop-col-max: 40rem;                    /* and never wider than this, so a 2560px screen keeps a readable column */
+  --laptop-foot-leave: 0.0085;                /* the intro leaves in three turns (p from, p to): the row at the foot as the lid lifts, */
+  --laptop-foot-gone: 0.05;
+  --laptop-lead-leave: 0.045;                 /* the statement's lead as the lid comes up to it, */
+  --laptop-lead-gone: 0.08;
+  --laptop-last-leave: 0.0711;                /* and its last word from the open lid (BEATS.open) until the machine has booted (BEATS.booted) */
+  --laptop-last-gone: 0.1156;
+  --laptop-intro-lift: 20svh;                 /* how far the lead rises as it leaves */
   --laptop-outro-h: 9rem;                     /* the closing step's own height past its share: about its docked text, so that text leaves with the stage when the pin releases */
   --laptop-dock: max(5.5rem, 18svh);          /* where a step's text docks, from the stage's top, on a landscape stage; never under the header (4.25rem) */
   --laptop-dock-tall: 52svh;                  /* the same on a portrait stage: under the laptop */
   --laptop-dock-phone: 58svh;                 /* and on a phone (the compact card), where the held window ends near 44% */
-  --laptop-bar-gap-phone: var(--s-2);         /* the Touch Bar's distance from the bottom edge on a phone */
   --laptop-bar: 3.5rem;                       /* the Touch Bar strip's height */
   --laptop-bar-gap: var(--s-4);               /* its distance from the stage's bottom edge */
   --laptop-bar-w: 40rem;                      /* its widest; on a narrow stage it spans the gutters */
   --laptop-bar-none: 0rem;                   /* the room kept for it on a phone, where it is not shown */
-  --laptop-land: 30svh;                       /* how far into a pinned step a link to it lands */
-  --laptop-drop-phone: 8svh;                  /* how far the whole picture sits down on a phone (the dock above follows it) */
-  --laptop-in-scale-phone: 1.02;              /* the shut laptop on a phone's first screen: big, under the statement */
-  --laptop-in-y-phone: 6%;
-  --laptop-out-y-phone: -2%;                  /* the closing laptop on a phone: just above the closing text */
+  --laptop-land: 0.0689;                      /* where a link to a pinned step lands: this share of the film past the step's start, the middle of its hold (src/laptop/beats.ts) */
   --laptop-work-phone: 84svh;                 /* where the Work label's foot sits on a phone: under the scattered windows, which end near 60% */
   --laptop-key-r: 0.375rem;                   /* a Touch Bar key's corner, inside the bar's --r-soft */
   --dur-laptop-fade: 480ms;                   /* the live canvas or the stills coming in over the poster */
@@ -274,24 +178,20 @@
   --laptop-follow: 70ms;                      /* the picture trails the scroll as a critically damped spring of this time constant (0s: no smoothing) */
   --laptop-chip-lift: var(--s-2);             /* a scattered window's name chip rises this far as it shows */
   --laptop-plate-rest: 0.94;                  /* the hovered window's ring grows from this scale to the window's edge */
-  --laptop-rise: 10svh;                       /* scroll over which a step's text fades in before it docks, and out before it leaves */
-  --laptop-shift: var(--s-5);                 /* how far that text rises while it fades */
-  --t-statement: clamp(2.5rem, min(0.4rem + 5vw, 8svh), 6.5rem); /* the h1, set big in --f-tall above the shut laptop (by height too, so it clears the lid) */
-  --t-statement-tall: clamp(3.25rem, 8.5vw, 8rem);  /* the same on a portrait stage, where the room is above the laptop */
-  --t-statement-phone: clamp(1.75rem, min(10vw, 5.2svh), 3.5rem); /* and on a phone: three lines between the header and the shut lid (near 30% down) */
-  --statement-sticker-pad: 0.16em;            /* the room above and below the capitals in the statement's sticker */
-  --t-closing-phone: clamp(1.25rem, 5.4vw, 2rem); /* the closing line on a phone: two lines inside the gutters */
-  --case-title: clamp(5rem, 13vw, 10rem);    /* a case study's product name, set in the product's own face */
-  --case-col: 47.5rem;                        /* a case study's reading column */
-  --case-index-w: 12.5rem;                    /* and its side index */
-  --case-gap-hero: clamp(3rem, 8vw, 7rem);    /* the space above a case study's title */
-  --case-gap-col: clamp(2rem, 5vw, 5rem);     /* between the side index and the reading column, and the case pages' side padding */
+  --t-statement: clamp(2.5rem, min(6.6vw, 10.6svh), 8rem); /* the h1 in the flow layout, in one piece */
+  --sticker-pad: 0.16em;                      /* the room above and below the capitals in a sticker */
+  /* on a stage: the lead under the header, and the last word as wide as the screen, behind the machine */
+  --statement-lead: min(4vw, 7.11svh);        /* shares of the picture's width (16:9), so the lot keeps to the machine */
+  --statement-last: min(13vw, 23.11svh);
+  --statement-gap:  min(1.6vw, 2.84svh);
+  --statement-pad:  0.1em;                    /* at the ends of the word */
+  --statement-tilt: -2.5deg;
+  --statement-hang: 9vw;                      /* how far the word swings down before it falls */
+  --lh-statement-last: 0.86;                  /* its two rows, on a phone */
+  --ease-hang:      cubic-bezier(0.3, 0, 0.6, 1);
+  --t-closing: clamp(2.25rem, min(5vw, 8.4svh), 8rem); /* the closing line, by night */
+  --t-closing-tall: clamp(1.75rem, min(9vw, 5.6svh), 6rem);
   --t-step-no: clamp(2rem, 1.4rem + 1.8vw, 3rem); /* a project card's number, in --f-tall */
-  --panel-w: 19rem;
-  --ar-w: 21rem;
-  --carbon-offset: 0.625rem;                  /* how far the yellow copy shows */
-  --persp: 72rem;                             /* perspective for folds */
-  --trail-blur: 0.75px;                       /* motion trail on a field in flight */
 
   /* ---- Radii: paper is cut, software is moulded ------------------------ */
   --r-paper: 1.5px;
@@ -308,16 +208,10 @@
   /* ---- Motion: paper has weight, lands once, never bounces ------------- */
   --ease-paper:       cubic-bezier(0.16, 0.84, 0.3, 1);
   --dur-paper-lift:   480ms;
-  --dur-paper-travel: 640ms;
-  --dur-paper-fold:   900ms;
-  --dur-paper-settle: 220ms;
   /* ---- Motion: software is fast, exact, in steps ----------------------- */
-  --ease-software:    steps(3, jump-end);
   --ease-software-ui: cubic-bezier(0.2, 0, 0, 1);
   --dur-software:     120ms;
   --dur-software-l:   200ms;
-  --stagger-software: 60ms;
-  --press-scale: 0.96;                        /* a pressed key or button, scaled from its centre */
   /* the hero statement typing in, word by word, like keys */
   --dur-type-key:     240ms;                  /* one word's reveal */
   --dur-type-delay:   120ms;                  /* before the first word */
@@ -327,12 +221,12 @@
 /* ---- Bright system: stickers, hard shadows, playful motion (2026-12-14) ---- */
 :root {
   --stroke-sticker:    var(--stroke-2) solid var(--ink);  /* the outline of a sticker, chip or pop button */
-  --r-sticker:         1rem;                              /* a sticker's or colour block's corner */
-  --r-pill:            999px;                             /* tags, chips, pill buttons */
-  --r-blob:            40% 60% 55% 45% / 50% 45% 55% 50%;  /* an organic big shape behind a heading or portrait */
-  --shadow-pop:        0.25rem 0.25rem 0 var(--ink);      /* hard offset shadow, resting */
-  --shadow-pop-l:      0.5rem 0.5rem 0 var(--ink);        /* hard offset shadow, lifted (hover) */
-  --shadow-pop-press:  0.0625rem 0.0625rem 0 var(--ink);  /* hard offset shadow, pressed */
+  --r-sticker:         0.1875rem;                         /* a sticker's or colour block's corner: cut, not candy */
+  --r-pill:            0.125rem;                          /* tags, chips, buttons: squared (the name is from when they were pills) */
+  --echo:              0.05em 0.05em 0 oklch(50% 0.01 285), 0.1em 0.1em 0 oklch(34% 0.01 285), 0.15em 0.15em 0 oklch(23% 0.01 285); /* a big word under the hand repeats, as through a delay pedal */
+  --shadow-pop:        0.25rem 0.25rem 0 var(--drop);      /* hard offset shadow, resting */
+  --shadow-pop-l:      0.5rem 0.5rem 0 var(--drop);        /* hard offset shadow, lifted (hover) */
+  --shadow-pop-press:  0.0625rem 0.0625rem 0 var(--drop);  /* hard offset shadow, pressed */
   --pop-lift:          -0.25rem;                          /* translate on hover so the shadow reads as a lift (move in x and y) */
   --sticker-tilt:      -3deg;                             /* a sticker's resting rotation */
   --sticker-tilt-alt:  2.5deg;                            /* its neighbour's, the other way */
@@ -341,41 +235,12 @@
   --ease-out-soft:     cubic-bezier(0.22, 1, 0.36, 1);    /* calm settle for big moves */
   --dur-pop:           320ms;                             /* a hover pop or a sticker landing */
   --dur-pop-l:         560ms;                             /* a section's shapes entering */
-  --stagger-pop:       70ms;                              /* between items entering */
 }
 
 /* Names the foundation components were written against. New code uses the names above. */
 :root {
-  --ground: var(--counter);
-  --ground-deep: var(--counter-deep);
-  --accent: var(--carbon);
-  --paper-ink: var(--ink);
-  --paper-soft: var(--ink-soft);
   --font-display: var(--font-sans);
   --font-body: var(--font-sans);
-  --space-3xs: var(--s-1);
-  --space-2xs: var(--s-2);
-  --space-xs: var(--s-3);
-  --space-s: var(--s-4);
-  --space-m: var(--s-5);
-  --space-l: var(--s-6);
-  --space-xl: var(--s-8);
-  --space-2xl: var(--s-9);
-  --space-3xl: var(--s-10);
-  --step--1: var(--t-label);
-  --step-0: var(--t-body);
-  --step-1: var(--t-h3);
-  --step-2: var(--t-h3);
-  --step-3: var(--t-h2);
-  --step-4: var(--t-h1);
-  --display: var(--t-display);
-  --radius-s: var(--r-paper);
-  --radius-l: var(--r-soft);
-  --shadow-sheet: var(--shadow-rest);
-  --ease-step: var(--ease-software);
-  --dur-fast: var(--dur-software);
-  --dur-base: var(--dur-paper-settle);
-  --dur-slow: var(--dur-paper-travel);
 }
 
 /* The cabin ground's dark re-point block was removed 2026-12-14: the home page's <main data-ground="cabin">
@@ -388,88 +253,42 @@
   }
 }
 
-/* ---- About: the live desk (2026-12-13). Loops are slow and small; everything stops under reduced motion. ---- */
-:root {
-  --about-on-scrim:    var(--bright-card);      /* the faces of the type set into the desk picture */
-  --about-on-scrim-rule: color-mix(in oklch, var(--bright-card) 60%, transparent); /* hairlines between its lines */
-  --about-type-edge:   0.2em;                   /* the ink edge round each letter (half of it shows outside the face) */
-  --about-extrude:     0.035em 0.035em 0 var(--ink), 0.07em 0.07em 0 var(--ink), 0.105em 0.105em 0 var(--ink), 0.14em 0.14em 0 var(--ink),
-                       0.175em 0.175em 0 var(--ink), 0.21em 0.21em 0 var(--ink), 0.3em 0.36em 0.3em color-mix(in oklch, var(--ink) 55%, transparent); /* the letters' ink side, then the shadow they cast on the wall */
-  --about-word-pop:    perspective(40rem) translateZ(1rem) rotateY(16deg) rotateX(-4deg); /* a line of wording swung out toward a pointer */
-  --about-wall:        -7deg;                   /* the wording turned to the wall's angle (its left edge farther away) */
-  --about-side-w:      min(24rem, 44%);         /* the lead and panel card laid over the desk picture */
-  --about-stage-h:     max(85svh, 56.25vw);     /* the picture's height on touch screens: most of the screen, never narrower than it */
-  --about-sheet:       42%;                     /* how much of the cropped picture the lead and panel sheet may cover */
-  --about-focus:       0.38;                    /* the point across the picture (0 to 1) kept centred when it is cropped: the person and the monitors */
-  --about-tilt:        1.25deg;                 /* how far the desk leans toward a fine pointer */
-  --about-flicker:     9s;                      /* the neon sign stutters once per this */
-  --about-ping:        2.4s;                    /* a hotspot's beacon */
-  --about-beacon:      0.75rem;                 /* a hotspot's beacon dot */
-  --about-ring:        var(--stroke-2);         /* the outline round an open object */
-  --about-rise:        var(--s-4);              /* how far a panel rises as it opens */
-  --about-enter:       var(--s-6);              /* how far the heading, record and tools rise into view */
-  --about-glow-pink:   color-mix(in oklch, var(--neon-pink) 55%, transparent);
-  --about-glow-cyan:   color-mix(in oklch, var(--neon-cyan) 60%, transparent);
-  --about-chip:        color-mix(in oklch, var(--cabin-deep) 92%, transparent); /* chip ground over the picture: now a near-white sticker; ink on it is 13 or more even over the picture's darkest pixels */
-}
-
 /* ---- CONTACT, EARLIER WORK AND FRAME owner (2026-12-14) ---- */
 :root {
-  --contact-dish:     clamp(9rem, 6rem + 12vw, 17rem); /* the beaming dish illustration */
-  --contact-marquee:  36s;                             /* one lap of the product-name credits */
-  --contact-wave:     2.4s;                            /* the dish's signal arcs pulsing outward */
-  --work-tile-h:      clamp(14rem, 10rem + 10vw, 22rem); /* the typographic face of an earlier-work tile */
-  --nf-planet:        clamp(12rem, 8rem + 16vw, 24rem); /* the 404's planet */
-}
-
-/* ---- ABOUT owner (2026-12-14) ---- */
-:root {
-  --about-swivel:     1400ms;                           /* the chair's turn from the monitor to the viewer (the turn back takes 3/4 of it) */
 }
 
 /* ---- HERO AND OUTRO owner (2026-12-14): the laptop stage on the bright ground ---- */
 :root {
-  /* the picture's framing around the text, per layout (LaptopStage.module.css). The script writes --laptop-in
-     (1 at p = 0, 0 by the time the lid is open) and --laptop-out (0 until pixy's hold ends, 1 by the fold);
-     the picture scales by these and slides right by --laptop-out-x, so the closing laptop moves out of the text */
-  --laptop-in-scale:    1;                    /* the shut laptop's size under the statement, portrait and default */
-  --laptop-out-scale:   1;
-  --laptop-out-x:       0%;
-  --laptop-in-scale-wide:  0.8;               /* landscape: smaller, so the statement and the row under it clear the lid */
-  --laptop-out-scale-wide: 0.62;              /* landscape: the closing laptop shrinks into the right-hand column */
-  --laptop-out-x-wide:     20%;               /* and slides right by this share of the stage */
-  --laptop-out-y:       0%;
-  --laptop-in-y:        0%;
-  --laptop-in-scale-tall:  0.78;              /* portrait: the shut laptop between the statement and the row under it */
-  --laptop-in-y-tall:      2%;
-  --laptop-out-scale-tall: 0.75;              /* portrait: the closing laptop shrinks and rises, clear of the text docked under it */
-  --laptop-out-y-tall:     -10%;
-  --laptop-outro-h-wide:   16rem;             /* the closing step's own height past its share, per layout: about its docked text */
-  --laptop-outro-h-tall:   17rem;
-  --laptop-work-w:         26ch;              /* landscape: the Work line's width, clear of the scattered base on its right */
-  --laptop-pic-h:          min(100svh, 56.25vw); /* landscape: the 16:9 picture's height inside the stage (it is contained) */
-  --laptop-work-foot:      0.36;              /* landscape: the Work line ends this far below the picture's middle, in picture heights: above the floor's reflections */
-  /* the contact shadow under the laptop, painted on the floor plane (live mode; the stills carry their own) */
-  --laptop-contact: radial-gradient(closest-side, color-mix(in oklch, var(--shade) 30%, transparent), color-mix(in oklch, var(--shade) 12%, transparent) 55%, transparent);
-  --laptop-floor-w: 20rem;                    /* the DOM box mapped onto the floor quad (the script reads this size) */
-  --laptop-floor-h: 15rem;
+  --laptop-outro-h-wide:   min(25rem, 70svh);             /* the closing step's own height past its share, per layout: about its docked text */
+  --laptop-outro-h-tall:   min(17rem, 40svh);
 }
 
-/* hero-fluid: coloured ink the cursor stirs behind the laptop (see HeroLiquid.tsx) */
+/* hero-fluid: what stands behind the laptop is drawn in characters, and the cursor stirs them (see HeroLiquid.tsx) */
 :root {
-  --fluid-ink-1:    var(--tomato);              /* the ink cycles through these as the cursor moves */
-  --fluid-ink-2:    var(--teal);
-  --fluid-ink-3:    var(--bubble);
-  --fluid-ink-4:    var(--marigold);
-  --fluid-strength: 0.3;                        /* how much ink one cursor move adds */
-  --fluid-splat:    0.6;                        /* the stroke's radius, in hundredths of the stage */
-  --fluid-curl:     5;                          /* how hard the ink curls into eddies */
-  --fluid-fade:     0.97;                       /* ink kept per frame */
-  --fluid-drag:     0.98;                       /* motion kept per frame */
+  --fluid-cell:     0.875rem;                   /* one character cell's height; its width is the mono face's advance */
+  --fluid-tone:     0.38;                       /* how much of a ground's one flat ink shows: in what the cursor draws, */
+  --fluid-tone-wall: 0.95;                      /* in the wall of the replaced word, */
+  --fluid-tone-takar: 0.68;                     /* and in the worlds' own shapes, behind the words and the machine */
+  --fluid-tone-arus:  0.85;
+  --fluid-tone-pixy:  0.62;
+  --fluid-stars:    0.012;                      /* the share of the cells that hold a star at night */
+  --fluid-strength: 0.07;                       /* how much ink one cursor move adds on the page */
+  --fluid-strength-world: 0.2;                  /* and in a world, on its colour */
+  --fluid-splat:    0.28;                        /* the stroke's radius, in hundredths of the stage */
+  --fluid-curl:     12;                         /* how hard the ink curls into eddies */
+  --fluid-fade:     0.3;                        /* ink kept per second */
+  --fluid-drag:     0.4;                        /* motion kept per second */
+  --fluid-heal:     0.15;                       /* and of how far a shape's characters have been pushed out of place */
 }
 
-/* hero-ascii: a statement word turns into black and white ASCII art under the cursor (see HeroStatement.tsx) */
+/* hero-ascii: the statement's last word is ASCII art, and its other words turn into it under the cursor (see HeroStatement.tsx) */
 :root {
+  --f-ascii:        "Geist Mono Ascii", ui-monospace, Menlo, Consolas, monospace; /* any of them keeps the last word's shape */
+  --word-w:         6.97em;                       /* the last word's art, in the word's own type size: tools/word-art.mjs gives its proportions */
+  --word-h:         0.988em;
+  --word-fold-w:    3.63em;                       /* and in two rows, on a phone */
+  --word-fold-h:    1.835em;
+  --word-gap:       var(--s-1);                   /* between its outline and the characters */
   --ascii-cell:     0.3125rem;                    /* the ASCII text size: one character per cell of the word */
   --ascii-ramp:     " .:-=+*#%@";               /* lightest to densest */
   --dur-ascii:      420ms;                      /* how long the characters sweep in before they settle */
@@ -477,10 +296,745 @@
   --dur-cue: 700ms;                           /* one dip of the hero's scroll chevron */
 }
 
-/* pages-fixes: the About desk's cream mat, the Earlier work pictures and the Contact envelope */
+/* pages-fixes: the Earlier work pictures and the Contact envelope */
 :root {
-  --mat-pad:          var(--s-3);                                   /* cream mat round the desk picture */
-  --r-mat-inner:      calc(var(--r-sticker) - var(--s-3) / 2);      /* the picture's corner inside the mat */
-  --mat-edge:         inset 0 0 1.25rem color-mix(in oklch, var(--ink) 35%, transparent); /* soft inner edge laid over the picture */
   --work-shot-ratio:  2 / 1;                                        /* the Earlier work screenshots (800 x 400) */
+}
+
+/* ---- play ---- the hero's laptop answers the visitor: the camera leans, esc sticks out of the shut lid, a link plays its world open (src/laptop/stage.ts; the springs of the parts are in src/laptop/play.ts) */
+:root {
+  --laptop-look-yaw:   3.5deg;                /* camera yaw with the pointer at the stage's left or right edge */
+  --laptop-look-pitch: 2deg;                  /* camera pitch with the pointer at the top or bottom edge */
+  --laptop-look-half:  450ms;                 /* half-life of the lean: it takes about four of these to settle */
+  --laptop-tongue:     1.2s;                  /* the lid lifts and esc slides out, once the scene is live */
+  --laptop-replay:     900ms;                 /* from a project's number key to its world standing there, after a click on a link to it */
+  --laptop-settle-wait: 180ms;                /* a scroll that ended between two stops: the pause before the page goes on by itself (src/laptop/settle.ts), */
+  --laptop-settle-min: 600ms;                 /* the time it takes for the shortest way, */
+  --laptop-settle-max: 1.1s;                  /* and for a whole screen */
+}
+
+/* ---- contact ---- the last screen: HELLO in the laptop's own caps, the address, the way back (Contact, CopyEmail, Footer) */
+:root {
+  --hello-cap:      22cqw;                      /* one cap's width; cqw is a share of the section's width */
+  --hello-step:     20.5cqw;                    /* from one cap to the next: four of these and a cap are wider than the screen, so the row leaves it on both sides */
+  --hello-wave:     2.4cqw;                     /* how far the row rises and falls */
+  --hello-turn:     5deg;                       /* the most a cap leans */
+  --hello-phase:    1.7rad;                     /* the wave's turn from one cap to the next */
+  --hello-top:      3.4cqw;                     /* the ground above the row, */
+  --hello-foot:     5.8cqw;                      /* and under it */
+  --hello-press:    6.5%;                       /* how far a pressed cap goes down, in cap heights; under a pointer it goes half as far */
+  --hello-fall:     -110svh;                    /* where a cap drops in from: over the top of the screen */
+  --hello-jump:     -24%;                       /* the top of the wave */
+  --address-ems:    11.55;                      /* the address's width in its own font size: its type is sized to fill the line */
+  --address-line:   max(var(--stroke-2), 0.045em);
+  --way-type:       clamp(1.75rem, 1.1rem + 1.1vw, 2.5rem);
+  --esc-w:          clamp(10rem, 16cqw, 18rem); /* the way back, */
+  --esc-sun:        clamp(20rem, 35cqw, 40rem); /* on the sun, half risen */
+  --ease-fall:      cubic-bezier(0.5, 0, 0.9, 0.5); /* faster and faster, then stops dead */
+  --dur-hello-fall: 460ms;
+  --dur-hello-wave: 420ms;
+  --hello-stagger:  95ms;                       /* between two caps, dropping or waving */
+  --dur-hello-down: 50ms;
+  --dur-hello-up:   220ms;
+  --hello-hold:     60ms;                       /* a cap let go waits this long, so a quick tap still shows */
+  --contact-status-hold: 6s;                    /* the copy line clears after this */
+}
+/* a phone: bigger caps, further over each other, on a higher wave; the address on two lines, twice as large */
+@media (width < 40rem) {
+  :root {
+    --hello-cap:   30cqw;
+    --hello-step:  21.5cqw;
+    --hello-wave:  4.6cqw;
+    --hello-turn:  7deg;
+    --hello-top:   8cqw;
+    --hello-foot:  11cqw;
+    --address-ems: 5.85;
+    --esc-w:       46cqw;
+    --esc-sun:     96cqw;
+  }
+}
+/* ---- end of contact ---- */
+
+/* showcase: the held project window plays its recording (HeldWindow) */
+:root {
+  --show-window-w:         40rem;             /* the DOM box mapped onto a held window (16:10, as the clips): big enough that the video is not upscaled from a thumbnail */
+  --show-window-h:         25rem;
+}
+
+/* ---- worlds ---- the posters behind the laptop, the words over them and the last print (Worlds.tsx, Print.tsx, LaptopHero.tsx).
+   Plain numbers are hundredths of the picture's width. The renderer keeps that width in frame (16:9 on a wide stage, 9:16 on a
+   tall one), so a shape measured in them from the middle or an edge of the stage stays with the machine on every screen. */
+:root {
+  --pic-ratio:        1.7778;
+  /* each world's ground: its number key, its sticker and its poster are the same colour */
+  --world-takar:      var(--oxblood);
+  --world-arus:       var(--abyss);
+  --world-siteos:     var(--slate);
+  --world-pixy:       var(--ash);
+  --world-sea:        var(--deep);              /* Arus's water */
+  --world-sun:        var(--bone);              /* SiteOS's low sun and Pixy's flash */
+  --glyph-takar:      oklch(56% 0.05 25);       /* the shapes in characters where they stand still: steam, */
+  --glyph-arus:       oklch(41% 0.035 200);     /* water, */
+  --glyph-pixy:       oklch(60% 0.006 90);      /* and a sun, a darker grey of the ash */
+  --legend-takar:     var(--bone);              /* what is written on that colour, on a key or a tag */
+  --legend-arus:      var(--bone);
+  --legend-siteos:    var(--bone);
+  --legend-pixy:      var(--soot);
+  --name-takar:       var(--soot);              /* the giant names */
+  --name-arus:        oklch(58% 0.035 195);
+  --name-arus-low:    oklch(42% 0.035 195);     /* on the calm page, where the card's links can lie over it: bone on it 6 */
+  --name-siteos:      var(--bone);
+  --name-pixy:        var(--soot);
+  --world-key-r:      2.4;                      /* the corner of the number key each world opens out of */
+  --star-w:           116;                      /* the burst behind the bang; its longest blades go past this box */
+  --star-h:           88;
+  /* the names: type size, place of the line's box (from the picture's left; from the edge or the middle it hangs on), tilt */
+  --takar-size:       27;                       /* the whole T: without its bar it reads as a C */
+  --takar-x:          1.5;
+  --takar-y:          0.5;
+  --takar-tilt:       -5deg;
+  --takar-steam:      8;                        /* where its steam starts, over the middle */
+  --steam-w:          58;                       /* the still steam's width, and its left edge */
+  --steam-x:          41;
+  --arus-size:        41.8;
+  --arus-x:           5.8;
+  --arus-y:           -32.2;
+  --arus-sea:         7.6;                      /* the waterline, under the middle */
+  --arus-deep:        60;                       /* and how far down the still water has characters */
+  --siteos-size:      18.2;
+  --siteos-x:         0.4;
+  --siteos-y:         -1.7;
+  --siteos-sun:       32.6;
+  --siteos-sun-x:     70;
+  --siteos-sun-y:     -37.2;
+  --pixy-size:        27.2;
+  --pixy-x:           -4.3;
+  --pixy-y:           -0.4;
+  --pixy-sun:         64;
+  --pixy-sun-x:       11;
+  --pixy-sun-y:       -24;
+  --pixy-long:        0.435;                    /* on its side, the name is never longer than the stage is high: type size as a share of that height */
+  /* the camera's lens while the world is held; night opens where it has got to by the time the dark shows round the camera, */
+  --lens-x:           -1;
+  --lens-y:           -17.7;
+  --night-x:          3.5;
+  --night-y:          -19.5;
+  --lens-full:        96%;                      /* a circle that covers the stage */
+  /* the last print: its picture's width, place and tilt */
+  --print-w:          29.8;
+  --print-x:          8.2;                      /* from the middle */
+  --print-y:          calc(9svh + 1.1vw);
+  --print-tilt:       -6deg;
+  --print-frame:      -6.7% -3.76% -24.9%;      /* the white frame's border round the picture, as shares of the picture */
+  --print-top:        5.1%;                     /* and as shares of the frame's own box, for drawing it in */
+  --print-edge:       3.5%;
+  --print-foot:       18.9%;
+  /* the words: left edge and width in the stage, top in picture widths */
+  --takar-text-x:     4%;
+  --takar-text-y:     25.4;
+  --takar-text-w:     26%;
+  --arus-text-x:      58%;
+  --arus-text-y:      3.75;
+  --arus-text-w:      36%;
+  --siteos-text-x:    4%;
+  --siteos-text-y:    16.4;
+  --siteos-text-w:    31%;
+  --pixy-text-x:      77%;
+  --pixy-text-y:      15.6;
+  --pixy-text-w:      21.5%;
+  --measure-lede:     22ch;                     /* the first screen's line beside the big laptop */
+  --closing-w:        8.8em;                    /* the closing line breaks into four short ones */
+  --word-name:        2.8;                      /* a card's type on a wide stage, in picture widths: name, number, sentence, the rest */
+  --word-no:          3.3;
+  --word-line:        1.3;
+  --word-small:       1.12;
+  --shadow-under:     0 0 0 var(--s-3);                   /* the flat colour round a project's opened facts, on a phone */
+  --shadow-under-name: 0 var(--s-3) 0 0;                  /* ...and only below them, where the giant name stands right above */
+  --t-step-no-phone:  1.5rem;                   /* a card's number on a phone */
+  /* the flow layout on a portrait screen: where each poster is cut (its height), and where the machine's middle lies in it */
+  --takar-sheet:      106;
+  --arus-sheet:       110;
+  --siteos-sheet:     122;
+  --siteos-sheet-mid: 32.3;
+  --pixy-sheet:       126;
+  --dur-word:         360ms;                    /* one line of a card arriving */
+  --stagger-word:     45ms;
+  --dur-word-out:     110ms;
+}
+@media (aspect-ratio < 8/7) {
+  :root {
+    --pic-ratio:      0.5625;
+    --world-key-r:    4;
+    --star-w:         108;
+    --star-h:         176;
+    --takar-size:     30;
+    --takar-x:        1;
+    --takar-y:        1;
+    --takar-tilt:     -4deg;
+    --takar-steam:    64;
+    --fluid-tone-takar: 0.5;                              /* the name is small here: the steam over it is fainter */
+    --steam-w:        104;
+    --steam-x:        24;
+    --takar-low-size: 23.5;                               /* the whole name in the band over the tray, where the picture starts at the top edge: */
+    --takar-low-x:    1;                                  /* the film on a shorter screen, and the calm page's poster */
+    --takar-low-y:    -1;
+    --arus-size:      45;
+    --arus-x:         1.5;
+    --arus-y:         -20;
+    --arus-sea:       -15;
+    --arus-deep:      33;
+    --siteos-x:       0.5;
+    --siteos-y:       0.5;
+    --siteos-sun:     62;
+    --siteos-sun-x:   52;
+    --siteos-sun-y:   -33;
+    --pixy-size:      43.5;
+    --pixy-x:         1;
+    --pixy-y:         -30;
+    --pixy-sun:       100;
+    --pixy-sun-x:     0;
+    --pixy-sun-y:     -112;
+    --lens-x:         1.3;
+    --lens-y:         -79;
+    --night-x:        0.6;
+    --night-y:        -82;
+    --lens-full:      136%;
+    --print-w:        68.8;
+    --print-x:        -34.4;
+    --print-y:        calc(7svh + 2.6vw);
+    --takar-text-y:   14.8;
+    --arus-text-y:    21.8;
+    --siteos-text-y:  19.4;
+    --pixy-text-y:    6.6;
+  }
+}
+/* Pixy's name on a tall screen: higher where the Touch Bar lies along the foot, cut deeper on a short phone */
+@media (aspect-ratio < 8/7) and (width >= 40rem) {
+  :root {
+    --pixy-y:         -33;
+  }
+}
+@media (aspect-ratio < 8/7) and (width < 37.5rem) and (height < 46.25rem) {
+  :root {
+    --pixy-y:         -24;
+    --arus-text-y:    20.6;
+  }
+}
+/* in the film nothing may lie over that name: on a phone it ends before the Sound key, on a tablet it stands on the Touch Bar */
+@media (aspect-ratio < 8/7) {
+  [data-worlds] {
+    --pixy-size:      34.5;
+  }
+}
+@media (aspect-ratio < 8/7) and (width >= 40rem) {
+  [data-worlds] {
+    --pixy-size:      22;
+    --pixy-y:         -31.2;
+  }
+}
+/* a shorter tall screen, which is every phone with its browser's bars out: Takar's name clear of the tray, and the last
+   print smaller, clear of the laptop under it */
+@media (aspect-ratio < 8/7) and (aspect-ratio > 19/40) {
+  [data-laptop-pin] {
+    --takar-size:     var(--takar-low-size);
+    --takar-x:        var(--takar-low-x);
+    --takar-y:        var(--takar-low-y);
+    --print-w:        50;
+    --print-x:        -25;
+  }
+}
+/* ---- end of worlds ---- */
+
+/* ---- stage ---- */
+/* the picture's framing, what lies over it, and the bar under it (LaptopStage.module.css) */
+:root {
+  /* the shut laptop on the first screen: big, its back corner over the foot of the statement's last word */
+  --laptop-in-scale:  1.16;
+  --laptop-in-y:      7%;
+  /* the closing one: small, beside the closing words and under the last print */
+  --laptop-out-scale: 0.62;
+  --laptop-out-x:     18%;
+  --laptop-out-y:     12%;
+  --laptop-boot-y:    0%;                     /* how much lower again while the open laptop starts */
+  --laptop-drop-y:    0%;                     /* how much lower the picture sits until the laptop comes apart */
+  --t-pin:           clamp(1.25rem, 0.9rem + 1.7vw, 3rem); /* a project's name tag, on its window and on its sticker */
+  --laptop-tag-lift: 1.08;                    /* the tag under the hand */
+  --laptop-word-w:   15rem;                   /* the button on a world's word: about the shape of five caps in a row */
+  --laptop-word-h:   3rem;
+  --laptop-cap:      1.75rem;                 /* a keycap in the bar */
+}
+@media (aspect-ratio < 8/7) {
+  :root {
+    --laptop-in-scale:  1.36;                 /* so big that both edges of a phone cut it */
+    --laptop-in-y:      3%;
+    --statement-lead:   6.6vw;                /* two lines, on a tablet */
+    --statement-last:   12.8vw;
+    --statement-gap:    3vw;
+    --laptop-out-scale: 0.75;                 /* between the last print and the closing words */
+    --laptop-out-x:     0%;
+    --laptop-out-y:     6%;
+    --laptop-boot-y:    4.5%;                 /* the words have left: in the middle of the screen */
+    --laptop-drop-y:    8%;
+  }
+}
+@media (aspect-ratio < 8/7) and (width >= 40rem) {
+  :root {
+    --laptop-out-scale: 0.62;                 /* a tablet has less room between the two */
+    --laptop-out-y:     2.5%;
+  }
+}
+/* a phone: the lead on three lines and the last word on two, off both edges; the laptop hangs from them, its back corner
+   half a row down the second, whatever the screen's height (under the header the lead's three lines and the gap; the lid's
+   corner stands 0.625 of the picture's width over the stage's middle, and the drop is taken back). A taller phone gets
+   bigger words instead of a hole under the machine */
+@media (aspect-ratio < 8/7) and (width < 37.5rem) {
+  :root {
+    --statement-lead:   clamp(8vw, 5svh, 10.5vw);
+    --lede-size:        clamp(var(--t-body), 2.6svh, 1.375rem);
+    --statement-last:   min(27vw, 12.8svh);
+    --statement-gap:    5vw;
+    --statement-tilt:   -4deg;
+    --laptop-in-y:      calc(var(--laptop-head) + 3 * var(--statement-lead) + var(--statement-gap) + 1.45 * var(--statement-last) - 50svh + 0.625 * min(100vw, 56.25svh) - var(--laptop-drop-y));
+  }
+}
+/* a short window: the header takes more of it, so the word stands lower on the machine */
+@media (aspect-ratio >= 8/7) and (height < 50rem) {
+  :root {
+    --laptop-in-y:      9%;
+  }
+}
+
+/* ---- case pages ---- a study opens on its project's poster, is read in bone on soot, and ends on the next poster (src/app/projects/case-study.css).
+   Poster places are in --u, a hundredth of the still's width; the names' and the grounds' colours are the home page's ("worlds"). */
+:root {
+  --case-sheet:      45svh;                               /* a laptop's height in print */
+  --case-bar:        4.25rem;                             /* the room the header's two chips take over a poster */
+  --case-frame:      56.25cqw;                            /* a landscape still's height at full width */
+  --case-unit:       1cqw;
+  --case-words-tall: 34rem;                               /* a portrait poster's words, at their widest */
+  --t-nav-narrow:    0.875rem;                            /* the header's letters under 22.5rem */
+  --t-case-say:      clamp(1.25rem, 1rem + 0.9vw, 1.75rem); /* the positioning sentence on the poster */
+  --t-case-h2:       min(9.9cqw, clamp(2.25rem, 0.9rem + 6.2vw, 8rem)); /* ARCHITECTURE, the longest word, fits at 320px and beside the index */
+  --lh-case-h2:      0.92;
+  --t-case-h2-long:  clamp(1.75rem, 1.1rem + 2.5vw, 3.375rem); /* the hard problem's title is a sentence */
+  --t-case-lead:     clamp(1.5rem, 1.15rem + 1.5vw, 2.375rem); /* a section's first sentence */
+  --t-case-problem:  clamp(2rem, 0.9rem + 4.4vw, 5.5rem);     /* the problem in one sentence, the loudest text between the poster and the band */
+  --t-case-head:     clamp(1.375rem, 1.1rem + 1.1vw, 2.125rem); /* a heading inside a section */
+  --t-case-fact:     clamp(1.5rem, 1.15rem + 1.3vw, 2.25rem);  /* the three facts */
+  --t-case-dish:     clamp(2.25rem, 0.4rem + 4.2vw, 4.75rem);  /* Takar's first, in the big compartment */
+  --t-case-point:    clamp(1.25rem, 1.1rem + 0.7vw, 1.75rem);  /* a constraint, a strategy */
+  --t-case-decision: clamp(1.5rem, 1.15rem + 1.4vw, 2.375rem);
+  --t-case-no:       clamp(2.5rem, 2rem + 1.6vw, 3.75rem);     /* a step's figure */
+  --t-case-tag:      clamp(1.0625rem, 1rem + 0.25vw, 1.25rem); /* the button on a poster */
+  --t-signoff:       clamp(2.75rem, 1rem + 6.6vw, 9rem);       /* the footer's last word, on every page but the home page */
+  --t-case-step:     clamp(4rem, 2.5rem + 6vw, 9rem);         /* the figure over a step of the hard problem */
+  --case-mark:       94cqw;                               /* the letter behind the result: its ink is about 60cqw wide */
+  --case-mark-y:     0.12em;
+  --case-mark-x:     -5cqw;
+  --case-rule:       var(--hair) solid var(--rule-strong);
+  --case-room:       clamp(4.5rem, 2.5rem + 7vw, 9rem);   /* above and below a section */
+  --case-gap-col:    clamp(2rem, 4.5vw, 5rem);            /* the room between the index and the sections, on a wide page */
+  --case-strip:      3.25rem;                             /* the index as a row of keys, on a narrow page */
+  --case-flow-gap:   2.75rem;                             /* between two stages: room for the arrow */
+  --case-gap-show:   clamp(2.5rem, 1.5rem + 4vw, 5rem);   /* round the pieces set inside a section */
+  --case-flow-box:   9.5rem;                              /* a stage's lowest height in a row */
+  --case-flow-line:  2.25rem;                             /* where the line runs between two stages: level with their figures */
+  --case-next-lift:  -1.5%;                               /* the next world's object, under the hand */
+  /* the things that are made of something: black caps, a metal lunch box, white photo paper */
+  --case-r:          0.75rem;                             /* a metal corner; what is set in it has half of it */
+  --case-cap:        clamp(1.75rem, 10.6cqw, 4.5rem);     /* a loose keycap's side: a word and esc in one row at 320px */
+  --case-cap-tray:   clamp(3rem, 6.2cqw, 6.5rem);         /* the same in Takar's tray, big enough to fill its row */
+  --case-cap-r:      18%;
+  --case-cap-top:    oklch(27% 0.01 285);                 /* bone on it 11.9 */
+  --case-cap-edge:   inset 0 -0.3em 0 oklch(11% 0.008 285), inset 0 var(--hair) 0 oklch(48% 0.012 285); /* its front edge and its lit rim, flat */
+  --case-cap-edge-esc: inset 0 -0.4em 0 oklch(31% 0.12 25), inset 0 var(--hair) 0 oklch(60% 0.17 25);
+  --case-metal:      oklch(78% 0.004 285);                /* soot on it 9.8 */
+  --case-fan:        oklch(42% 0.01 285);                 /* the fan's blades */
+  --case-paper:      var(--bone);
+  --case-print-tilt: -2deg;
+  /* the drawings in characters (src/components/projects/ascii.ts): font size = the width to fill / columns / 0.6 */
+  --case-glyph:      oklch(45% 0.01 285);                 /* on soot, a grey of the ground */
+  --case-sun-em:     43.2;                                /* the sun's 72 columns, in its own font size; it is 43 rows high */
+  --case-sea-type:   max(1.04cqw, 0.5625rem);             /* a character of the water: 160 of them across a wide page */
+  --case-sea-rows:   9;                                   /* the rows drawn inside a page; the poster has more */
+  --case-edge-rows:  10;                                  /* the band's edge has nine: they end short of the text beside it */
+  --case-awning-em:  72;                                  /* 120 columns, twelve stripes; on a narrow page six of them show */
+  --case-print-em:   28.8;                                /* a print's 48 columns; 18 rows */
+  --case-float:      clamp(6rem, 14cqw, 14rem);           /* the waterline, from the top of Arus's recording */
+  /* the page that is not there */
+  --lost-no:         min(31vw, 50svh);                    /* the 404's two fours, in a row: a four's width */
+  --lost-no-tall:    min(60vw, 25.5svh);                  /* and one above the other, on a phone */
+  --lost-no-em:      22.8;                                /* its 38 columns */
+  --lost-key:        min(37vw, 78svh);                    /* the esc key that stands in for the nought */
+  --lost-key-tall:   min(72vw, 32svh);
+  --lost-lap:        0 -3vw;                              /* it lies over both */
+  --lost-lap-tall:   -5svh 0;
+  --lost-tilt:       -7deg;
+  --lost-drop:       -60svh;                              /* it falls in from here */
+}
+@media (width < 40rem) {
+  :root {
+    --case-awning-em: 36;
+    --case-mark:      150cqw;                             /* the band is narrow and tall there */
+    --case-mark-x:    -22cqw;
+  }
+}
+[data-case="takar"] {
+  --w-ground: var(--world-takar);
+  --w-deep:   var(--world-takar);                         /* the band in the middle of the page: bone on it 10.8 */
+  --w-name:   var(--name-takar);
+  --w-size:   calc(29 * var(--u));                        /* the T's bar is whole, or it reads as a C */
+  --w-name-x: 0.9;                                        /* from the left; from the header's room down */
+  --w-name-y: 1;
+  --w-tilt:   -5deg;
+  --w-mark:   var(--name-takar);                          /* the letter behind the result: bone on it 15 */
+  --w-text-x: 4%;
+  --w-text-y: 28;                                         /* from the header's room down */
+  --w-text-w: 27%;
+}
+[data-case="arus"] {
+  --w-ground: var(--world-arus);
+  --w-deep:   var(--world-arus);                          /* bone on it 10.2 */
+  --w-name:   var(--name-arus);
+  --w-glyph:  oklch(41% 0.035 200);                       /* the water's characters, on its own deep tone */
+  --w-size:   calc(32 * var(--u));                        /* the A stands on its foot under the machine */
+  --w-name-x: 25;
+  --w-name-y: -6.6;                                       /* up from the foot, as the sea is */
+  --w-sea:    20.5;
+  --w-mark:   var(--name-arus-low);
+  --w-text-x: 58%;
+  --w-text-y: 1.6;
+  --w-text-w: 36%;
+}
+[data-case="siteos"] {
+  --w-ground: var(--world-siteos);
+  --w-deep:   var(--world-siteos);                        /* bone on it 7.6 */
+  --w-name:   var(--name-siteos);
+  --w-glyph:  var(--world-sun);
+  --w-size:   calc(21.5 * var(--u));
+  --w-name-x: 0;
+  --w-name-y: -0.2;
+  --w-sun:    32.6;
+  --w-sun-x:  70;
+  --w-sun-y:  32.75;                                      /* up from the foot */
+  --w-mark:   var(--soot);
+  --w-text-x: 4%;
+  --w-text-y: 20.8;
+  --w-text-w: 32%;
+}
+[data-case="pixy"] {
+  --w-ground: var(--world-pixy);
+  --w-deep:   var(--soot-panel);                          /* its own ground is for a flash, not for reading */
+  --w-name:   var(--name-pixy);
+  --w-glyph:  oklch(60% 0.006 90);                        /* a darker grey of the ash */
+  --w-size:   calc(27 * var(--u));
+  --w-name-x: -0.6;
+  --w-name-y: 0.6;
+  --w-sun:    56;
+  --w-sun-x:  20;
+  --w-sun-y:  6;                                          /* from the top */
+  --w-mark:   oklch(66% 0.006 90);                        /* soot on it 6 */
+  --w-text-x: 77.5%;
+  --w-text-y: 15.6;
+  --w-text-w: 20.5%;
+}
+/* only Pixy's posters are light ([data-light]): its study is read on the dark, as the others are */
+.case-study[data-case="pixy"] {
+  --ink:            inherit;
+  --ink-soft:       inherit;
+  --on-accent:      inherit;
+  --focus:          inherit;
+  --focus-halo:     inherit;
+  --carbon:         inherit;
+  --on-carbon:      inherit;
+  --stroke-sticker: inherit;
+  --rule-bold:      inherit;
+}
+/* portrait: the still is cropped to the half its object stands in, and the words follow in the page */
+@media (aspect-ratio < 8/7) {
+  [data-case="takar"] {
+    --w-size:   calc(36 * var(--u));
+    --w-name-x: 1;
+    --w-tilt:   -4deg;
+    --w-crop:   810 / 940;
+    --w-crop-y: 0%;
+    --w-lap:    -20;                                      /* the tray lies over the name's foot, */
+    --w-lift:   -9;                                       /* and the words come up into its shadow */
+  }
+  [data-case="arus"] {
+    --w-size:   calc(45 * var(--u));
+    --w-crop:   810 / 680;
+    --w-crop-y: 0%;
+    --w-sea:    73.5;                                     /* the waterline, from the still's top */
+    --w-lap:    -10.5;
+    --w-name-x: 1.5;
+  }
+  [data-case="siteos"] {
+    --w-size:   calc(28 * var(--u));
+    --w-crop:   810 / 814;
+    --w-crop-y: 100%;
+    --w-sun:    62;
+    --w-sun-x:  52;
+    --w-sun-y:  48;
+  }
+  [data-case="pixy"] {
+    --w-size:   calc(43.5 * var(--u));
+    --w-crop:   810 / 780;
+    --w-crop-y: 0%;
+    --w-name-x: 1;
+    --w-name-y: -13.5;
+    --w-sun:    92;
+    --w-sun-x:  4;
+    --w-sun-y:  2;
+  }
+}
+/* a tablet held upright: the landscape still, --w-zoom wide and moved by --w-shift, so its object fills the page */
+@media (aspect-ratio < 8/7) and (width >= 40rem) {
+  [data-case="takar"] {
+    --w-zoom:   158;
+    --w-shift:  -58;
+    --w-lap:    -15;
+    --w-lift:   0;
+  }
+  [data-case] [data-case="takar"] {
+    --w-lap:    -22;                                      /* no words between them at the end of a page */
+  }
+  [data-case="arus"] {
+    --w-zoom:   135;
+    --w-shift:  0;
+    --w-sea:    48.3;
+    --w-lap:    -25;
+  }
+  [data-case="siteos"] {
+    --w-zoom:   165;
+    --w-shift:  -65;
+    --w-lap:    -9;
+    --w-sun:    54;
+    --w-sun-x:  50;
+    --w-sun-y:  52;
+  }
+  [data-case="pixy"] {
+    --w-zoom:   140;
+    --w-shift:  -18;
+    --w-sun:    90;
+    --w-sun-x:  4;
+    --w-sun-y:  6;
+  }
+}
+/* ---- end of case pages ---- */
+
+/* ---- lab ---- the word machine, the film on one slider and the earlier studies (src/app/lab) */
+:root {
+  --lab-top:        4.25rem;                  /* the header lies over the first screen: its height */
+  --lab-min-h:      36rem;                    /* the first screen on a phone held sideways: it scrolls */
+  --lab-bar-w:      76rem;                    /* the strip with the field and the buttons, at its widest */
+  --lab-foot:       1rem;                     /* the strip's distance from the bottom edge */
+  --lab-keys-h:     36svh;                    /* the band the keyboard's five rows lie in, */
+  --lab-keys-x:     -2%;                      /* and how far they run past the sides */
+  --lab-keys-y:     1.5rem;                   /* and stay above the strip */
+  --lab-letter:     1;                        /* a printed letter, as a share of the cap that lands on it */
+  --lab-esc-w:      1.2;                      /* the printed esc in caps: width, height, corner, letters */
+  --lab-esc-h:      0.74;
+  --lab-esc-r:      0.12;
+  --lab-esc-t:      0.3;
+  --lab-title:      clamp(2rem, 1.2rem + 2.6vw, 3.75rem);
+  --t-lab-h2:       clamp(2.375rem, 1rem + 5.4vw, 6.75rem); /* a section's name, and a study's in the list */
+  --lab-field:      13rem;                    /* the field's narrowest */
+  --lab-play:       5.25rem;                  /* the film's button, as wide when it says Stop as when it says Play */
+  --lab-thumb:      3rem;                     /* a slider's thumb is a blank white key: its width, height and front edge */
+  --lab-thumb-h:    1.875rem;
+  --lab-thumb-edge: inset 0 -0.3125rem 0 oklch(68% 0.01 90);
+  --lab-strip:      5.25rem;                  /* the film's strip with the space under it: Pixy's name stands on it on a portrait screen */
+  --dur-lab-open:   720ms;                    /* a new ground opening out of esc */
+  --dur-lab-rise:   640ms;                    /* the machine coming up from under the screen */
+  --lab-key-r:      1.25rem;                  /* the corner of the square a ground opens from */
+  /* the paper study's order slip: bone stock, its carbon copy grey, all print black (instead of the pink, yellow, green and red in "paper stock") */
+  --paper-pink:     oklch(91% 0.012 90);
+  --paper-yellow:   oklch(70% 0.008 90);
+  --print:          oklch(24% 0.01 285);
+  --print-hair:     oklch(62% 0.008 90);
+  --numbering:      var(--print);
+}
+@media (aspect-ratio < 8/7) {
+  :root {
+    --lab-keys-h:   22svh;
+    --lab-keys-x:   0%;
+    --lab-keys-y:   0.75rem;
+    --lab-foot:     0.75rem;
+  }
+}
+/* ---- end of lab ---- */
+
+/* ---- about ---- the room at night: the film's last picture, the person who turns round and talks, the things to look at
+   (About.tsx, AboutDeskLayer.tsx, AboutTalk.tsx) */
+:root {
+  --about-cap:        120rem;                   /* the picture's widest: 1920px */
+  --about-crop-h:     max(58svh, 56.25vw);      /* portrait: the cropped picture's height */
+  --about-crop-focus: 0.33;                     /* and the point across the picture (0 to 1) kept centred: the person, with the shelf and the nightstand */
+  --about-title-y:    8.3%;                     /* the title on the bare wall left of the shelf, in picture widths */
+  --about-title-w:    16.9%;
+  --t-about:          clamp(2.25rem, 5.5vw, 6.5rem);
+  --about-title-lift: calc(var(--s-9) * -1);    /* narrow: the title stands on the picture's dark foot, and the talk begins there too */
+  --about-talk-w:     clamp(26rem, 36%, 40rem); /* wide: the talk's column, gutter included */
+  --about-talk-h:     24rem;                    /* the box's least height: a line and four replies, so it keeps still as he talks */
+  --about-talk-h-wide: 26.5rem;                 /* and where its type is larger */
+  --about-name-w:     5rem;                     /* a product's name, in the lists the things open */
+  --t-about-says:     clamp(1.25rem, 0.9rem + 1.25vw, 2.25rem);
+  --about-thing-w:    max(10rem, 30%);          /* portrait: a thing in the list, three to a row at most: there are nine */
+  --about-things-h:   43.75rem;                 /* the list's height in one column (in two and three: below), kept free until it is there */
+  --about-row:        3rem;                     /* a reply */
+  --about-cap-w:      1.875rem;                 /* a reply's key */
+  --about-cap-drop:   3px;                      /* and its front edge */
+  --about-tail:       1.25rem;                  /* the speech box's tail, */
+  --about-tail-x:     52%;                      /* where it leaves the box's top edge, */
+  --about-tail-y:     2.75rem;                  /* and its left one */
+  --about-beacon:     0.875rem;                 /* the dot on a thing that can be looked at */
+  --about-ping:       2.4s;
+  --about-arrive:     6s;                       /* how long the dots show as the scene arrives */
+  --about-notice:     clamp(2rem, 3.6vw, 4rem); /* the "!" as he notices, beside his head (shares of the picture) */
+  --about-notice-x:   39.5%;
+  --about-notice-y:   30.5%;
+  --about-notice-dur: 420ms;
+  --about-notice-wait: 380ms;
+  --about-leave:      320ms;                    /* scrolled back into the film: the room fades out over the print, then he is put back at the desk */
+  --about-hold:       1100ms;                   /* at the desk, before he turns round */
+  --about-swivel:     1400ms;                   /* the chair's turn to the visitor (the turn back takes 3/4 of it) */
+  --about-drag-turn:  0.4;                      /* a full turn by hand takes a sideways drag of this share of the picture's width */
+  --about-rise:       var(--s-4);               /* how far the box and the title rise as they come in */
+  --about-words:      260ms;                    /* a line's last word starts this long after its first */
+  --about-reply-step: 45ms;
+  --about-pan:        900ms;                    /* portrait: the crop moving over to a thing */
+}
+@media (width >= 22.5rem) {
+  :root {
+    --about-things-h: 28.5rem;
+  }
+}
+@media (width >= 23.75rem) {
+  :root {
+    --about-things-h: 27.25rem;
+  }
+}
+@media (width >= 33.5625rem) {
+  :root {
+    --about-things-h: 18.375rem;
+  }
+}
+@media (width >= 46.25rem) {
+  :root {
+    --about-things-h: 17.125rem;
+  }
+}
+/* ---- end of about ---- */
+
+/* ---- sound ---- the key that switches the music on (src/sound) */
+:root {
+  --sound-bar-rest: 0.2; /* how tall the key's four bars stand in silence, of their full height */
+}
+/* ---- end of sound ---- */
+
+/* ---- earlier work ---- the wall at night and its prints (src/app/page.module.css) */
+:root {
+  --earlier-name:  clamp(2.5rem, 1.2rem + 5.6vw, 7rem);                     /* a source-only piece: its name is its picture */
+  --earlier-acute: -0.42em 0em;                                             /* the accent, from the right of its e back over it */
+  --earlier-frame: clamp(0.625rem, 0.3rem + 0.9vw, 1.25rem);                /* a print's white edge */
+  --earlier-drop:  0.5rem 0.625rem 0 var(--screen-deep);                    /* its hard shadow on the night wall */
+  --earlier-grey:  grayscale(1) contrast(1.2) brightness(0.92);             /* its picture while it does not play */
+  --earlier-lap:   -7vw;                                                    /* how far a print lies over the one before */
+  --earlier-near:  1.03;                                                    /* under the hand it comes this much nearer */
+  --earlier-fall:  calc(-1 * var(--s-9));                                   /* a print falls into place from this far above it, */
+  --earlier-turn:  14deg;                                                   /* turned by this much */
+}
+@media (width < 64rem) {
+  :root {
+    --earlier-fall:  0px;                                                   /* here the heading is right above the prints: they come up from under it */
+    --earlier-turn:  4deg;
+  }
+}
+/* ---- end of earlier work ---- */
+
+/* ---- atlas ---- a night landing: the Earth in characters, the landing page on a runway seen from above, and the plane of caps (src/components/home/Atlas) */
+:root {
+  --atlas-ground:   var(--screen);              /* the same night as earlier work */
+  --atlas-tar:      var(--soot-panel);          /* the runway */
+  --atlas-paint:    var(--dust);                /* its markings and lights */
+  --atlas-name-ink: var(--bone);
+  --atlas-globe-ink: oklch(60% 0.012 90);       /* the Earth's characters: scenery, 5 on the night */
+  --atlas-globe:    72;                         /* plain numbers are hundredths of the picture's width, as in the worlds: the Earth's width, */
+  --atlas-globe-x:  20;                         /* its middle, right of the picture's */
+  --atlas-globe-y:  -8;                         /* and over the section's edge */
+  --atlas-sky:      calc((var(--atlas-globe) / 2 - var(--atlas-globe-y)) * 1vw); /* so much night is left for it under earlier work */
+  --atlas-cell:     0.6;                        /* a mono character's width in ems: its lines are 1em high */
+  --atlas-name:     27;
+  --atlas-name-lh:  0.8;
+  --atlas-name-x:   2;
+  --atlas-top:      0;                          /* the name, down from the section's edge */
+  --atlas-lap:      -2;                         /* the runway lies this far over the name's foot */
+  --atlas-tilt:     -4deg;
+  --atlas-over:     6;                          /* the runway runs this far past the screen's sides */
+  --atlas-page:     42;                         /* the recording's width */
+  --atlas-page-x:   5;
+  --atlas-ratio:    16 / 10;
+  --atlas-edge:     2.2;                        /* the runway round it */
+  --atlas-lights:   1.5;                        /* the size of a light */
+  --atlas-light:    1;
+  --atlas-plane:    34;
+  --atlas-plane-x:  54;                         /* the plane where it stands, from the picture's left and the runway's top */
+  --atlas-plane-y:  -2;
+  --atlas-dash:     5;                          /* its middle line: a dash and a gap, and how thick */
+  --atlas-line:     0.4;
+  --atlas-keys:     5;                          /* the stripes at its end: how long, how thick, how many */
+  --atlas-stripe:   1.25;
+  --atlas-stripes:  11;
+  --atlas-in:       -40%;                       /* the plane's way begins this long before the section's edge comes up: */
+  --atlas-from:     34vw -56vw;                 /* it comes in from here, */
+  --atlas-far:      0.24;                       /* this small, */
+  --atlas-over-earth: -4vw -44vw;               /* is before the Earth half way, */
+  --atlas-near:     0.42;
+  --atlas-gap:      9vw 13vw;                   /* and its shadow comes from this far to meet it; */
+  --atlas-down:     0.7vw 1vw;                  /* on its wheels it is this far */
+  --atlas-shade:    0.5;
+  --atlas-gutter:   5.4;                        /* the words, under it */
+}
+@media (width < 48rem) {
+  :root {
+    --atlas-globe:   130;
+    --atlas-globe-x: 20;
+    --atlas-globe-y: -30;
+    --atlas-name:    34;
+    --atlas-name-x:  4;
+    --atlas-lap:     0;
+    --atlas-page:    58;
+    --atlas-page-x:  6;
+    --atlas-ratio:   390 / 844;
+    --atlas-edge:    6;
+    --atlas-lights:  4;
+    --atlas-plane:   66;
+    --atlas-plane-x: 33;
+    --atlas-plane-y: 68;
+    --atlas-stripes: 24;
+    --atlas-from:    70vw -170vw;
+    --atlas-over-earth: 0vw -152vw;
+    --atlas-gutter:  9;
+    --atlas-gap:     18vw 26vw;
+    --atlas-down:    1.4vw 2vw;
+  }
+}
+/* ---- end of atlas ---- */
+
+/* ---- on the light ground ---- Pixy's world, wherever it is the ground: the same roles the other way round */
+[data-step="pixy"],
+[data-poster="pixy"],
+[data-case="pixy"],
+[data-light] {
+  --ink:              var(--soot);
+  --ink-soft:         oklch(38% 0.01 285);
+  --raised:           var(--bone);
+  --on-accent:        var(--soot);
+  --focus:            var(--soot);
+  --carbon:           var(--soot);
+  --on-carbon:        var(--bone);
+  --stroke-sticker:   var(--stroke-2) solid var(--soot);
+  --rule-bold:        var(--stroke-3) solid var(--soot);
+  --focus-halo:       0 0 0 var(--focus-gap) var(--ash), 0 0 0 calc(var(--focus-gap) + var(--stroke-2) * 2) var(--ash);
 }

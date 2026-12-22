@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useId, useState } from "react";
+import { Spare } from "@/components/site/Spare";
 import s from "./lab.module.css";
 
 const ModelCanvas = dynamic(() => import("@/paper-gl/ModelCanvas"), { ssr: false });
@@ -14,7 +15,13 @@ export function Fold() {
 
   return (
     <div className={s.fold}>
-      <div className={s.foldStage}>{state !== "flat" && <ModelCanvas src="/models/siteos.glb" progress={p} onState={setState} />}</div>
+      <div className={s.foldStage}>
+        {state !== "flat" && (
+          <Spare onFail={() => setState("flat")}>
+            <ModelCanvas src="/models/siteos.glb" progress={p} onState={setState} />
+          </Spare>
+        )}
+      </div>
       <p className={s.sr}>
         A printed shop banner lying on the counter: Kopi Sudut, Coffee, but slower, specialty coffee, Bogor, since 2019. It folds once along the crease below
         the lettering.

@@ -93,6 +93,6 @@ export const TICK_PATH = "M3.5 13.2c1.6 1.1 3.2 2.7 4.6 5 2.4-5.6 6.4-10.6 12.4-
 export const TICK = { x: 64, y: 320 + BOX - 78, size: 78 };
 
 /** What the sheet says, for screen readers: the canvas and the CSS drawing are both aria-hidden. */
-export const CHIT_SUMMARY = `A handwritten kitchen order chit, BON PESANAN number 0417, lying on the counter over its yellow carbon copy. Meja 4, makan di sini. ${TAKAR_ORDER.map(
+export const CHIT_SUMMARY = `A handwritten kitchen order chit, BON PESANAN number 0417, lying on the counter over its grey carbon copy. Meja 4, makan di sini. ${TAKAR_ORDER.map(
   (line) => `${line.qty} ${line.name}`,
 ).join(", ")}. Jumlah ${rupiah(orderTotal(TAKAR_ORDER))}.`;

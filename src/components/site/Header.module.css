@@ -13,9 +13,9 @@
    the server's HTML, so nothing shifts. It scrolls away with the page and never covers docked text (the dock line
    sits below it). In the hero's flow layout it stays in the flow, above the statement.
    These are the pinned conditions of LaptopHero.module.css; keep the two in sync by hand. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 60rem) and (height >= 45rem),
-  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem),
-  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) {
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 60rem) and (height >= 45rem),
+  screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem),
+  screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) {
   :global(:root:has([data-ground="cabin"])) .header {
     position: absolute;
     z-index: 2;
@@ -29,7 +29,7 @@
 .name {
   display: inline-flex;
   align-items: center;
-  min-width: 0;
+  min-width: var(--hit);
   min-height: var(--hit);
   font: 600 var(--t-body)/var(--lh-head) var(--f-sans);
   letter-spacing: var(--tr-h3);
@@ -42,14 +42,14 @@
   gap: var(--s-1);
 }
 
-/* Plain text in a hit-sized pill area; the pill only appears under the pointer. */
+/* Plain text in a hit-sized area; under the hand its two colours change places, as on every key and tag of the site. */
 .item {
   position: relative;
   display: inline-flex;
   align-items: center;
   min-height: var(--hit);
   padding-inline: var(--s-3);
-  border-radius: var(--r-soft);
+  border-radius: var(--r-pill);
   font: 500 var(--t-body-sm)/1 var(--f-sans);
   color: var(--ink);
   text-decoration: none;
@@ -57,12 +57,13 @@
     background-color var(--dur-software) var(--ease-software-ui),
     color var(--dur-software) var(--ease-software-ui);
 }
-.item:hover {
-  background: var(--counter-deep);
+@media (hover: hover) { /* a tap would leave it on */
+  .item:hover {
+    background: var(--carbon);
+    color: var(--on-carbon);
+  }
 }
 .item:active {
-  background: var(--counter-deep);
-  color: var(--carbon-deep);
   transform: translateY(var(--hair));
 }
 .scrawl {
@@ -71,7 +72,33 @@
   bottom: var(--s-2);
   width: calc(100% - var(--s-2) * 2);
   height: var(--s-2);
-  color: var(--carbon);
+}
+
+/* On a study and on the 404 the header lies on a poster, whatever its colour and whatever the lettering does under it: the
+   name and the links bring a black label with a bone edge, and the current page is lit, as in the home page's
+   Touch Bar. The room it takes is --case-bar (src/app/projects/case-study.css). */
+:global(:root:has([data-ground="poster"])) .header {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  width: auto;
+  padding: var(--s-3) var(--gutter);
+}
+:global(:root:has([data-ground="poster"])) :is(.name, .list) {
+  border: var(--stroke-sticker);
+  border-radius: var(--r-sticker);
+  background: var(--soot);
+}
+:global(:root:has([data-ground="poster"])) .name {
+  padding-inline: var(--s-4);
+}
+:global(:root:has([data-ground="poster"])) .item[aria-current] {
+  border-radius: 0;
+  background: var(--carbon);
+  color: var(--on-carbon);
+}
+:global(:root:has([data-ground="poster"])) .scrawl {
+  display: none;
 }
 
 /* phone (under 40rem): the first name shows so the four items stay on one row at 320px; the full name stays in the link's text for assistive tech */
@@ -106,6 +133,22 @@
   .scrawl {
     left: var(--s-1);
     width: calc(100% - var(--s-1) * 2);
+  }
+}
+
+/* the smallest phones: the display face is wide, so the name and the four links take smaller letters to stay on one row */
+@media (width < 22.5rem) {
+  .name,
+  .item {
+    font-size: var(--t-nav-narrow);
+  }
+  .item {
+    justify-content: center;
+    min-width: var(--hit);
+    padding-inline: var(--s-1);
+  }
+  :global(:root:has([data-ground="poster"])) .name {
+    padding-inline: var(--s-2);
   }
 }
 

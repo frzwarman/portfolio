@@ -12,7 +12,7 @@ function Chit({ order }: { order: Order }) {
   return (
     <li className={s.ochit}>
       <span className={s.oseq}>#{order.seq}</span>
-      <span className={s.ohand}>
+      <span>
         Pager {order.pager} · {order.item}
       </span>
     </li>
@@ -34,7 +34,7 @@ export function Outbox() {
     <div className={s.outbox}>
       <div className={s.controls}>
         <button type="button" role="switch" aria-checked={online} className={s.switch} onClick={() => setOnline((on) => !on)}>
-          <span className={s.switchLabel}>Network</span>
+          <span>Network</span>
           <span className={s.switchTrack} aria-hidden="true">
             <i />
           </span>
@@ -47,9 +47,9 @@ export function Outbox() {
 
       <div className={s.columns}>
         <section className={s.column} aria-labelledby="ob-device">
-          <h3 id="ob-device" className={s.colHead}>
+          <h4 id="ob-device" className={s.colHead}>
             On this device
-          </h3>
+          </h4>
           <p className={s.badge} aria-live="polite">
             {waiting ? `Belum sinkron · ${waiting}` : "Tersinkron"}
             <span>{waiting ? (online ? " sending, oldest first" : " saved, waiting for the line") : " nothing waiting"}</span>
@@ -61,9 +61,9 @@ export function Outbox() {
           </ol>
         </section>
         <section className={s.column} aria-labelledby="ob-server">
-          <h3 id="ob-server" className={s.colHead}>
+          <h4 id="ob-server" className={s.colHead}>
             Server
-          </h3>
+          </h4>
           <p className={s.badge}>
             {box.sent.length ? `Received ${box.sent.length}` : "Nothing yet"}
             <span>{box.sent.length ? " in the order taken" : ""}</span>

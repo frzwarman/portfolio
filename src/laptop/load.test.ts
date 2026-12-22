@@ -1,16 +1,20 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { loadLaptop } from "./load";
+import { BEATS } from "./beats";
+import { loadLaptop, SHOW_URL } from "./load";
 
-/** Serves /models/* from public/ the way the dev server does; anything else is a 404. */
+/** The model's URL as it is asked for: the show file's name for it plus the loader's version (/models/* is cached for a day). */
+const MODEL = `/models/mbp13.glb${SHOW_URL.slice(SHOW_URL.indexOf("?"))}`;
+
+/** Serves /models/* from public/ the way the dev server does (the query is ignored); anything else is a 404. */
 function serveFromDisk(missing: string[] = []) {
   const asked: string[] = [];
   vi.stubGlobal("fetch", async (url: string) => {
     asked.push(url);
     if (missing.includes(url)) return new Response(null, { status: 404 });
     try {
-      return new Response(readFileSync(path.join(process.cwd(), "public", url)));
+      return new Response(readFileSync(path.join(process.cwd(), "public", url.split("?")[0])));
     } catch {
       return new Response(null, { status: 404 });
     }
@@ -28,14 +32,14 @@ describe("loadLaptop", () => {
 
     const got = await loadLaptop();
 
-    expect(asked.sort()).toEqual(["/models/mbp13-env.png", "/models/mbp13.glb", "/models/mbp13.json"]);
+    expect(asked.sort()).toEqual(["/models/mbp13-env.png", MODEL, SHOW_URL]);
     expect(got.model.nodes).toHaveLength(137);
-    expect(got.show.beats).toHaveLength(18);
+    expect(got.show.beats).toHaveLength(Object.keys(BEATS).length);
     expect(got.show.anchors["win.takar.tl"]).toBeDefined();
-    expect(got.images).toHaveLength(8);
+    expect(got.images).toHaveLength(9);
     expect(got.images.every((im) => im !== null)).toBe(true);
     expect(got.env).toBeDefined();
-    expect(decoded).toHaveLength(1 + 8);
+    expect(decoded).toHaveLength(1 + 9);
   });
 
   it("keeps going when one model image fails to decode: that slot is null", async () => {
@@ -50,8 +54,8 @@ describe("loadLaptop", () => {
   });
 
   it("rejects with the URL when a file is missing", async () => {
-    serveFromDisk(["/models/mbp13.glb"]);
+    serveFromDisk([MODEL]);
     vi.stubGlobal("createImageBitmap", async () => ({}));
-    await expect(loadLaptop()).rejects.toThrow("/models/mbp13.glb: 404");
+    await expect(loadLaptop()).rejects.toThrow(`${MODEL}: 404`);
   });
 });

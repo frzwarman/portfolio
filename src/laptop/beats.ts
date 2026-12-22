@@ -1,86 +1,42 @@
 import { clamp01 } from "@/motion/progress";
+import timeline from "./timeline.json";
 
 /**
  * The laptop hero's timeline. p runs 0..1 over the scroll length of the pinned section on the home page.
  *
- * BEATS mirrors the `at` of every beat in public/models/mbp13.json, the show file the renderer samples. The file is
- * the one the scene draws from; this table exists so the page can lay its text out against the same moments.
- * STEPS are the blocks of text that scroll over the stage: a step's text docks at `from` and holds there until the
- * next step pushes it away. A project's `from` is the middle of the picture's travel to it (between the previous hold's
- * end and its own arrival), so the card swaps as its window crosses the screen, not half a step after the previous
- * window left; the intro and Work keep their beat.
+ * timeline.json says when each beat falls, in hundredths of a screen height of scroll. It is the one source: BEATS are
+ * those numbers as shares of the whole, tools/film.mjs writes the same shares into the show file the renderer samples
+ * (public/models/mbp13.json), and the pin's length in CSS (--laptop-len) is LENGTH in svh.
+ *
+ * The film: the red esc key sticks out of the shut lid (tongue), the machine opens, boots and comes apart (bang).
+ * Then it is packed into four objects, one per project. On the way to each, esc lands on that project's number key
+ * (<slug>.key), and the project's world opens out of the key (worlds.ts). Pixy's camera takes the last picture
+ * (shutter), the machine goes back together (fold, end), and the picture grows into the About section (room).
  */
-export const BEATS = {
-  shut: 0,
-  open: 0.1, // the owner's mark cuts in on the dark display just before this, as the lid settles
-  boot: 0.12, // the progress bar appears
-  booted: 0.175, // the bar is full; the camera has come down to the screen
-  login: 0.18, // cut to the desktop
-  desk: 0.215,
-  bang: 0.285,
-  "bang.hold": 0.315,
-  takar: 0.375,
-  "takar.hold": 0.445,
-  arus: 0.505,
-  "arus.hold": 0.575,
-  siteos: 0.635,
-  "siteos.hold": 0.705,
-  pixy: 0.765,
-  "pixy.hold": 0.835,
-  fold: 0.93,
-  end: 1,
-} as const;
-
-export type BeatId = keyof typeof BEATS;
+export type BeatId = keyof typeof timeline;
+/** The film's length: this many svh of scroll. */
+export const LENGTH = timeline.room;
+export const BEATS = Object.fromEntries(Object.entries(timeline).map(([id, at]) => [id, Number((at / LENGTH).toFixed(4))])) as Record<BeatId, number>;
 
 const mid = (a: number, b: number) => Number(((a + b) / 2).toFixed(4));
 
+/** The blocks of text on the track. A step's dock reaches its line at `from`; when its words show is textAt (worlds.ts). */
 export const STEPS = [
   { id: "intro", from: BEATS.shut }, // the statement, while the lid opens and the four windows appear
   { id: "work", from: BEATS.bang }, // the machine is apart and the windows have scattered
-  { id: "takar", from: mid(BEATS["bang.hold"], BEATS.takar) }, // each project's window has come forward
-  { id: "arus", from: mid(BEATS["takar.hold"], BEATS.arus) },
-  { id: "siteos", from: mid(BEATS["arus.hold"], BEATS.siteos) },
-  { id: "pixy", from: mid(BEATS["siteos.hold"], BEATS.pixy) },
-  { id: "outro", from: mid(BEATS["pixy.hold"], BEATS.fold) }, // back together, the lid closing
+  { id: "takar", from: BEATS["takar.key"] }, // each project from its number key on
+  { id: "arus", from: BEATS["arus.key"] },
+  { id: "siteos", from: BEATS["siteos.key"] },
+  { id: "pixy", from: BEATS["pixy.key"] },
+  { id: "outro", from: mid(BEATS.shutter, BEATS.fold) }, // it is night; the machine goes back together
 ] as const;
-
-/**
- * Where the picture and the text agree and may rest: the desktop, then each beat from its arrival to the end of its
- * hold, then the folded outro. Everything between two of these is a grey area, where the picture is part way
- * between two states.
- */
-export const SETTLED: readonly (readonly [number, number])[] = [
-  [BEATS.desk, BEATS.desk],
-  [BEATS.bang, BEATS["bang.hold"]],
-  [BEATS.takar, BEATS["takar.hold"]],
-  [BEATS.arus, BEATS["arus.hold"]],
-  [BEATS.siteos, BEATS["siteos.hold"]],
-  [BEATS.pixy, BEATS["pixy.hold"]],
-  [BEATS.fold, BEATS.end],
-];
-
-/**
- * Where a scroll that stopped at p should settle: null when p is already resting (or still in the boot, which is
- * left to the visitor's hand), else the nearer edge of the two resting spans around it.
- */
-export function settleAt(p: number): number | null {
-  if (!(p > BEATS.desk)) return null;
-  for (let i = 0; i < SETTLED.length; i++) {
-    const [from, to] = SETTLED[i];
-    if (p >= from && p <= to) return null;
-    const next = SETTLED[i + 1];
-    if (next && p > to && p < next[0]) return p - to <= next[0] - p ? to : next[0];
-  }
-  return null;
-}
 
 export type StepId = (typeof STEPS)[number]["id"];
 
-/** The step whose text is docked at p: the last step whose `from` is at or before p. p is clamped; NaN reads as 0. */
 /** Whole-pixel scrolling lands a hair below a beat; this much below still counts as on it. */
 export const BEAT_SLACK = 0.0005;
 
+/** The step whose text is docked at p: the last step whose `from` is at or before p. p is clamped; NaN reads as 0. */
 export function stepAt(p: number): StepId {
   const q = clamp01(p + BEAT_SLACK);
   let i = 0;
@@ -88,20 +44,30 @@ export function stepAt(p: number): StepId {
   return STEPS[i].id;
 }
 
+/** Where in the film a step's words show, for a reader who tabs into them or turns the phone at them. */
+export const landing = (step: StepId) =>
+  step === "intro" ? 0 : step === "work" ? BEATS["bang.hold"] : step === "outro" ? BEATS.end : (BEATS[step] + BEATS[`${step}.hold`]) / 2;
+
 /**
- * The ten pictures rendered in Cycles from the same cameras and poses, at public/laptop/{wide,tall}/<name>.webp
- * (1440x810 and 810x1440, with alpha). They stand in for the live scene when it cannot run.
+ * The ten pictures taken from the live scene by tools/capture-stills.mjs, at public/laptop/{wide,tall}/<name>.webp
+ * (1440x810 and 810x1440, with alpha). They stand in for it when it cannot run.
  */
 export const STILLS = ["shut", "open", "boot", "desk", "bang", "takar", "arus", "siteos", "pixy", "fold"] as const;
 export type StillId = (typeof STILLS)[number];
 
-/** The still that shows a beat: "x.hold" shows x, end looks like shut; the boot still covers booted and login. */
-export function stillOf(beat: BeatId): StillId {
-  if (beat === "end") return "shut";
-  if (beat === "boot") return "open";
-  if (beat === "booted" || beat === "login") return "boot";
-  return beat.replace(/\.hold$/, "") as StillId;
-}
+/** The render the stills came from: bump it whenever one of them is redone, or browsers keep showing the old one they cached (for a day, next.config.mjs). */
+const RENDER = 6;
+/** A still's address: `wide` for a landscape stage, `tall` for a portrait one. */
+export const stillSrc = (shape: "wide" | "tall", name: string) => `/laptop/${shape}/${name}.webp?v=${RENDER}`;
+
+/** Beats that share another beat's still. The stills have no number keys: each world's still fades in as the world opens. */
+const SHOWN: Partial<Record<BeatId, StillId>> = {
+  tongue: "shut", boot: "open", booted: "boot", login: "boot",
+  "takar.key": "bang", "arus.key": "takar", "siteos.key": "arus", "pixy.key": "siteos",
+  shutter: "pixy", end: "shut", room: "shut",
+};
+/** The still that shows a beat: its own, or "x.hold" shows x. */
+export const stillOf = (beat: BeatId): StillId => SHOWN[beat] ?? (beat.replace(/\.hold$/, "") as StillId);
 
 /** stillMix's output: show `a`, with `b` over it at opacity `weight`. Make one with newStillMix and reuse it. */
 export type StillMix = { a: StillId; b: StillId; weight: number };

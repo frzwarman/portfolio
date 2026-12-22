@@ -1,13 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Scene, SceneOptions } from "@/paper-gl/scene";
+import { BEATS, LENGTH } from "./beats";
+import { CHORD, PLAY } from "./film";
 import type { LaptopAssets } from "./load";
-import { follow, FOLLOW_EPS, JUMP, mountStage, readLayout, seconds, SLOW_FRAME_MS, SLOW_GAP_MS, SLOW_RUN, type DeviceFacts, type StageDeps, type StageMode } from "./stage";
+import type { Play } from "./play";
+import { follow, FOLLOW_EPS, JUMP, mountStage, radians, readLayout, seconds, SLOW_FRAME_MS, SLOW_GAP_MS, SLOW_RUN, type DeviceFacts, type StageDeps, type StageMode } from "./stage";
 
-// The pin: top at 0, 6.5 stages of scroll plus one stage tall; the stage box is 1440 x 900. So p = scrollY / 5850.
+// The pin: top at 0, the film's length of scroll plus one stage tall; the stage box is 1440 x 900. So p = scrollY / RANGE.
 const STAGE_W = 1440;
 const STAGE_H = 900;
-const PIN_H = 6.5 * STAGE_H + STAGE_H;
-const RANGE = PIN_H - STAGE_H;
+const RANGE = (LENGTH / 100) * STAGE_H;
+const PIN_H = RANGE + STAGE_H;
+const middle = (a: number, b: number) => (a + b) / 2;
+/** Where a link to Takar or Arus lands: the middle of its hold. */
+const TAKAR = middle(BEATS.takar, BEATS["takar.hold"]);
+const ARUS = middle(BEATS.arus, BEATS["arus.hold"]);
 
 let rafs: FrameRequestCallback[] = [];
 let idles: (() => void)[] = [];
@@ -29,27 +36,51 @@ function scrollTo(y: number) {
   window.dispatchEvent(new Event("scroll"));
 }
 
-type FakeScene = Scene & { frames: number[]; resized: number[][]; destroyed: boolean; opts: SceneOptions };
+type FakeScene = Scene & { frames: number[]; looks: [number, number][]; nudges: unknown[]; resized: number[][]; destroyed: boolean; opts: SceneOptions };
 
 function fakeScene(canvas: HTMLCanvasElement, opts: SceneOptions): FakeScene {
   const s: FakeScene = {
     frames: [],
+    looks: [],
+    nudges: [],
     resized: [],
     destroyed: false,
     opts,
     resize: (w, h, d) => void s.resized.push([w, h, d]),
-    frame: (p) => void s.frames.push(p),
-    project: (node, x, y, z, out) => (out.set([node as number, x + y + z, 0.5, 1]), out),
-    screenQuad: () => false,
+    frame: (p, look, nudge) => {
+      s.frames.push(p);
+      s.looks.push([look?.yaw ?? 0, look?.pitch ?? 0]);
+      s.nudges.push(nudge);
+    },
+    project: (node, x, y, z, out) => (out.set([node === null ? -1 : (node as number), x + y + z, 0.5, 1]), out),
     stats: () => ({ calls: 9, triangles: 0, nodes: 0, textures: 0 }),
     destroy: () => void (s.destroyed = true),
   };
   return s;
 }
 
+/** A play that writes down what the stage tells it. `moving` is how many steps from now it has something to draw. */
+type FakePlay = Play & { calls: unknown[][]; steps: number[]; moving: number; covered: string };
+function fakePlay(): FakePlay {
+  const calls: unknown[][] = [];
+  const note = (name: string) => (...args: unknown[]) => void calls.push([name, ...args]);
+  const play: FakePlay = {
+    calls,
+    steps: [],
+    moving: 0,
+    covered: "",
+    size: note("size"), hand: note("hand"), tap: note("tap"), leave: note("leave"), watch: note("watch"),
+    type: note("type"), trick: note("trick"), number: note("number"), nudge: () => {},
+    step: (dt) => (play.steps.push(dt), play.moving-- > 0),
+    home: (node, at, out) => out.set([node, at[0], at[1]]),
+    hidden: (anchor) => anchor === play.covered,
+  };
+  return play;
+}
+
 const assets = {
   model: {},
-  show: { anchors: { "win.takar.tl": { node: 7, at: Float32Array.from([1, 2, 3]) } } },
+  show: { anchors: { "win.takar.tl": { node: 7, at: Float32Array.from([1, 2, 3]) }, "word.takar.tl": { node: 9, at: Float32Array.from([1, 2, 3]) } } },
   env: {},
   images: [],
 } as unknown as LaptopAssets;
@@ -59,12 +90,16 @@ function mount({
   device = {},
   load = async () => assets,
   create = fakeScene,
+  toys = true,
+  steps = [],
   now,
 }: {
   layout?: string;
   device?: Partial<DeviceFacts>;
   load?: () => Promise<LaptopAssets>;
   create?: (c: HTMLCanvasElement, o: SceneOptions) => Scene;
+  toys?: boolean;
+  steps?: HTMLElement[];
   now?: () => number;
 } = {}) {
   const pin = document.createElement("div");
@@ -73,12 +108,13 @@ function mount({
   const stage = document.createElement("div");
   const canvas = document.createElement("canvas");
   stage.append(canvas);
-  pin.append(stage);
+  pin.append(stage, ...steps);
   document.body.append(pin);
   pin.getBoundingClientRect = () => ({ top: -window.scrollY, height: PIN_H, width: STAGE_W }) as DOMRect;
-  stage.getBoundingClientRect = () => ({ top: 0, height: STAGE_H, width: STAGE_W }) as DOMRect;
+  stage.getBoundingClientRect = canvas.getBoundingClientRect = () => ({ top: 0, left: 0, height: STAGE_H, width: STAGE_W }) as DOMRect;
 
   const scenes: FakeScene[] = [];
+  const plays: FakePlay[] = [];
   const modes: StageMode[] = [];
   const onProgress = vi.fn();
   const onStills = vi.fn();
@@ -93,12 +129,13 @@ function mount({
       },
       sceneDpr: () => 2,
     }),
+    play: toys ? async () => ({ createPlay: () => (plays.push(fakePlay()), plays.at(-1)!) }) : () => Promise.reject(new Error("offline")),
     device: () => ({ webgl2: true, saveData: false, memoryGB: 8, ...device }),
     ...(now ? { now } : {}),
   };
   const destroy = mountStage({ pin, stage, canvas, onMode: (m) => modes.push(m), onProgress, onStills, deps });
   mounted.push(destroy);
-  return { pin, stage, canvas, destroy, scenes, modes, onProgress, onStills, loader };
+  return { pin, stage, canvas, destroy, scenes, plays, modes, onProgress, onStills, loader };
 }
 
 /** Mounts, lets the page go idle and the fake scene load, and draws the first frame. */
@@ -183,6 +220,46 @@ describe("mountStage in the flow layout", () => {
     expect(frames()).toBe(0);
     expect(m.modes).toEqual(["live", "poster"]);
   });
+
+  it("finds the project again when a turned phone changes the layout, both ways", async () => {
+    const into = vi.fn();
+    // the steps, 600 px each in flow, are on the page before the stage mounts
+    const parts = ["intro", "takar", "arus"].map((id, i) => {
+      const el = document.createElement("div");
+      el.dataset.step = id;
+      el.getBoundingClientRect = () => ({ top: i * 600 - window.scrollY, bottom: (i + 1) * 600 - window.scrollY }) as DOMRect;
+      el.scrollIntoView = (how) => into(id, how);
+      return el;
+    });
+    const m = mount({ layout: "tall", steps: parts });
+    const turn = (layout: string) => {
+      m.pin.style.setProperty("--laptop-layout", layout);
+      window.dispatchEvent(new Event("resize"));
+    };
+    scrollTo(ARUS * RANGE);
+    turn("flow");
+    expect(into.mock.calls).toEqual([["arus", { behavior: "instant" }]]);
+    scrollTo(700); // read on, or back, in flow
+    turn("tall");
+    expect(window.scrollTo).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(window.scrollTo).mock.calls[0][0]).toEqual({ top: TAKAR * RANGE, behavior: "instant" });
+    // back at the very place of the last frame, the page still hears where it is: in flow it forgot
+    frames();
+    turn("flow");
+    m.onProgress.mockClear();
+    turn("tall");
+    frames();
+    expect(m.onProgress).toHaveBeenCalledTimes(1);
+    into.mockClear();
+    // before the film and past it nothing is moved
+    vi.mocked(window.scrollTo).mockClear();
+    scrollTo(2 * PIN_H);
+    turn("flow");
+    scrollTo(5000);
+    turn("tall");
+    expect(into).not.toHaveBeenCalled();
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
 });
 
 describe("mountStage, pinned", () => {
@@ -190,8 +267,8 @@ describe("mountStage, pinned", () => {
     const m = await live();
     const scene = m.scenes[0];
     expect(scene.resized).toEqual([[STAGE_W, STAGE_H, 2]]);
-    expect(scene.frames).toEqual([0]);
-    for (const [y, p] of [[RANGE / 2, 0.5], [RANGE * 0.3, 0.3], [RANGE * 2, 1], [-50, 0]]) {
+    expect(scene.frames).toEqual([BEATS.tongue]); // the lid is ajar while the page is at the top
+    for (const [y, p] of [[RANGE / 2, 0.5], [RANGE * 0.3, 0.3], [RANGE * 2, 1], [-50, BEATS.tongue]]) {
       scrollTo(y);
       frames();
       expect(scene.frames.at(-1)).toBeCloseTo(p, 9);
@@ -233,9 +310,9 @@ describe("mountStage, pinned", () => {
   it("reports progress and the docked step after the scene has drawn", async () => {
     const m = await live();
     m.onProgress.mockImplementation(() => expect(m.scenes[0].frames.at(-1)).toBeCloseTo(m.onProgress.mock.lastCall![0], 9));
-    scrollTo(RANGE * 0.55);
+    scrollTo(RANGE * ARUS);
     frames();
-    expect(m.onProgress).toHaveBeenLastCalledWith(expect.closeTo(0.55, 9), "arus", expect.any(Function), expect.closeTo(0.55, 9));
+    expect(m.onProgress).toHaveBeenLastCalledWith(expect.closeTo(ARUS, 9), "arus", expect.any(Function), expect.closeTo(ARUS, 9));
     scrollTo(RANGE * 0.95);
     frames();
     expect(m.onProgress).toHaveBeenLastCalledWith(expect.closeTo(0.95, 9), "outro", expect.any(Function), expect.closeTo(0.95, 9));
@@ -276,6 +353,39 @@ describe("mountStage, pinned", () => {
     expect(m.scenes[0].resized.at(-1)).toEqual([1000, 700, 2]);
   });
 
+  it("keeps its place in the film when the window's height changes: the pin is as long as the screen is high", async () => {
+    const m = await live();
+    vi.mocked(window.scrollTo).mockImplementation(((to: ScrollToOptions) => scrollTo(to.top!)) as typeof window.scrollTo);
+    const resize = (height: number) => {
+      m.stage.getBoundingClientRect = () => ({ top: 0, height, width: STAGE_W }) as DOMRect;
+      m.pin.getBoundingClientRect = () => ({ top: -window.scrollY, height: (LENGTH / 100 + 1) * height, width: STAGE_W }) as DOMRect;
+      window.dispatchEvent(new Event("resize"));
+    };
+    scrollTo(ARUS * RANGE);
+    resize(500);
+    expect(window.scrollY).toBeCloseTo((ARUS * RANGE * 500) / STAGE_H, 6);
+    frames(16);
+    expect(m.scenes[0].frames.at(-1)).toBeCloseTo(ARUS, 6);
+    vi.mocked(window.scrollTo).mockClear();
+    for (const y of [0, 2 * PIN_H]) {
+      scrollTo(y); // before the film and after it, the page is left where it is
+      resize(500 + (y ? 100 : 200));
+    }
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("draws no more than 2880 x 1800 pixels, and never fewer than the window has", async () => {
+    const m = await live();
+    const drawn = (width: number, height: number) => {
+      m.stage.getBoundingClientRect = () => ({ top: 0, height, width }) as DOMRect;
+      window.dispatchEvent(new Event("resize"));
+      frames();
+      return m.scenes[0].resized.at(-1)![2];
+    };
+    expect(2560 * 1330 * drawn(2560, 1330) ** 2).toBeCloseTo(2880 * 1800, 0);
+    expect(drawn(3840, 2000)).toBe(1);
+  });
+
   it("starts as a poster and turns live on the first drawn frame", async () => {
     const m = mount();
     expect(m.modes).toEqual([]);
@@ -288,6 +398,19 @@ describe("mountStage, pinned", () => {
 });
 
 describe("mountStage fallbacks", () => {
+  it("shows the stills further on in the film until the model is here, and the shut laptop only where the film starts", async () => {
+    const m = await live({ load: () => new Promise(() => {}) });
+    expect(m.loader).toHaveBeenCalled();
+    expect(m.modes).toEqual([]);
+    scrollTo(TAKAR * RANGE);
+    frames(16);
+    expect(m.modes).toEqual(["stills"]);
+    expect(m.onStills.mock.calls.at(-1)![0]).toBe("takar");
+    scrollTo(0);
+    frames(32);
+    expect(m.modes).toEqual(["stills", "poster"]);
+  });
+
   it.each<[string, Partial<DeviceFacts>]>([
     ["no WebGL2", { webgl2: false }],
     ["reduced data", { saveData: true }],
@@ -326,7 +449,7 @@ describe("mountStage fallbacks", () => {
     expect(m.modes).toEqual(["live", "stills"]);
     scrollTo(1000);
     frames();
-    expect(m.scenes[0].frames).toEqual([0]); // nothing is drawn into a lost context
+    expect(m.scenes[0].frames).toEqual([BEATS.tongue]); // nothing is drawn into a lost context
     onState!("live");
     frames();
     expect(m.modes).toEqual(["live", "stills", "live"]);
@@ -359,16 +482,16 @@ describe("mountStage fallbacks", () => {
   });
 
   it("reports the stills to cross-fade when they change, and at once on entering stills", async () => {
-    Object.defineProperty(window, "scrollY", { value: RANGE * 0.05, configurable: true, writable: true });
+    Object.defineProperty(window, "scrollY", { value: RANGE * middle(BEATS.tongue, BEATS.open), configurable: true, writable: true });
     const m = mount({ device: { webgl2: false } });
     idle();
     await settle();
     expect(m.onStills).toHaveBeenLastCalledWith("shut", "open", expect.closeTo(0.5, 9));
     frames();
     m.onStills.mockClear();
-    scrollTo(RANGE * 0.39);
+    scrollTo(RANGE * TAKAR);
     frames();
-    scrollTo(RANGE * 0.42); // still inside takar's hold: same picture
+    scrollTo(RANGE * middle(TAKAR, BEATS["takar.hold"])); // still inside takar's hold: same picture
     frames();
     expect(m.onStills.mock.calls).toEqual([["takar", "takar", 0]]);
   });
@@ -431,13 +554,13 @@ describe("mountStage, following the scroll", () => {
 
   it("draws the picture trailing p, reports the raw p beside it, and stops asking for frames once it lands", async () => {
     const m = await smooth();
-    glide(RANGE * 0.3);
+    glide(RANGE * BEATS["bang.hold"]);
     let t = 1000;
     expect(frames(t)).toBe(1);
     const first = m.scenes[0].frames.at(-1)!;
     expect(first).toBeGreaterThan(0);
-    expect(first).toBeLessThan(0.1); // one frame in: well short of 0.3
-    expect(m.onProgress.mock.lastCall![0]).toBeCloseTo(0.3, 9);
+    expect(first).toBeLessThan(BEATS["bang.hold"] / 3); // one frame in: well short of it
+    expect(m.onProgress.mock.lastCall![0]).toBeCloseTo(BEATS["bang.hold"], 9);
     expect(m.onProgress.mock.lastCall![1]).toBe("work"); // the step follows the scroll, not the picture
     expect(picture(m)).toBe(first);
     let n = 0;
@@ -515,6 +638,22 @@ describe("mountStage, following the scroll", () => {
     frames(1000);
     expect(m.scenes[0].frames.at(-1)).toBeCloseTo(0.6, 12);
     expect(frames(1016)).toBe(0);
+  });
+
+  // the next section comes up over the stage's last screen: whatever is drawn there, nobody sees
+  it("ends at once where the next section covers the stage, and draws nothing under it", async () => {
+    const m = await smooth();
+    glide(RANGE * 0.97);
+    frames(1000);
+    expect(picture(m)).toBeLessThan(0.5);
+    glide(RANGE - 0.3); // a link to that section lands a hair short of it
+    expect(frames(1016)).toBe(1);
+    expect(m.onProgress.mock.lastCall!.filter((x) => typeof x === "number")).toEqual([1, 1]);
+    m.plays[0].moving = 99; // the toy would go on for as long
+    window.dispatchEvent(Object.assign(new Event("pointermove"), { clientX: 700, clientY: 400, pointerType: "mouse" }));
+    expect(frames(1032)).toBe(0);
+    glide(RANGE * 0.99);
+    expect(frames(1048)).toBe(1); // and is back with the scroll
   });
 
   it(`counts frames that come more than ${SLOW_GAP_MS.toFixed(1)} ms apart while following as slow, and gives up after ${SLOW_RUN}`, async () => {
@@ -627,5 +766,379 @@ describe("destroy", () => {
     await settle();
     expect(m.scenes.every((s) => s.destroyed)).toBe(true);
     expect(m.modes).toEqual([]);
+  });
+});
+
+describe("radians", () => {
+  it("reads a CSS angle", () => {
+    expect(radians("180deg")).toBeCloseTo(Math.PI, 12);
+    expect(radians(" 0.5rad ")).toBe(0.5);
+    expect(radians("0.25turn")).toBeCloseTo(Math.PI / 2, 12);
+    for (const bad of ["", "3.5", "fast", "10px"]) expect(radians(bad), bad).toBe(0);
+  });
+});
+
+describe("mountStage, the laptop as a toy", () => {
+  const YAW = (3.5 * Math.PI) / 180;
+  const PITCH = (2 * Math.PI) / 180;
+  const HZ = 1000 / 60;
+  /** Stubs the (pointer: fine) query; everything else stays as the setup file has it. */
+  const pointer = (fine: boolean) => {
+    const base = window.matchMedia;
+    vi.stubGlobal("matchMedia", (q: string) => ({ ...base(q), matches: q === "(pointer: fine)" ? fine : false }));
+  };
+  const tokens = async (over: Record<string, string> = {}, fine = true) => {
+    pointer(fine);
+    const m = mount();
+    for (const [name, v] of Object.entries({ "look-yaw": "3.5deg", "look-pitch": "2deg", "look-half": "450ms", ...over })) m.pin.style.setProperty(`--laptop-${name}`, v);
+    window.dispatchEvent(new Event("resize"));
+    idle();
+    await settle();
+    frames();
+    return m;
+  };
+  type Mounted = Awaited<ReturnType<typeof tokens>>;
+  const point = (type: string, on: EventTarget, x: number, y: number, pointerType = "mouse") =>
+    on.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { clientX: x, clientY: y, pointerType, button: 0 }));
+  const move = (x: number, y: number, pointerType = "mouse") => point("pointermove", window, x, y, pointerType);
+  const leave = () => document.dispatchEvent(new Event("pointerout"));
+  const trick = (m: Mounted, slug = "takar") => m.canvas.dispatchEvent(new CustomEvent(PLAY, { bubbles: true, detail: { slug } }));
+  /** Runs 60 Hz frames from t until none is asked for; returns the time it stopped. */
+  const run = (t: number, until = t + 20_000) => {
+    while (frames(t) && t < until) t += HZ;
+    return t;
+  };
+  const picture = (m: Mounted) => m.onProgress.mock.lastCall![3] as number;
+  const add = (m: Mounted, html: string) => {
+    m.stage.insertAdjacentHTML("beforeend", html);
+    return m.stage.lastElementChild!;
+  };
+
+  it("leans the camera toward a fine pointer, eases in with a half-life near 0.45 s, and draws nothing once it lands", async () => {
+    const m = await tokens();
+    const scene = m.scenes[0];
+    move(STAGE_W, 0); // the top-right corner
+    let t = 1000;
+    frames(t);
+    expect(scene.looks.at(-1)![0]).toBeGreaterThan(0);
+    expect(scene.looks.at(-1)![0]).toBeLessThan(YAW * 0.05); // no 1:1 jump to the pointer
+    while (scene.looks.at(-1)![0] < YAW / 2) frames((t += HZ));
+    expect(t - 1000).toBeGreaterThan(380);
+    expect(t - 1000).toBeLessThan(520);
+    const end = run(t);
+    expect(end - 1000).toBeGreaterThan(1500); // the stop has weight: about two seconds to settle
+    expect(end - 1000).toBeLessThan(3000);
+    expect(scene.looks.at(-1)![0]).toBe(YAW);
+    expect(scene.looks.at(-1)![1]).toBe(-PITCH);
+    expect(frames(end + 16)).toBe(0);
+    expect(new Set(scene.frames)).toEqual(new Set([BEATS.tongue])); // the scroll's picture never moved
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("reports progress on frames moved only by the look, with the same arguments", async () => {
+    const m = await tokens();
+    scrollTo(RANGE * ARUS);
+    frames(500);
+    const before = m.onProgress.mock.calls.length;
+    move(0, STAGE_H / 2);
+    frames(1000);
+    frames(1016);
+    expect(m.onProgress.mock.calls.length).toBe(before + 2);
+    expect(m.onProgress).toHaveBeenLastCalledWith(expect.closeTo(ARUS, 9), "arus", expect.any(Function), expect.closeTo(ARUS, 9));
+  });
+
+  it("looks straight ahead again when the pointer leaves the window, and lets go of the parts", async () => {
+    const m = await tokens();
+    move(STAGE_W, STAGE_H);
+    const t = run(1000);
+    expect(m.scenes[0].looks.at(-1)).toEqual([YAW, PITCH]);
+    leave();
+    run(t + 16);
+    expect(m.scenes[0].looks.at(-1)).toEqual([0, 0]);
+    expect(m.plays[0].calls.slice(-2)).toEqual([["leave"], ["watch", false]]);
+  });
+
+  it("gives a coarse pointer, touch moves and the stills no lean", async () => {
+    const coarse = await tokens({}, false);
+    move(STAGE_W, 0);
+    run(1000);
+    expect(coarse.scenes[0].frames).toHaveLength(1);
+    coarse.destroy();
+    const fine = await tokens();
+    move(STAGE_W, 0, "touch");
+    run(1000);
+    expect(fine.scenes[0].frames).toHaveLength(1);
+    fine.destroy();
+    window.history.replaceState(null, "", "/?stage=stills");
+    const stills = await tokens();
+    stills.onProgress.mockClear();
+    move(STAGE_W, 0);
+    run(1000);
+    expect(stills.onProgress).not.toHaveBeenCalled();
+  });
+
+  it("sticks esc out of the shut lid by itself once the scene is live, and lets the scroll take over", async () => {
+    const m = await tokens({ tongue: "1.2s" });
+    expect(picture(m)).toBeLessThan(BEATS.tongue * 0.1);
+    let t = 0;
+    while (picture(m) < BEATS.tongue * 0.95 && t < 5000) frames((t += HZ));
+    expect(t).toBeGreaterThan(900);
+    expect(t).toBeLessThan(1500);
+    t = run(t);
+    expect(picture(m)).toBe(BEATS.tongue);
+    expect(m.onProgress.mock.lastCall![0]).toBe(0); // the page did not move
+    scrollTo((RANGE * BEATS.tongue) / 2); // short of it: the lid stays where it is, never dips
+    t = run(t + 1000);
+    expect(picture(m)).toBe(BEATS.tongue);
+    scrollTo(RANGE * BEATS.tongue * 3);
+    t = run(t + 1000);
+    expect(picture(m)).toBeCloseTo(BEATS.tongue * 3, 9);
+    scrollTo(0);
+    t = run(t + 1000);
+    expect(picture(m)).toBe(BEATS.tongue);
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("keeps the lid shut in the stills", async () => {
+    window.history.replaceState(null, "", "/?stage=stills");
+    const m = await tokens({ tongue: "1.2s" });
+    run(1000);
+    expect(picture(m)).toBe(0);
+  });
+
+  describe("a link to a project", () => {
+    const heard: number[] = [];
+    const hear = (e: Event) => heard.push((e as CustomEvent<{ n: number }>).detail.n);
+    beforeEach(() => {
+      heard.length = 0;
+      window.addEventListener(CHORD, hear);
+    });
+    afterEach(() => window.removeEventListener(CHORD, hear));
+
+    /** Clicks an in-page link; the browser then scrolls there at once. */
+    const go = (m: Mounted, p: number) => {
+      const link = add(m, '<a href="/#there">there</a>');
+      link.addEventListener("click", (e) => e.preventDefault());
+      link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      scrollTo(RANGE * p);
+    };
+    /** Every frame from t until the picture lands: [ms since t, picture]. */
+    const film = (m: Mounted, t: number) => {
+      const seen: [number, number][] = [];
+      for (let k = 0; frames(t + k * HZ) && k < 1000; k++) seen.push([k * HZ, picture(m)]);
+      return seen;
+    };
+    const paced = { follow: "70ms", replay: "900ms" };
+
+    it("plays its world open, from its number key, and it stands after --laptop-replay", async () => {
+      const m = await tokens(paced);
+      go(m, ARUS);
+      const seen = film(m, 1000);
+      expect(seen[0][1]).toBeGreaterThanOrEqual(BEATS["arus.key"]);
+      expect(seen[0][1]).toBeLessThan(middle(BEATS["arus.key"], BEATS.arus));
+      seen.reduce((last, [, v]) => (expect(v).toBeGreaterThanOrEqual(last), v), 0);
+      const stands = seen.find(([, v]) => v >= BEATS.arus)![0];
+      expect(stands).toBeGreaterThan(800);
+      expect(stands).toBeLessThan(1000);
+      expect(picture(m)).toBeCloseTo(ARUS, 12); // and lands where the scroll is
+      expect(m.onProgress.mock.calls.every(([p], i) => i === 0 || Math.abs(p - ARUS) < 1e-9 || p === 0)).toBe(true); // the page itself was there all along
+      expect(frames(60_000)).toBe(0);
+      expect(heard).toEqual([2]);
+      expect(m.plays[0].calls).toContainEqual(["number", 2]);
+    });
+
+    it("plays it from further down the page too, where the browser says last that the stage is back on the screen", async () => {
+      const m = await tokens(paced);
+      const sees = (isIntersecting: boolean) => ios[0].cb([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
+      scrollTo(RANGE * 1.4);
+      run(500);
+      sees(false);
+      go(m, ARUS);
+      sees(true);
+      expect(film(m, 1000)[0][1]).toBeLessThan(middle(BEATS["arus.key"], BEATS.arus));
+      expect(heard).toEqual([2]);
+    });
+
+    it("goes on from where the picture is when it is already on its way through that world", async () => {
+      const m = await tokens(paced);
+      const from = middle(BEATS["takar.key"], BEATS.takar);
+      scrollTo(RANGE * from);
+      run(500);
+      go(m, from + JUMP * 1.5);
+      expect(film(m, 1000)[0][1]).toBeGreaterThan(from);
+      expect(heard).toEqual([]);
+    });
+
+    it("cuts to every other place, and wherever a jump that is not a link lands", async () => {
+      const m = await tokens(paced);
+      for (const p of [1, BEATS["bang.hold"], 0]) {
+        go(m, p);
+        frames(1000);
+        expect(picture(m)).toBeCloseTo(Math.max(p, BEATS.tongue), 12);
+      }
+      scrollTo(RANGE * ARUS); // End, Page Down, the browser's own scroll position
+      frames(2000);
+      expect(picture(m)).toBeCloseTo(ARUS, 12);
+      expect(heard).toEqual([]);
+    });
+
+    it("gives the picture back, without a jump, to a scroll that starts on the way", async () => {
+      const m = await tokens(paced);
+      go(m, TAKAR);
+      let t = 1000;
+      for (let k = 0; k < 20; k++) frames((t += HZ));
+      const at = picture(m);
+      scrollTo(RANGE * TAKAR + 90);
+      const seen = film(m, t + HZ);
+      expect(seen[0][1] - at).toBeLessThan(0.004); // no lurch
+      expect(seen.at(-1)![0]).toBeLessThan(1000); // but it does not dawdle either: the whole trip takes twice that
+      expect(picture(m)).toBeCloseTo(TAKAR + 90 / RANGE, 12);
+    });
+
+    it("sounds a number key's chord, and presses it, whenever the picture passes it forwards", async () => {
+      const m = await tokens(); // no smoothing: the picture is the scroll
+      const step = (p: number) => (scrollTo(RANGE * p), frames(1000));
+      const key = BEATS["siteos.key"];
+      step(key - 0.02); // a cut
+      expect(heard).toEqual([]);
+      step(key + 0.01);
+      expect(heard).toEqual([3]);
+      step(key - 0.01);
+      expect(heard).toEqual([3]);
+      step(key);
+      expect(heard).toEqual([3, 3]);
+      expect(m.plays[0].calls.filter(([name]) => name === "number")).toEqual([["number", 3], ["number", 3]]);
+    });
+  });
+
+  it("asks for frames only while the play moves, and lays its offsets on each of them", async () => {
+    const m = await tokens();
+    const scene = m.scenes[0];
+    const before = scene.frames.length;
+    m.plays[0].moving = 3;
+    trick(m);
+    const t = run(1000);
+    expect(scene.frames).toHaveLength(before + 3);
+    expect(scene.nudges.at(-1)).toBe(m.plays[0].nudge);
+    expect(m.onProgress).toHaveBeenCalledTimes(before + 3); // what lies over the parts moves with them
+    expect(frames(t)).toBe(0);
+  });
+
+  it("goes on from where it was after a stall or a hidden tab, not from where it would have been", async () => {
+    const m = await tokens();
+    const { steps } = m.plays[0];
+    m.plays[0].moving = 100;
+    trick(m);
+    frames(1000);
+    frames(1000 + HZ);
+    expect(steps.at(-1)).toBeCloseTo(1 / 60, 9);
+    frames(9000);
+    expect(steps.at(-1)).toBe(0.1);
+    document.dispatchEvent(new Event("visibilitychange"));
+    frames(60_000);
+    expect(steps.at(-1)).toBeCloseTo(1 / 60, 9);
+  });
+
+  it("tells the play where the pointer is in the picture, however large the page shows it, and what lies over it", async () => {
+    const m = await tokens();
+    const { calls } = m.plays[0];
+    m.canvas.getBoundingClientRect = () => ({ left: -100, top: 50, width: STAGE_W * 2, height: STAGE_H * 2 }) as DOMRect;
+    const hand = (on: EventTarget) => {
+      calls.length = 0;
+      point("pointermove", on, 100, 150);
+      return calls;
+    };
+    expect(hand(m.canvas)).toEqual([["hand", 100, 50, expect.any(Number), true], ["watch", false]]);
+    expect(hand(add(m, '<a href="/projects/takar" data-window-link></a>'))).toEqual([["hand", 100, 50, expect.any(Number), false], ["watch", true]]);
+    expect(hand(add(m, "<button></button>"))[0].at(-1)).toBe(false);
+    expect(hand(add(m, '<button data-word="takar"></button>'))[0].at(-1)).toBe(true); // it lies on the caps and is about them
+    expect(hand(document.body)[0].at(-1)).toBe(false);
+  });
+
+  it("presses for a mouse and a finger, never through a link, and leaves a finger its vertical scroll", async () => {
+    const m = await tokens();
+    const { calls } = m.plays[0];
+    calls.length = 0;
+    point("pointerdown", m.canvas, 10, 20);
+    point("pointerdown", m.canvas, 30, 40, "touch");
+    point("pointerdown", add(m, '<a href="/">home</a>'), 10, 20);
+    expect(calls).toEqual([["tap", 10, 20, false], ["tap", 30, 40, true]]);
+    expect(m.stage.style.touchAction).toBe("pan-y pinch-zoom");
+    m.destroy();
+    expect(m.stage.style.touchAction).toBe("");
+  });
+
+  it("hears letters typed anywhere but in a field or with a shortcut, and prevents nothing", async () => {
+    const m = await tokens();
+    const { calls } = m.plays[0];
+    calls.length = 0;
+    const type = (key: string, on: EventTarget = document.body, more: KeyboardEventInit = {}) => {
+      const e = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more });
+      on.dispatchEvent(e);
+      expect(e.defaultPrevented).toBe(false);
+    };
+    type("l");
+    type("U", document.body, { shiftKey: true });
+    type("1");
+    type("Enter");
+    type("n", document.body, { metaKey: true });
+    type("n", document.body, { repeat: true });
+    type("n", add(m, "<input>"));
+    expect(calls).toEqual([["type", "L"], ["type", "U"]]);
+    trick(m, "arus");
+    expect(calls.at(-1)).toEqual(["trick", "arus"]);
+  });
+
+  it("keeps a word's button on the caps' own places, and hides what a part covers", async () => {
+    const m = await tokens();
+    const anchor = m.onProgress.mock.lastCall![2];
+    const out = new Float32Array(4);
+    expect(anchor("word.takar.tl", out)).toBe(true);
+    expect(Array.from(out)).toEqual([-1, 9 + 1 + 2, 0.5, 1]); // home's answer, projected from the world
+    m.plays[0].covered = "win.takar.tl";
+    expect(anchor("win.takar.tl", out)).toBe(false);
+  });
+
+  it(`switches the toy off, and not the film, after ${SLOW_RUN} slow frames in a row in which it moved`, async () => {
+    let clock = 0;
+    const m = await live({ now: () => (clock += SLOW_FRAME_MS + 1) });
+    const [scene, play] = [m.scenes[0], m.plays[0]];
+    play.moving = 1000;
+    trick(m);
+    const t = run(1000);
+    expect(t - 1000).toBeCloseTo((SLOW_RUN + 1) * HZ, 6); // the slow ones, and one more
+    expect(m.modes).toEqual(["live"]);
+    expect(scene.nudges.at(-1)).toBeUndefined(); // that one has every part back in its place
+    play.calls.length = 0;
+    point("pointermove", m.canvas, 10, 10);
+    trick(m);
+    expect(play.calls).toEqual([]);
+    for (let k = 1; k <= SLOW_RUN; k++) {
+      scrollTo(k);
+      frames();
+    }
+    expect(m.modes).toEqual(["live", "stills"]); // the film's own slow frames still count
+  });
+
+  it("plays the film without the toy when it cannot be loaded", async () => {
+    const m = await live({ toys: false });
+    expect(m.modes).toEqual(["live"]);
+    trick(m);
+    point("pointermove", m.canvas, 10, 10);
+    scrollTo(RANGE / 2);
+    frames();
+    expect(m.scenes[0].frames.at(-1)).toBeCloseTo(0.5, 9);
+  });
+
+  it("never nudges the page: a scroll that stops between two resting points stays put", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      mount();
+      scrollTo(RANGE * (BEATS["takar.hold"] + 0.01));
+      vi.advanceTimersByTime(2000);
+      expect(window.scrollTo).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

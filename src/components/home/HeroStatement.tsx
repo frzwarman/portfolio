@@ -1,42 +1,104 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
+import blocks from "./word-art.json";
+
+/** What a stirred character runs through before it settles: only signs that are in the wall's own face. */
+const NOISE = " .:-=+*#%@";
+const FLICKER = 45; // ms between two of them
+const REACH = 11; // how far round the cursor characters are stirred, in characters
+const WAKE = 650; // ms after which the last of them have settled
+const PACE = 4; // a tap's burst: ms from one character to the next,
+const BURST = 380; // and at most this long on each
 
 /**
- * The statement, one word per span. The words type in one after another (a short step each, like keys); the timing
- * is the --dur-type-* tokens. The text is in the HTML from the first byte; reduced motion gets it still.
- *
- * Under a fine pointer, the word the cursor is on turns into black and white ASCII art drawn from its own letter
- * shapes (the sticker word as a solid block with the letters cut out). The art cross-fades with the letters, its
- * characters settling in a sweep from the left; leaving fades it back out, and coming back before that is done picks it up again.
- * The real word stays in the DOM underneath, so reading and copying are untouched.
+ * Brings the last word to life: the characters round a cursor scramble and settle behind it, and a tap runs through all
+ * of them. Only rows with a restless character are written, and the loop ends when there are none. Returns the clean-up.
  */
-export function HeroStatement({ text, className }: { text: string; className?: string }) {
+function enliven(word: HTMLElement) {
+  const restless = new Map<HTMLElement, { text: string; from: number[]; to: number[]; next: number }>();
+  let was: [x: number, y: number] | null = null; // where the cursor was, in characters
+  let raf = 0;
+
+  const frame = (now: number) => {
+    restless.forEach((r, row) => {
+      if (now < r.next) return; // each row in its own time, so no frame has to write them all
+      r.next = now + FLICKER;
+      row.dataset.row = Array.from(r.text, (ch, x) => (r.from[x] <= now && now < r.to[x] ? NOISE[(Math.random() * NOISE.length) | 0] : ch)).join("");
+      if (r.to.every((t) => t <= now)) restless.delete(row);
+    });
+    raf = restless.size ? requestAnimationFrame(frame) : 0;
+  };
+
+  const stir = (e: PointerEvent, tap: boolean) => {
+    const block = Array.from(word.querySelectorAll<HTMLElement>("[data-block]")).find((b) => b.offsetWidth); // the one this layout shows
+    if (!block) return;
+    const rows = Array.from(block.children) as HTMLElement[];
+    const lines = blocks[block.dataset.block as keyof typeof blocks];
+    const cols = lines[0].length;
+    // the pointer in the tilted word's own box, from its middle: the box round it has the same one
+    const box = word.getBoundingClientRect();
+    const turn = ((parseFloat(getComputedStyle(word).rotate) || 0) * Math.PI) / 180;
+    const [dx, dy] = [e.clientX - box.left - box.width / 2, e.clientY - box.top - box.height / 2];
+    const [wide, high] = [word.offsetWidth / cols, word.offsetHeight / rows.length];
+    const x = (dx * Math.cos(turn) + dy * Math.sin(turn)) / wide + cols / 2;
+    const y = (dy * Math.cos(turn) - dx * Math.sin(turn)) / high + rows.length / 2;
+    const [ax, ay] = (!tap && was) || [x, y];
+    if (!tap) was = [x, y];
+
+    const now = performance.now();
+    const [vx, vy] = [x - ax, ((y - ay) * high) / wide];
+    rows.forEach((row, j) => {
+      let r = restless.get(row);
+      for (let i = 0; i < cols; i++) {
+        // how far this character is from the way the cursor has come, in characters
+        const [px, py] = [i + 0.5 - ax, ((j + 0.5 - ay) * high) / wide];
+        const t = Math.min(1, Math.max(0, (px * vx + py * vy) / (vx * vx + vy * vy || 1)));
+        const far = Math.hypot(px - t * vx, py - t * vy);
+        if (!tap && Math.random() < (far / REACH) ** 2) continue;
+        if (!r) restless.set(row, (r = { text: lines[j], from: Array(cols).fill(0), to: Array(cols).fill(0), next: now + Math.random() * FLICKER }));
+        r.from[i] = tap ? now + (far + Math.random() * REACH) * PACE : 0;
+        r.to[i] = tap ? r.from[i] + (0.4 + 0.6 * Math.random()) * BURST : Math.max(r.to[i], now + Math.random() * WAKE);
+      }
+    });
+    raf ||= requestAnimationFrame(frame);
+  };
+
+  const move = (e: PointerEvent) => void (e.pointerType !== "touch" && stir(e, false));
+  const leave = () => void (was = null);
+  // on the window: on a touch screen the stage lies over the word and takes the tap. A finger that scrolls never gets here
+  const up = (e: PointerEvent) => void (document.elementsFromPoint?.(e.clientX, e.clientY).includes(word) && stir(e, true));
+  word.addEventListener("pointermove", move);
+  word.addEventListener("pointerleave", leave);
+  window.addEventListener("pointerup", up);
+  return () => {
+    cancelAnimationFrame(raf);
+    restless.forEach(({ text }, row) => (row.dataset.row = text));
+    word.removeEventListener("pointermove", move);
+    word.removeEventListener("pointerleave", leave);
+    window.removeEventListener("pointerup", up);
+  };
+}
+
+/**
+ * The statement in two parts, its last word on its own: the thing replaced. Each word is a span, and CSS types them in one
+ * after another from the first paint (LaptopHero.module.css); reduced motion gets them still.
+ *
+ * The last word is a wall of characters with the letters cut out, made ahead of time (tools/word-art.mjs), a block for each
+ * layout: CSS shows one of them, from the attributes of its rows, so none of it is text of the page.
+ *
+ * Under a fine pointer, each other word turns into ASCII art drawn from its own letter shapes. The art cross-fades with
+ * the letters, its characters settling in a sweep from the left; leaving fades it back out, and coming back before that
+ * is done picks it up again. The real words stay in the DOM underneath, so reading and copying are untouched.
+ */
+export function HeroStatement({ text, fold, className }: { text: string; /** The last word may break after this many letters, where CSS gives it two rows. */ fold: number; className?: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
   const words = text.split(" ");
+  const last = words.pop()!;
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el || !el.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    el.dataset.live = "";
-    // the tokens are written in ms, so parseFloat reads them as such
-    const css = getComputedStyle(el);
-    const ms = (name: string) => parseFloat(css.getPropertyValue(name)) || 0;
-    const [key, delay, stagger] = [ms("--dur-type-key"), ms("--dur-type-delay"), ms("--dur-type-stagger")];
-    const spans = Array.from(el.querySelectorAll<HTMLElement>("[data-w]"));
-    const anims = spans.map((span, i) =>
-      span.animate(
-        [
-          { opacity: 0, clipPath: "inset(0 100% 0 0)" },
-          { opacity: 1, clipPath: "inset(0 0% 0 0)" },
-        ],
-        { duration: key, delay: delay + i * stagger, easing: "steps(6, end)", fill: "backwards" },
-      ),
-    );
-    return () => {
-      anims.forEach((a) => a.cancel());
-      delete el.dataset.live;
-    };
+    const word = ref.current?.querySelector<HTMLElement>("[data-word]");
+    if (word && typeof matchMedia === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches) return enliven(word);
   }, []);
 
   useEffect(() => {
@@ -50,7 +112,7 @@ export function HeroStatement({ text, className }: { text: string; className?: s
     const gone = new Map<HTMLElement, number>(); // art fading out, removed when the fade ends
     const cache = new WeakMap<HTMLElement, { w: number; made: ReturnType<typeof art> }>(); // a word is sampled once per width
 
-    const art = (span: HTMLElement, sticker: boolean) => {
+    const art = (span: HTMLElement) => {
       const cs = getComputedStyle(span);
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       const cellRaw = cs.getPropertyValue("--ascii-cell").trim();
@@ -67,25 +129,17 @@ export function HeroStatement({ text, className }: { text: string; className?: s
       ctx.setTransform((cols * S) / w, 0, 0, (rows * S) / h, 0, 0);
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = "#000";
-      if (sticker) {
-        // the sticker: a solid block with the letters knocked out
-        const r = parseFloat(cs.borderTopLeftRadius) || 0;
-        ctx.beginPath();
-        ctx.roundRect(0, 0, w, h, r);
-        ctx.fill();
-        ctx.globalCompositeOperation = "destination-out";
-      }
       ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      // the letters are drawn where the real ones sit: on the word's own baseline, found with a probe set on it
+      // the letters are drawn where the real ones sit: up to a probe set on the baseline just after them. By offsets, which
+      // know nothing of the word's tilt
       const probe = document.createElement("i");
       probe.style.cssText = "display:inline-block;width:0;height:0";
-      span.prepend(probe);
-      const base = probe.getBoundingClientRect().bottom - span.getBoundingClientRect().top;
-      probe.remove();
       ctx.textBaseline = "alphabetic";
-      const word = (span.firstChild?.textContent ?? "").trim().toUpperCase();
-      ctx.fillText(word, parseFloat(cs.paddingLeft) + (parseFloat(cs.borderLeftWidth) || 0), base);
-      ctx.globalCompositeOperation = "source-over";
+      ctx.textAlign = "right";
+      const letters = span.firstChild as Text;
+      letters.after(probe);
+      ctx.fillText(letters.data.trim().toUpperCase(), probe.offsetLeft, probe.offsetTop);
+      probe.remove();
       const data = ctx.getImageData(0, 0, cols * S, rows * S).data;
       const lines: string[] = [];
       for (let y = 0; y < rows; y++) {
@@ -111,9 +165,8 @@ export function HeroStatement({ text, className }: { text: string; className?: s
         span.dataset.ascii = "";
         return;
       }
-      const sticker = span === span.parentElement?.lastElementChild;
       const hit = cache.get(span);
-      const made = hit?.w === span.offsetWidth ? hit.made : art(span, sticker);
+      const made = hit?.w === span.offsetWidth ? hit.made : art(span);
       cache.set(span, { w: span.offsetWidth, made });
       const { lines, ramp, cell } = made;
       const pre = document.createElement("span");
@@ -123,10 +176,7 @@ export function HeroStatement({ text, className }: { text: string; className?: s
       pre.textContent = lines.join("\n");
       span.append(pre);
       // the art is stretched to the word's own box, edge to edge, so nothing around the word moves
-      const bw = parseFloat(getComputedStyle(span).borderLeftWidth) || 0;
-      const bt = parseFloat(getComputedStyle(span).borderTopWidth) || 0;
-      pre.style.left = `${-bw}px`;
-      pre.style.top = `${-bt}px`;
+      pre.style.left = pre.style.top = "0";
       pre.style.transform = `scale(${span.offsetWidth / (pre.offsetWidth || 1)}, ${span.offsetHeight / (pre.offsetHeight || 1)})`;
       span.dataset.ascii = "";
       if (still) return;
@@ -159,7 +209,7 @@ export function HeroStatement({ text, className }: { text: string; className?: s
         }, fade),
       );
     };
-    const spans = Array.from(el.querySelectorAll<HTMLElement>("[data-w]"));
+    const spans = Array.from(el.querySelectorAll<HTMLElement>("[data-w]:not([data-word])"));
     spans.forEach((s) => {
       s.addEventListener("pointerenter", enter);
       s.addEventListener("pointerleave", leave);
@@ -177,13 +227,28 @@ export function HeroStatement({ text, className }: { text: string; className?: s
   }, []);
 
   return (
-    <h1 id="statement" ref={ref} className={className}>
-      {words.map((word, i) => (
-        <span key={i} data-w>
-          {word}
-          {i < words.length - 1 ? " " : ""}
+    <h1 id="statement" ref={ref} className={className} aria-label={text}>
+      <span>
+        {words.map((word, i) => (
+          <span key={i} data-w style={{ "--i": i } as CSSProperties}>
+            {word}{" "}
+          </span>
+        ))}
+      </span>
+      <span>
+        <span data-w data-word style={{ "--i": words.length } as CSSProperties}>
+          {last.slice(0, fold)}
+          <wbr />
+          {last.slice(fold)}
+          {Object.entries(blocks).map(([name, rows]) => (
+            <span key={name} aria-hidden="true" data-block={name} style={{ "--cols": rows[0].length, "--rows": rows.length } as CSSProperties}>
+              {rows.map((row, y) => (
+                <span key={y} data-row={row} />
+              ))}
+            </span>
+          ))}
         </span>
-      ))}
+      </span>
     </h1>
   );
 }
