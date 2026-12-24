@@ -23,6 +23,5 @@ npm run build
 ## Design
 
 - What is where, and how to rebuild the pictures: `docs/superpowers/ESCS-DAY-2026-12-22.md`
-- The paper version's brief, design and plan: `docs/superpowers/specs/BRIEF.md`, `docs/superpowers/specs/2026-12-02-paperwork-replaced-design.md`, `docs/superpowers/plans/`
 
 Stack: Next.js 14 App Router, React 18, TypeScript, Vitest.
