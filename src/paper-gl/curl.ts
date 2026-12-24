@@ -1,5 +1,5 @@
 /**
- * Pure maths for the curling order chit (ported from docs/superpowers/studies/paper-gl.html).
+ * Pure maths for the curling order chit.
  *
  * Units: the sheet is 1 wide and SHEET_H tall, centred on the origin. x runs right, y runs up the
  * counter, z points up off the counter (the counter is z = 0). Nothing here touches the DOM or WebGL,
