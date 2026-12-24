@@ -3,7 +3,7 @@
 //
 //   node tools/glb-set-image.mjs public/models/mbp13.glb win_takar new-picture.webp
 //
-// The image is found by its glTF name (the laptop's: win_arus, win_pixy, win_siteos, win_takar, stk_*). The new file
+// The image is found by its glTF name (the laptop's: win_arus, win_forma, win_pixy, win_siteos, win_takar, stk_*). The new file
 // must be the same format as the old one (the material's texture says EXT_texture_webp); its size may differ, but
 // keep the aspect ratio of the window it lands on.
 import { readFileSync } from "node:fs";

@@ -31,6 +31,7 @@ type Look = {
 };
 const LOOKS: Record<Ground, Look> = {
   page: { ink: "--bone", ramp: " .:-=+*#%@", word: "PAPERWORK." }, // the word the statement sees replaced: a wall of it, and the burst that tears through
+  forma: { ink: "--bone", ramp: " .':iHA", word: "HADIR." }, // the rest of the hall in the dark: "present", which is what a guest book says
   takar: { ink: "--bone", ramp: " .':~*%", word: "LUNCH." }, // steam off the lunch box
   arus: { ink: "--name-arus", ramp: " .-~=+$", word: "_.-~'\"" }, // the water: a wave from its trough to its crest
   siteos: { ink: "--bone", ramp: " ./<>[]{}#", word: "OPEN." }, // a low sun behind the shop
@@ -142,10 +143,11 @@ const FIELD = {
   // One pixel for each cell of the character grid: which glyph stands in it, how much of the ink shows, the weight, and
   // whether it is a dark letter on a filled cell. Places (q) are in Worlds.module.css's units, from the middle of the stage, y up.
   cells: `uniform sampler2D uGlyphs, uDye, uStrips;
+const int ${GROUNDS.map((ground, i) => `${ground.toUpperCase()} = ${i}`).join(", ")};
 uniform int look, count, letters, steps, word[10], ramp[10];
 uniform vec2 cell, res, mid, burstHalf, lens; uniform vec3 sun; uniform vec4 words;
 uniform vec4 shard[${SHARDS * 2}]; uniform vec2 spin;
-uniform float u, tall, v, time, pop, front, gone, come, sea, steam, tone, pale, stars, wall, wallTone;
+uniform float u, tall, v, time, pop, front, gone, come, crowded, sea, steam, tone, pale, stars, wall, wallTone;
 const float TAU = 6.2831853;
 float hash(float n) { return fract(sin(n * 127.1 + 11.7) * 43758.5453); }
 float hash2(vec2 p) { vec3 a = fract(p.xyx * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
@@ -182,7 +184,7 @@ float water(vec2 at) {
   float n = floor((mid.y - sea * u) / cell.y - at.y - .5);
   for (float k = 0.; k < 15. * come; k++) if (k + floor(k * k / 9.) == n) {
     float len = 9. + 2.5 * k, way = mod(k, 2.) * 2. - 1.; // one row runs against the next
-    float x = at.x + floor(way * (v * (900. + 160. * k) + time * (2. + .4 * k))) + floor(hash(k) * 90.);
+    float x = at.x + floor(way * (v * (1022. + 182. * k) + time * (2. + .4 * k))) + floor(hash(k) * 90.);
     return noise(vec2(x / len * .8 + k * 3., k * 5.)) < .3 ? 0. : .01 + .99 * (.5 + .5 * sin(x / len * TAU));
   }
   return 0.;
@@ -193,15 +195,27 @@ float disc(vec2 q) { // the sun, heavy at its head; it comes up with its world
 }
 float flash(vec2 q) { // fine rays of uneven length out of the lens
   q -= lens;
-  float r = length(q), n = 44., s = (atan(q.y, q.x) / TAU + .5) * n + v * 8., j = mod(floor(s), n), big = tall > .5 ? 2.1 : 1.;
+  float r = length(q), n = 44., s = (atan(q.y, q.x) / TAU + .5) * n + v * 9., j = mod(floor(s), n), big = tall > .5 ? 2.1 : 1.;
   if (r < big * (17. * mix(.9, 1.35, hash(j)) * come + gone * 90.) || r > big * (80. * mix(.35, 1., hash(j + 5.)) * come + gone * 90.)) return 0.;
   return line(abs(fract(s) - .5) / n * TAU * r, tall > .5 ? .34 : .11);
+}
+float crowd(vec2 q) { // the back of the hall in the dark, lit from the stage: big heads and shoulders, and in the gaps the smaller ones of the row before them; they come in one by one
+  q = (q - vec2(0., crowded)) / (tall > .5 ? 2.6 : 1.22);
+  for (float k = 0.; k < 2.; k++) {
+    float i = floor(q.x / 16.5 + .5 * k), n = i * 7.3 + k * 31., late = clamp(come * 1.7 - hash(n) * .7, 0., 1.);
+    vec2 e = (q - vec2((i + .5 - .5 * k) * 16.5 + 1.2 * (hash(n + 3.) - .5), 2.6 * k - 20. * (1. - late) - 1.4 * hash(n + 9.) - .25 * sin(time * 1.6 + v * 68. + n))) / (1. - .36 * k);
+    vec2 chest = e + vec2(0., 13.2);
+    float head = length(e / vec2(3.5, 4.3)), body = min(length(chest / vec2(7.9, 7.6)), length((e + vec2(0., 5.)) / vec2(1.7, 2.6)));
+    if (min(head, body) < 1.) return mix(.4 + .5 * smoothstep(-.5, .9, head < 1. ? dot(e, vec2(-.23, .1)) : dot(chest, vec2(-.1, .07))), .24, k);
+    if (head < 1.24 || body < 1.12) return 0.; // their outline, dark on who is behind
+  }
+  return 0.;
 }
 float vapour(vec2 q) { // thick plumes that waver as they climb, and wash out
   float ink = 0., big = tall > .5 ? 1.5 : 1., n = tall > .5 ? 3. : 4., h = (q.y - steam) / (tall > .5 ? 44. : 24.);
   if (h < 0. || h > 1.05 * come) return 0.;
   for (float k = 0.; k < n; k++) {
-    float climb = h * 8. - v * 60. - time * 1.1 + k * 2.4;
+    float climb = h * 8. - v * 68. - time * 1.1 + k * 2.4;
     float x = q.x - mix(-9., 49., (k + .5 + .5 * (hash(k) - .5)) / n) - big * (sin(climb) * (.7 + 2. * h) + sin(climb * .43 + k) * 3. * h);
     float across = abs(x) / (big * (1.6 + 1.2 * hash(k + 2.) + 2.5 * h) * (.45 + 1.1 * noise(vec2(climb * .9, k * 9.))));
     if (across < 1.) ink = max(ink, (1.05 - .9 * h) * (1. - .5 * across * across));
@@ -215,7 +229,7 @@ void main() {
   float clear = smoothstep(1., 4., max(off.x, off.y) / cell.y);
   vec3 ink = texture(uDye, here / res).xyz;
   vec2 from = at + floor(ink.yz * res / cell + .5); // the cell whose content the cursor has pushed here
-  bool solid = look == 0 || look == 1 || look == 3;
+  bool solid = look == PAGE || look == FORMA || look == TAKAR || look == SITEOS;
 
   float s[6] = float[6](0., 0., 0., 0., 0., 0.), sum = 0., low = 9., top = 0., torn[6]; vec2 q[6];
   for (int i = 0; i < 6; i++) { // two samples across, three down: enough to tell a slash from a corner
@@ -223,16 +237,16 @@ void main() {
     vec3 wet = texture(uDye, p / res).xyz; // the cursor pushes a shape about, and where it has gone deepest the shape is torn open
     q[i] = (p + wet.yz * res - mid) / u; torn[i] = clear * (1. - smoothstep(.12, .4, wet.x));
   }
-  if (look == 0 && pop > 0.) burst(q, s);
+  if (look == PAGE && pop > 0.) burst(q, s);
   for (int i = 0; i < 6; i++) {
-    s[i] = torn[i] * (look == 0 ? s[i] : look == 1 ? vapour(q[i]) : look == 3 ? disc(q[i]) : look == 4 ? flash(q[i]) : 0.);
+    s[i] = torn[i] * (look == PAGE ? s[i] : look == FORMA ? crowd(q[i]) : look == TAKAR ? vapour(q[i]) : look == SITEOS ? disc(q[i]) : look == PIXY ? flash(q[i]) : 0.);
     sum += s[i] / 6.; low = min(low, s[i]); top = max(top, s[i]);
   }
-  if (look == 3) { // the sun is cut by slats, whole blank rows, more of them towards its foot
+  if (look == SITEOS) { // the sun is cut by slats, whole blank rows, more of them towards its foot
     float row = floor((mid.y + (sun.y + sun.z) * u) / cell.y) - at.y, down = row * cell.y / (2. * sun.z * u);
     if (down > .34 && mod(row, 4.) < 1. + step(.62, down) + step(.84, down)) sum = 0.;
   }
-  if (look == 0 && sum < .6) {
+  if (look == PAGE && sum < .6) {
     float strip = texelFetch(uStrips, ivec2(from), 0).r;
     if (strip > 0.) { sum = strip * 1.3; low = 1.; }
   }
@@ -240,24 +254,24 @@ void main() {
   int glyph = 0, weight = 1; float shows = tone, dark = 0.;
   if (wall > 0. && sum <= 0.) { // the wall of the word, where the burst has not been
     vec2 e = (here - mid) / u / burstHalf;
-    float mist = noise(vec2(at.x / 30. + time * .15, at.y / 11. - time * .08 + v * 30.)), scrap = noise(at / vec2(5., 1.6));
+    float mist = noise(vec2(at.x / 30. + time * .15, at.y / 11. - time * .08 + v * 34.)), scrap = noise(at / vec2(5., 1.6));
     float up = smoothstep(0., .22, wall * 1.22 - here.y / res.y); // it rises from the foot, faint at its upper edge
     float whole = smoothstep(0., .3, length(e) + .5 * scrap - pop * .55 - gone * 2.6) * (1. - gone);
     float d = clear * up * whole * (1. - smoothstep(.12, .4, ink.x));
     if (d > .04) { sum = .22; low = 1.; shows = wallTone * d * mix(.2, 1.15, mist) * mix(1.2, .8, here.y / res.y); }
   }
   if (solid && sum > 0. && low > 0.) { // all of the cell is covered: a letter, as heavy as the shape is bright here
-    glyph = word[int(mod(from.x + (look == 3 ? at.y * 2. : floor(hash(at.y) * 10.)), float(letters)))];
+    glyph = word[int(mod(from.x + (look == SITEOS ? at.y * 2. : floor(hash(at.y) * 10.)), float(letters)))];
     sum += (hash2(at) - .5) * .16;
     weight = sum > .7 ? 3 : sum > .48 ? 2 : sum > .3 ? 1 : 0;
     shows *= sum > .48 ? 1. : sum > .3 ? .7 : .45;
     if (sum < .14) glyph = 14; // a dot
-    if (look == 0 && sum > .92) dark = 1.;
+    if (look == PAGE && sum > .92) dark = 1.;
   } else if (sum > 0. && (solid || top > .3)) { // an edge or a line: the glyph whose own ink lies most like it
     if (solid) { // it is covered in six places or not: the answer for each way that can be is ready
       int covered = 0;
       for (int k = 0; k < 6; k++) if (s[k] > .001) covered |= 1 << k;
-      glyph = int(texelFetch(uGlyphs, ivec2(covered, look), 0).r); weight = top > .6 || look != 1 ? 3 : 1; shows *= top > .5 ? 1. : .55;
+      glyph = int(texelFetch(uGlyphs, ivec2(covered, look), 0).r); weight = top > .6 || (look != FORMA && look != TAKAR) ? 3 : 1; shows *= top > .5 ? 1. : .55;
     } else {
       vec4 a = vec4(s[0], s[1], s[2], s[3]) / top; vec2 b = vec2(s[4], s[5]) / top;
       float best = 1e9;
@@ -268,14 +282,14 @@ void main() {
         if (miss < best) { best = miss; glyph = int(rest.z); }
       }
     }
-  } else if (look == 2) {
+  } else if (look == ARUS) {
     float h = water(from) * step(.5, clear);
     if (h > 0.) glyph = word[int(h * float(letters) * .999)];
   }
   if (glyph == 0) { // nothing stands here but what the cursor has drawn; at night it lights more stars
     float d = clear * (1. - exp(-3. * ink.x)), h = hash2(at);
-    if (look == 5) d = clear * step(1. - stars - .3 * d, h) * (.3 + .69 * fract(h * 917.));
-    glyph = ramp[min(steps - 1, int(d * float(steps)))]; weight = 1; shows = look == 5 ? 1. : pale;
+    if (look == NIGHT) d = clear * step(1. - stars - .3 * d, h) * (.3 + .69 * fract(h * 917.));
+    glyph = ramp[min(steps - 1, int(d * float(steps)))]; weight = 1; shows = look == NIGHT ? 1. : pale;
   }
   o = vec4(float(glyph) / 255., shows, float(weight) / 255., dark);
 }`,
@@ -492,6 +506,7 @@ function mountField(c: HTMLCanvasElement, pin: HTMLElement) {
       burstHalf: [num("--star-w") / 2, num("--star-h") / 2],
       sun: [num("--siteos-sun-x") - 50 + r, -num("--siteos-sun-y") - r, r],
       lens: [num("--lens-x"), -num("--lens-y")],
+      crowded: num("--forma-crowd"),
       sea: num("--arus-sea"),
       steam: num("--takar-steam"),
       pale: num("--fluid-tone"),

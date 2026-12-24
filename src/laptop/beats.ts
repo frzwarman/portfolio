@@ -9,7 +9,7 @@ import timeline from "./timeline.json";
  * (public/models/mbp13.json), and the pin's length in CSS (--laptop-len) is LENGTH in svh.
  *
  * The film: the red esc key sticks out of the shut lid (tongue), the machine opens, boots and comes apart (bang).
- * Then it is packed into four objects, one per project. On the way to each, esc lands on that project's number key
+ * Then it is packed into five objects, one per project. On the way to each, esc lands on that project's number key
  * (<slug>.key), and the project's world opens out of the key (worlds.ts). Pixy's camera takes the last picture
  * (shutter), the machine goes back together (fold, end), and the picture grows into the About section (room).
  */
@@ -22,9 +22,10 @@ const mid = (a: number, b: number) => Number(((a + b) / 2).toFixed(4));
 
 /** The blocks of text on the track. A step's dock reaches its line at `from`; when its words show is textAt (worlds.ts). */
 export const STEPS = [
-  { id: "intro", from: BEATS.shut }, // the statement, while the lid opens and the four windows appear
+  { id: "intro", from: BEATS.shut }, // the statement, while the lid opens and the five windows appear
   { id: "work", from: BEATS.bang }, // the machine is apart and the windows have scattered
-  { id: "takar", from: BEATS["takar.key"] }, // each project from its number key on
+  { id: "forma", from: BEATS["forma.key"] }, // each project from its number key on
+  { id: "takar", from: BEATS["takar.key"] },
   { id: "arus", from: BEATS["arus.key"] },
   { id: "siteos", from: BEATS["siteos.key"] },
   { id: "pixy", from: BEATS["pixy.key"] },
@@ -49,21 +50,21 @@ export const landing = (step: StepId) =>
   step === "intro" ? 0 : step === "work" ? BEATS["bang.hold"] : step === "outro" ? BEATS.end : (BEATS[step] + BEATS[`${step}.hold`]) / 2;
 
 /**
- * The ten pictures taken from the live scene by tools/capture-stills.mjs, at public/laptop/{wide,tall}/<name>.webp
+ * The eleven pictures taken from the live scene by tools/capture-stills.mjs, at public/laptop/{wide,tall}/<name>.webp
  * (1440x810 and 810x1440, with alpha). They stand in for it when it cannot run.
  */
-export const STILLS = ["shut", "open", "boot", "desk", "bang", "takar", "arus", "siteos", "pixy", "fold"] as const;
+export const STILLS = ["shut", "open", "boot", "desk", "bang", "forma", "takar", "arus", "siteos", "pixy", "fold"] as const;
 export type StillId = (typeof STILLS)[number];
 
 /** The render the stills came from: bump it whenever one of them is redone, or browsers keep showing the old one they cached (for a day, next.config.mjs). */
-const RENDER = 6;
+const RENDER = 7;
 /** A still's address: `wide` for a landscape stage, `tall` for a portrait one. */
 export const stillSrc = (shape: "wide" | "tall", name: string) => `/laptop/${shape}/${name}.webp?v=${RENDER}`;
 
 /** Beats that share another beat's still. The stills have no number keys: each world's still fades in as the world opens. */
 const SHOWN: Partial<Record<BeatId, StillId>> = {
   tongue: "shut", boot: "open", booted: "boot", login: "boot",
-  "takar.key": "bang", "arus.key": "takar", "siteos.key": "arus", "pixy.key": "siteos",
+  "forma.key": "bang", "takar.key": "forma", "arus.key": "takar", "siteos.key": "arus", "pixy.key": "siteos",
   shutter: "pixy", end: "shut", room: "shut",
 };
 /** The still that shows a beat: its own, or "x.hold" shows x. */

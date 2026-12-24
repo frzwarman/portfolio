@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { caseStudies } from "@/config/case-studies";
 import { education, experience, owner, projects, skills } from "@/config/portfolio";
 import { CHORD, tellFilm, type ChordEvent } from "@/laptop/film";
-import { ROOM } from "@/laptop/worlds";
+import { ROOM, WORLDS } from "@/laptop/worlds";
+import { PLAYER } from "@/sound/score";
 import { SoundKey } from "@/sound/SoundKey";
 import { About } from "./About";
 import { backFrame, SPOTS, swivelFrame } from "./AboutDeskLayer";
@@ -27,7 +28,7 @@ function setReducedMotion(reduce: boolean) {
 /** Frames that decode: jsdom has no image decoding or canvas, so the turn would otherwise have nothing to show. */
 let contextSpy: { mockRestore(): void } | undefined;
 function stubFrames() {
-  vi.stubGlobal("createImageBitmap", async () => ({ width: 1440, height: 810, close() {} }));
+  vi.stubGlobal("createImageBitmap", async (img: HTMLImageElement) => ({ width: 1440, height: 810, no: Number(/(\d\d)\.webp/.exec(img.src)?.[1]), close() {} }));
   Object.defineProperty(HTMLImageElement.prototype, "decode", { configurable: true, value: () => Promise.resolve() });
   contextSpy = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ({ drawImage() {} })) as never);
 }
@@ -221,10 +222,10 @@ describe("the talk", () => {
     window.addEventListener(CHORD, chord);
     fireEvent.keyDown(document.body, { key: "3" });
     expect(says()).toBe(TALK.shipped.say);
-    fireEvent.keyDown(document.body, { key: "2" });
-    expect(says()).toBe(TALK[projects[1].slug].say);
+    fireEvent.keyDown(document.body, { key: "5" }); // the last of them
+    expect(says()).toBe(TALK[projects[4].slug].say);
     expect(film).not.toHaveBeenCalled();
-    expect(chord.mock.calls.map(([e]) => (e as CustomEvent).detail.n)).toEqual([3, 2]);
+    expect(chord.mock.calls.map(([e]) => (e as CustomEvent).detail.n)).toEqual([3, 5]);
     fireEvent.keyDown(document.body, { key: "7" }); // not one of its keys
     fireEvent.keyDown(document.body, { key: "1", metaKey: true });
     expect(film).toHaveBeenCalledTimes(2);
@@ -313,13 +314,13 @@ describe("the talk", () => {
 describe("what they can say", () => {
   const lines = Object.entries(TALK);
 
-  it("reaches every line from hello, never runs dry and never asks for more than four keys", () => {
+  it("reaches every line from hello, never runs dry and never asks for more than five keys", () => {
     const reached = ["hello", "more", "bye"];
     for (let i = 0; i < reached.length; i++) {
       const at = reached[i];
       const { ask } = TALK[at];
       expect(ask.length, at).toBeGreaterThan(0);
-      expect(ask.length, at).toBeLessThanOrEqual(4);
+      expect(ask.length, at).toBeLessThanOrEqual(5);
       expect(new Set(ask.map(([, to]) => to)).size, at).toBe(ask.length);
       for (const [, to] of ask) {
         expect(TALK[to], `${at} > ${to}`).toBeDefined();
@@ -334,7 +335,7 @@ describe("what they can say", () => {
       expect(say.length, at).toBeLessThanOrEqual(150);
       for (const way of go) {
         if ("look" in way) expect(SPOTS.map((x) => x.id), at).toContain(way.look);
-        else expect(way.href, at).toMatch(/^(mailto:|https:\/\/|#(contact|earlier)$|\/lab$|\/projects\/(takar|arus|siteos|pixy)(#(limits-heading|hard-problem))?$)/);
+        else expect(way.href, at).toMatch(/^(mailto:|https:\/\/|#(contact|earlier)$|\/lab$|\/projects\/(forma|takar|arus|siteos|pixy)(#(limits-heading|hard-problem))?$)/);
       }
     }
     // the two places on a case study
@@ -343,7 +344,7 @@ describe("what they can say", () => {
   });
 
   it("says what the config and the case studies say", () => {
-    expect(projects).toHaveLength(4);
+    expect(projects).toHaveLength(5);
     for (const c of caseStudies) expect(c.role[0]).toMatch(/^Sole developer/);
     const withAgents = caseStudies.filter((c) => c.role.some((r) => /AI coding agents/.test(r))).map((c) => projects.find((p) => p.slug === c.slug)!.name);
     expect(TALK.ai.say).toContain(`${withAgents.slice(0, -1).join(", ")} and ${withAgents.at(-1)} were built with AI coding agents`);
@@ -352,7 +353,7 @@ describe("what they can say", () => {
     for (const p of projects) expect(TALK[p.slug].say.toLowerCase()).toContain(p.line.toLowerCase());
     // the Lab's words, said by the screens and by the page's own line
     const lab = readFileSync(path.join(process.cwd(), "src/app/lab/page.tsx"), "utf8");
-    for (const fact of ["begun in Blender", "273 primitives", "10 draw calls", "baked studio panorama", "no 3D library"]) expect(lab).toContain(fact);
+    for (const fact of ["begun in Blender", "299 primitives", "13 draw calls", "baked studio panorama", "no 3D library"]) expect(lab).toContain(fact);
   });
 });
 
@@ -387,12 +388,12 @@ describe("the things in the room", () => {
 
   it("has a guitar to strum: the first touch switches the amplifier on, the next ones only play", async () => {
     vi.stubGlobal("AudioContext", class { resume = async () => {}; suspend = async () => {}; close = async () => {}; });
-    const heard: number[] = [];
-    const hear = (e: Event) => void heard.push((e as ChordEvent).detail.n);
+    const heard: string[] = []; // what each chord is played on: a guitar has strings, whatever number a project gets
+    const hear = (e: Event) => void heard.push(PLAYER[WORLDS[(e as ChordEvent).detail.n - 1]]);
     window.addEventListener(CHORD, hear);
     const { user } = await renderRoom();
     const pedals = reply(called("Pedals", "Sound"));
-    for (const strums of [[1], [1, 2], [1, 2, 1]]) {
+    for (const strums of [["pick"], ["pick", "string"], ["pick", "string", "pick"]]) {
       await user.click(reply(called("Guitar", "Strum it")));
       await waitFor(() => expect(heard).toEqual(strums));
       expect(pedals).toHaveAttribute("aria-pressed", "true");
@@ -445,6 +446,18 @@ describe("the things in the room", () => {
     expect(thing("speaker")).toHaveAttribute("aria-expanded", "false");
     await user.click(reply("Close"));
     expect(thing("nightstand")).toHaveFocus();
+  });
+
+  it("is shown from its top when that lies above the screen, as after a tap in a phone's list", async () => {
+    const { user } = await meet();
+    const shown: unknown[] = [];
+    HTMLElement.prototype.scrollIntoView = (how) => void shown.push((how as ScrollIntoViewOptions).block);
+    await user.click(thing("window"));
+    const place = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, -300, 100, 900));
+    await user.click(thing("speaker"));
+    place.mockRestore();
+    delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+    expect(shown).toEqual(["nearest", "start"]);
   });
 
   it("follows the title in reading order, work and study in full", async () => {
@@ -563,6 +576,15 @@ describe("the turn", () => {
     await user.click(reply("Lamp")); // which only a chair at rest allows
     expect(reply("Lamp")).toHaveAttribute("aria-pressed", "false");
     await user.click(reply("Lamp"));
+    // between two frames the nearer one shows, whole: one laid over the other would leave them see-through, with four arms
+    const drawn: string[] = [];
+    const ctx = { globalAlpha: 1, drawImage: (f: { no: number }) => drawn.push(`${f.no} at ${ctx.globalAlpha}`) };
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockImplementation((() => ctx) as never);
+    fireEvent.pointerDown(person(), at(300));
+    fireEvent.pointerMove(person(), at(260)); // 1.2 frames away from the front
+    expect(drawn).toEqual(["11 at 1"]);
+    fireEvent.pointerUp(person(), at(260));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
     // a short drag springs back to the visitor
     fireEvent.pointerDown(person(), at(300));
     fireEvent.pointerMove(person(), at(250));

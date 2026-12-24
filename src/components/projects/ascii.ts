@@ -1,11 +1,25 @@
 /**
- * The worlds' shapes, drawn in characters: a low sun, water, a shop's awning, three prints of an evening. Where a word fits, it is the
- * world's own. A Geist Mono character is 0.6 as wide as its line is high, so CSS sets the font size from the width to fill
- * and the number of columns (case-study.css).
+ * The worlds' shapes, drawn in characters: a hall's last row, a low sun, water, a shop's awning, three prints of an evening.
+ * Where a word fits, it is the world's own. A Geist Mono character is 0.6 as wide as its line is high, so CSS sets the font
+ * size from the width to fill and the number of columns (case-study.css).
  */
 const draw = (cols: number, rows: number, at: (c: number, r: number) => string) =>
   Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => at(c, r)).join("").trimEnd()).join("\n");
 const letter = (word: string, i: number) => word[i % word.length];
+
+/**
+ * Forma's hall from behind: the last row's heads and shoulders in capitals, HADIR ("present"), and the row before it in dots. Someone sits every
+ * 19.3 characters (--seat in case-study.css). In the seat that is free there is nobody's head: a key stands there.
+ */
+export const crowd = (cols: number, rows: number, free = -1) =>
+  draw(cols, rows, (c, r) => {
+    // an ellipse for the head and one for the shoulders, in lines from the middle of the head
+    const sits = (size: number, shift: number, up: number, head = true) => {
+      const x = (((c / 19.296 + shift) % 1) - 0.5) * 11.578 / size, y = (r - 2.495 + up) / size;
+      return (head && Math.hypot(x / 2.016, y / 2.477) < 1) || Math.hypot(x / 4.551, (y - 7.604) / 4.378) < 1;
+    };
+    return sits(1.22, 0, 0, Math.floor(c / 19.296) !== free) ? letter("HADIR.", c + r * 2) : sits(0.7808, 0.5, 1.843) ? "." : " ";
+  });
 
 const RAMP = ".:-=+*#%@";
 /** Solid at the top, thinning out into the haze. */

@@ -51,17 +51,17 @@ describe("mergePrims", () => {
     expect(Array.from(sticker.subarray(11, 15))).toEqual([VINYL.coat, VINYL.rough, 0, VINYL.lift].map(Math.fround)); // a gloss, and a thickness for shadows
   });
 
-  it("keeps the laptop under 12 draws: one per texture, and at most two for everything else", () => {
+  it("keeps the laptop under 14 draws: one per texture, and at most two for everything else", () => {
     const real = parseGlb(readFileSync(path.join(process.cwd(), "public/models/mbp13.glb")).buffer as ArrayBuffer);
     const merged = mergePrims(real);
-    expect(real.prims.length).toBe(273);
-    // nine images (four stickers, four windows, the print sheet), one batch each; the rest is one batch, or two while some
-    // parts (the five coloured caps) are single-sided. Nothing is blended, so each batch is one draw call
+    expect(real.prims.length).toBe(299);
+    // twelve images (five stickers, five windows, the print sheet, the ballot), one batch each; the rest is one batch, or two while some
+    // parts (the six coloured caps) are single-sided. Nothing is blended, so each batch is one draw call
     const plain = merged.batches.filter((b) => b.image === null && b.emissiveImage === null);
     expect(new Set(plain.map((b) => b.doubleSided)).size).toBe(plain.length);
-    expect(merged.batches.length).toBe(9 + plain.length);
+    expect(merged.batches.length).toBe(12 + plain.length);
     expect(merged.batches.some((b) => b.blend)).toBe(false);
-    expect(merged.batches.length).toBeLessThan(12);
+    expect(merged.batches.length).toBeLessThan(14);
     expect(merged.batches.reduce((n, b) => n + b.index.length, 0)).toBe(real.prims.reduce((n, p) => n + p.index.length, 0));
   });
 });
@@ -155,7 +155,7 @@ describe("stickers in the film", () => {
     const lid = model.nodes.findIndex((n) => n.name === "Lp_LidShell") * 16;
     /** A node's height over the lid's middle, along the lid's own y, in the lid's metres. */
     const height = (p: number, m: number) => {
-      sampleShow(show, p, local);
+      sampleShow(show, p, local, false);
       worldMatrices(model, local, world);
       let d = 0, q = 0;
       for (let k = 0; k < 3; k++) {
@@ -187,7 +187,7 @@ describe("baked occlusion in the laptop (tools/bake-ao.mjs)", () => {
     for (const p of real.prims) {
       // stickers are put on the lid after the bake (tools/stickers) and lie open to the light: none reads as 1
       if (!p.color0) {
-        expect(real.nodes[p.node].name).toMatch(/^Lp_Stk_/);
+        expect(real.nodes[p.node].name).toMatch(/^Lp_(Stk_|Ballot|Ink)/);
         continue;
       }
       const c = p.color0;
@@ -201,7 +201,7 @@ describe("baked occlusion in the laptop (tools/bake-ao.mjs)", () => {
   });
 
   it("leaves lit surfaces at 1 and shades the gaps", () => {
-    for (const p of real.prims) if (p.material.emissive.some((e) => e > 0) || p.material.emissiveImage !== null) expect(mean(p.color0!)).toBe(1);
+    for (const p of real.prims) if (p.color0 && (p.material.emissive.some((e) => e > 0) || p.material.emissiveImage !== null)) expect(mean(p.color0)).toBe(1);
     expect(mean(of("Lp_Key_r1_03")[0].color0!)).toBeLessThan(0.9); // keycap sides in their wells
     expect(mean(of("Lp_LidShell")[0].color0!)).toBeGreaterThan(0.9); // the big flat lid stays clean
   });

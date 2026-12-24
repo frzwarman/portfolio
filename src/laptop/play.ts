@@ -16,7 +16,7 @@ import type { Scene } from "@/paper-gl/scene";
 import { TALL_BELOW, type Show } from "@/paper-gl/show";
 import { BEATS, type BeatId } from "./beats";
 import { PART, type PartEvent } from "./film";
-import { WORD, WORLDS, type World } from "./worlds";
+import { FIRST, WORD, WORLDS, type World } from "./worlds";
 
 // ---------- how things feel: swings a second, and damping (0 rings for ever, 1 never swings past)
 type Feel = readonly [swings: number, damping: number];
@@ -28,7 +28,7 @@ const POKE: Feel = [2.6, 0.32];
 const BOAT: Feel = [0.75, 0.2];
 const AWNING: Feel = [1.5, 0.6];
 const LENS: Feel = [1.1, 0.8];
-const HOP: Record<World, Feel> = { takar: [2.6, 0.34], arus: [1.15, 0.24], siteos: [2, 0.42], pixy: [1.15, 0.72] };
+const HOP: Record<World, Feel> = { forma: [2.6, 0.34], takar: [2.6, 0.34], arus: [1.15, 0.24], siteos: [2, 0.42], pixy: [1.15, 0.72] };
 /** An offset this small, and as slow, is at rest. */
 const REST = 5e-4;
 
@@ -115,7 +115,7 @@ const HOLDS = WORLDS.map((world, i) => {
   return { world, from: BEATS[world], to: BEATS[`${world}.hold`], before: between(`${world}.key`, world, 0.65), after: between(`${world}.hold`, next, 0.35) };
 });
 /** 0..1: the machine is in loose pieces, for the pointer to stir. */
-const loosened = (v: number) => min(span(v, between("desk", "bang", 0.6), BEATS.bang), 1 - span(v, BEATS["bang.hold"], between("bang.hold", "takar.key", 0.4)));
+const loosened = (v: number) => min(span(v, between("desk", "bang", 0.6), BEATS.bang), 1 - span(v, BEATS["bang.hold"], between("bang.hold", FIRST, 0.4)));
 
 /** The letters as they lie on the keyboard: row r, from key 1. */
 const LEGENDS = ["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
@@ -135,13 +135,13 @@ export type Play = {
   tap(x: number, y: number, finger: boolean): void;
   /** The pointer is not on the picture any more. */
   leave(): void;
-  /** The pointer is over the app's window: what moves by itself waits. */
+  /** The pointer is over the app's window: what moves by itself waits, but not Forma's guests. They would hang in the air. */
   watch(on: boolean): void;
   /** A letter typed on the visitor's keyboard, upper case. */
   type(letter: string): void;
   /** Plays a world's trick, from its start, if that world is the one on show. */
   trick(world: string): void;
-  /** Number key n (1 to 4) goes down. */
+  /** Number key n (1 to 5) goes down. */
   number(n: number): void;
   /** One frame on: dt seconds, the picture at v. True while there is something to draw. */
   step(dt: number, v: number): boolean;
@@ -174,9 +174,10 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
   const words = Object.fromEntries(WORLDS.map((w) => [w, Array.from(WORD[w], (letter) => at(keyOf(letter)))])) as Record<World, number[]>;
   const lid = at("Lp_LidPivot");
   const lens = at("Lp_FanBlades");
+  const ink = at("Lp_Ink"); // on the end of esc
   const shop = at("Lp_Win_siteos"); // SiteOS's window, on a holder on the lid
   const [, holderY, holderZ] = model.nodes[model.nodes[shop].parent].t;
-  const numbers = [1, 2, 3, 4].map((i) => at(keyOf(String(i))));
+  const numbers = WORLDS.map((_, i) => at(keyOf(String(i + 1))));
   /** Parts that stand by themselves. All but the lid can be loose; all but the caps, with esc on deck, are Arus's boat. */
   const roots = show.nodes.filter((i) => model.nodes[i].parent < 0);
   const loose = roots.filter((i) => i !== lid);
@@ -206,6 +207,7 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
   let breath = 0; // seconds it has moved by itself since it arrived
   let watched = false;
   let greeted = false; // the tongue has wagged once by itself
+  let voted = false; // in Forma's hall, as everybody may once: the ink does not wash off
 
   // ---- the hand, in the picture's px and in half-heights
   let hx = NaN, hy = NaN, ht = 0;
@@ -334,6 +336,21 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
     caps.filter((cap) => cap !== esc && !not.includes(cap.node) && seen(cap.node)).map(({ node }) => [node, project(node, 0, 0, 0, a)[0]] as const).sort((p, q) => p[1] - q[1]);
 
   const TRICKS: Record<World, () => typeof score> = {
+    // the letters jump on the stage, then the wave goes through the hall from the right, and esc is the last one up, its phone in the air
+    forma() {
+      const word = words.forma;
+      const hall = inOrder(word).filter(([, x]) => x > 0 && x < width).reverse();
+      const late = [esc.node, at("Lp_Trackpad")];
+      const first = hall[0][1], wide = first - hall[hall.length - 1][1];
+      word.forEach((node) => aim(node, 0, 0.022, 0, { size: 0.1, world: true }));
+      hall.forEach(([node], i) => aim(node, 0, 0.026, 0, { twist: i % 2 ? 0.25 : -0.25, world: true }));
+      late.forEach((node) => aim(node, 0, 0.02, 0, { world: true }));
+      return [
+        ...word.map((node, i): (typeof score)[number] => [i * 0.11, () => (hopOf("forma", node), say(i, word.length, 0.8))]),
+        ...hall.map(([node, x], i): (typeof score)[number] => [0.5 + (0.85 * (first - x)) / wide, () => (hopOf("forma", node), say(i, hall.length, 0.5))]),
+        [1.5, () => (late.forEach((node) => hopOf("forma", node)), say(esc.index, esc.count, 0.9), void (voted = true))],
+      ];
+    },
     // each part of the meal hops out of its place and back; on the H the chopsticks click
     takar() {
       const word = words.takar;
@@ -498,7 +515,7 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
       enter(w);
 
       let moved = false;
-      if (w && w !== "siteos" && grip === 1 && breath < BREATH && !watched) {
+      if (w && w !== "siteos" && grip === 1 && breath < BREATH && (!watched || w === "forma")) {
         breath = min(BREATH, breath + dt);
         moved = true;
       }
@@ -513,7 +530,7 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
       }
 
       swing(m[0], KEY, dt);
-      swing(m[1], HOP[w ?? "takar"], dt);
+      swing(m[1], HOP[w ?? WORLDS[0]], dt);
       for (let i = 0; i < n; i++) {
         moved = run(dip, i, m[0]) || moved;
         moved = run(hop, i, m[1]) || moved;
@@ -574,6 +591,12 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
           turn(l, o, 0, 0, way[w + 5] * hop.v[i] * grip);
         }
         const turned = clamp01(breath / BREATH);
+        // a vote, and another one: whoever has just cast one jumps up, once each while the count on the screen goes up
+        if (world === "forma" && turned < 1)
+          for (let i = 0; i < caps.length; i += 2) {
+            const { node } = caps[i], t = (breath - ((i * 0.618) % 1) * 4.2) / 0.5;
+            if (t > 0 && t < 1 && node !== esc.node && !words.forma.includes(node)) l[node * TRS + 1] += 0.072 * t * (1 - t) * grip;
+          }
         const spin = blades.x[0] + (world === "arus" || turned === 1 ? 0 : 2 * PI * turned * turned * (3 - 2 * turned)); // one whole turn
         if (spin) turn(l, lens * TRS, 0, spin * grip, 0, true);
         if (world === "arus") {
@@ -609,6 +632,7 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
         turn(l, o, lean[node * 2 + 1] * PRESS.tilt * x, 0, -lean[node * 2] * PRESS.tilt * x, true);
       }
 
+      if (voted) l.fill(1, ink * TRS + 7, ink * TRS + 10);
       // the tongue: esc swings about the place where it leaves the lid, and slides out and in
       const out = 1 - span(shown, BEATS.tongue, LID_OFF);
       if (out > 0 && (tongue.x[0] !== 0 || tongue.x[1] !== 0)) {

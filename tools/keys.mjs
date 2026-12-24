@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds every keycap of the laptop (the Lp_Key_* nodes): sculpted caps with a dish in the top, letters laid into it, and
 // their colours. Black caps with bone letters; the wide and the named keys in bone with black letters; esc and the number
-// keys 1 to 4 in the colours of their worlds (src/laptop/worlds.ts), as src/styles/tokens.css has them.
+// keys 1 to 5 in the colours of their worlds (src/laptop/worlds.ts), as src/styles/tokens.css has them.
 //
 //   node tools/keys.mjs [public/models/mbp13.glb]     then node tools/bake-ao.mjs, tools/stickers/make.mjs (it lays them on
 //                                                     the baked lid), tools/film.mjs (it reads where they lie), and raise
@@ -31,9 +31,9 @@ const cut = (hz, crown) => (hz < 4 ? { taper: 0.75, round: 0.7, dish: 0.2 } : hz
 
 // ---- which key says what
 const words = { r0_13: "delete", r1_00: "tab", r2_00: "caps lock", r2_12: "return", r3_00: "shift", r3_11: "shift", r4_00: "fn", r4_01: "control", r4_02: "option", r4_03: "command", r4_05: "command", r4_06: "option" };
-const signs = { r0_00: "`~", ...Object.fromEntries([..."5%6^7&8*9(0)"].flatMap((c, i, all) => (i % 2 ? [] : [[`r0_${String(c === "0" ? 10 : c).padStart(2, "0")}`, c + all[i + 1]]]))), r0_11: "-_", r0_12: "=+", r1_11: "[{", r1_12: "]}", r1_13: "\\|", r2_10: ";:", r2_11: "'\"", r3_08: ",<", r3_09: ".>", r3_10: "/?" };
+const signs = { r0_00: "`~", ...Object.fromEntries([..."6^7&8*9(0)"].flatMap((c, i, all) => (i % 2 ? [] : [[`r0_${String(c === "0" ? 10 : c).padStart(2, "0")}`, c + all[i + 1]]]))), r0_11: "-_", r0_12: "=+", r1_11: "[{", r1_12: "]}", r1_13: "\\|", r2_10: ";:", r2_11: "'\"", r3_08: ",<", r3_09: ".>", r3_10: "/?" };
 const letters = Object.fromEntries(["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].flatMap((row, r) => [...row].map((c, i) => [`r${r + 1}_${String(i + 1).padStart(2, "0")}`, c])));
-const worlds = { esc: "blood", r0_01: "oxblood", r0_02: "abyss", r0_03: "slate", r0_04: "ash" };
+const worlds = { esc: "blood", r0_01: "indelible", r0_02: "oxblood", r0_03: "abyss", r0_04: "slate", r0_05: "ash" };
 
 // ---- small vectors
 const sub = (a, b) => a.map((v, i) => v - b[i]);
@@ -243,7 +243,7 @@ function row(s, high, z) {
 /** What stands on a key, as outlines on its top, whose middle is at z = `back`. */
 function legend(name, [ax, az], back) {
   if (letters[name]) return text(letters[name], 7.5, 0, back);
-  if (/^r0_0[1-4]$/.test(name)) return text(name.at(-1), 10, 0, back);
+  if (/^r0_0[1-5]$/.test(name)) return text(name.at(-1), 10, 0, back);
   if (signs[name]) return [...row(signs[name][0], 4.7, back + 2.75), ...row(signs[name][1], 3.9, back - 3)];
   const lower = [0, FONT.x];
   if (name === "esc") return text("esc", ((2 * ax - 2.4) / breadth("esc")) * FONT.cap, 0, back, { middle: lower });

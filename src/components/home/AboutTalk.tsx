@@ -29,6 +29,7 @@ const ROOT: Line["ask"] = [
 /** The hard part of each product, as its case study tells it, and the product to go on to. */
 const HARD = [
   ["takar", "In Takar, a tablet cannot tell a lost reply from a lost order. So every resend carries the same id, and the server returns the first result."],
+  ["forma", "In Forma, a hall that votes at once. Each phone makes one id and keeps it, and the table takes one vote for an id, so a second tap adds nothing."],
   ["pixy", "In Pixy, exporting a photo bigger than the GPU can draw in one go. It draws tiles and joins them."],
   ["siteos", "In SiteOS, keeping the preview true to the public page, across two apps on two origins."],
   ["arus", "In Arus I found a hole: a signed-in user could invite themselves as owner of a workspace whose id they knew. I fixed it and added a test."],
@@ -81,7 +82,7 @@ export const TALK: Readonly<Record<string, Line>> = {
   },
 
   how: {
-    say: "I was the sole developer on all four products here. On Takar, that runs from client to database.",
+    say: "I was the sole developer on all five products here. On Forma and Takar, that runs from client to database.",
     ask: [
       ["Do you use AI?", "ai"],
       ["What was hard?", "hard-takar"],
@@ -89,7 +90,7 @@ export const TALK: Readonly<Record<string, Line>> = {
     ],
   },
   ai: {
-    say: "Yes, on all four products and on this site. Takar, SiteOS and Pixy were built with AI coding agents, and their case studies say so.",
+    say: "Yes, on all five products and on this site. Forma, Takar, SiteOS and Pixy were built with AI coding agents, and their case studies say so.",
     go: [{ label: "Read Takar's case study", href: "/projects/takar" }],
     ask: [
       ["What was hard?", "hard-takar"],
@@ -105,12 +106,12 @@ export const TALK: Readonly<Record<string, Line>> = {
     ],
   },
 
-  shipped: { say: "Four products. Pick one.", ask: projects.map((p) => [p.name, p.slug] as const) },
+  shipped: { say: "Five products. Pick one.", ask: projects.map((p) => [p.name, p.slug] as const) },
   ...Object.fromEntries(
     projects.map((p) => [
       p.slug,
       {
-        say: `${p.name} ${p.line[0].toLowerCase()}${p.line.slice(1)}`,
+        say: p.lead ? `${p.lead} ${p.line}` : `${p.name} ${p.line[0].toLowerCase()}${p.line.slice(1)}`,
         go: [{ label: "Read the case study", href: `/projects/${p.slug}` }],
         ask: [
           ["What was hard?", `hard-${p.slug}`],
@@ -128,7 +129,7 @@ export const TALK: Readonly<Record<string, Line>> = {
         go: [{ label: "Read how it works", href: `/projects/${slug}#hard-problem` }],
         ask: [
           ["Another one", `hard-${HARD[(i + 1) % HARD.length][0]}`],
-          ["Show me the four products", "shipped"],
+          ["Show me the five products", "shipped"],
         ],
       } satisfies Line,
     ]),
@@ -137,7 +138,7 @@ export const TALK: Readonly<Record<string, Line>> = {
     say: "A few earlier pieces, each credited as what it is. One follows a course, one was a take-home exercise.",
     go: [{ label: "See the earlier work", href: "#earlier" }],
     ask: [
-      ["Show me the four products", "shipped"],
+      ["Show me the five products", "shipped"],
       ["Are you available?", "free"],
     ],
   },

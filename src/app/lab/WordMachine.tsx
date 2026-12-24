@@ -8,8 +8,8 @@ import s from "./machine.module.css";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
-/** The four worlds of the home page, by their number keys: c=1 to c=4 in the address. */
-const COLOURS = ["Oxblood", "Abyss", "Slate", "Ash"];
+/** The five worlds of the home page, by their number keys: c=1 to c=5 in the address. */
+const COLOURS = ["Ink", "Oxblood", "Abyss", "Slate", "Ash"];
 /** The picture that is saved: 1600 px wide, whatever screen it was made on. */
 const POSTER: Layout = { w: 1600, h: 1000, word: { x: 90, y: 120, w: 1420, h: 440 }, keys: { x: -30, y: 610, w: 1660, h: 330 } };
 
@@ -84,7 +84,7 @@ export function WordMachine({ word: sent, c: sentC, name }: { word: string; c: n
   };
   const press = (key: string | number) => {
     if (typeof key === "number") machine.current?.hop(key);
-    else if (key === "Enter") paint((now.current.c % 4) + 1);
+    else if (key === "Enter") paint((now.current.c % COLOURS.length) + 1);
     else if (key === "Escape") type("");
     else if (key === "Backspace") type(now.current.text.slice(0, -1));
     else type(now.current.text + key);
@@ -92,7 +92,7 @@ export function WordMachine({ word: sent, c: sentC, name }: { word: string; c: n
 
   useEffect(() => machine.current?.spell(word), [word]);
   const ground = grounds[grounds.length - 1].c;
-  const light = ground === 4 || undefined; // the words on it are dark ([data-light], tokens.css)
+  const light = ground === COLOURS.length || undefined; // the words on it are dark ([data-light], tokens.css)
   useEffect(() => machine.current?.light(ground), [ground]);
 
   // the keyboard comes when the page is idle

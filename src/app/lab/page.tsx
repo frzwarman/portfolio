@@ -74,7 +74,7 @@ export default function LabPage({ searchParams }: Props) {
         <header className={s.head}>
           <h2 id="laptop-title">The whole film, one slider</h2>
           <p>
-            The home page&apos;s laptop, without the scroll: begun in Blender, most of its parts rebuilt by script, merged from 273 primitives into 10 draw calls (12 with its shadows),
+            The home page&apos;s laptop, without the scroll: begun in Blender, most of its parts rebuilt by script, merged from 299 primitives into 13 draw calls (15 with its shadows),
             lit by a baked studio panorama and one lamp, in raw WebGL2.
           </p>
         </header>

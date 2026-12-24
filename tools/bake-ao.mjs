@@ -42,9 +42,11 @@ const nodes = json.nodes;
 
 // ---- every drawn primitive in mesh space, read once
 const lit = (m) => !!m && (m.emissiveTexture !== undefined || (m.emissiveFactor ?? [0, 0, 0]).some((v) => v > 0));
+// tucked away at both beats (the displays of Forma's phones, the ink on esc): baked there, they would get the shade of a speck inside a cap
+const tucked = (n) => [together, apart].every((beat) => (show.poses[beat][show.nodes.indexOf(n.name)]?.[7] ?? n.scale?.[0] ?? 1) <= 0.001);
 const prims = [];
 nodes.forEach((n, node) => {
-  if (n.mesh === undefined) return;
+  if (n.mesh === undefined || tucked(n)) return;
   json.meshes[n.mesh].primitives.forEach((p, prim) => {
     if ((p.mode ?? 4) !== 4) return;
     const P = readAccessor(glb, p.attributes.POSITION);

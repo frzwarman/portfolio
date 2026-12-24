@@ -1,8 +1,240 @@
 import type { ProjectCaseStudy } from "./project-types";
 
+/**
+ * FORMA'S NUMBERS. Every figure of real use in this entry is here and nowhere else; the card in portfolio.ts repeats some.
+ * Counted on 23 December 2026 in the two events' own data. A guest is one phone number, and someone who came to both events
+ * counts twice. 13:22 is the time of the vote's first commit.
+ */
+const FORMA_IN_USE = {
+  opening: "404 guests. All found.",
+  events: "A web guest book and one live vote on seating, used at two events of Bawaslu, Indonesia's election supervisory agency, in November and December 2026.",
+  vote: "I committed the vote on 4 November 2026 at 13:22, during the first event, and at 16:10 the hall voted with it on how to seat the room: 108 phones, 54 of them within one minute. Round tables beat classroom tables 55 to 53.",
+  result: "At two events, 404 guests checked in some 2,000 times, and a hall answered a question about its chairs with a vote that was not three hours old.",
+};
+
 // Reading-page content stays out of the client bundle. Claims are grounded
 // in the project implementations listed under each study's sources.
 export const caseStudies: readonly ProjectCaseStudy[] = [
+  {
+    slug: "forma",
+    opening: FORMA_IN_USE.opening,
+    positioning: FORMA_IN_USE.events,
+    role: [
+      "Sole developer, client to database",
+      "Built with AI coding agents"
+    ],
+    status: "Used at both events; static files on Cloudflare Workers, data in Supabase.",
+    overview: `The vote was about chairs, and it was not in the plan. The plan was a guest book: a guest opens a link on their own phone and fills in one form, in Bahasa Indonesia, and organizers follow the list live, export it and draw prizes. HADIR, the word the crowd at the top of this page is drawn with, means "present". ${FORMA_IN_USE.vote} It was a show of hands, not an election. The hard part is that one minute: each phone has to count once, and no guest may wait while the vote is copied to a spreadsheet.`,
+    recordings: {
+      lead: "What a guest sees fits on a phone. The organizers get the big screen, the wheel and the report.",
+      phone: {
+        src: "/media/forma/guest",
+        label: "A guest's phone: Nina fills in the form, is thanked by name and votes for round tables. She is invented, like every guest in these recordings."
+      },
+      screens: [
+        {
+          src: "/media/forma/draw",
+          label: "The prize draw: the database picks the winner, then the wheel turns to the name. The prize is an electric fan."
+        },
+        {
+          src: "/media/forma/report",
+          label: "The report, ready to print, with arrivals by day and hour, the vote, the winners, and what guests wrote: good coffee, hard chairs."
+        }
+      ]
+    },
+    problem: "Organizers need to know who is in the room, again at every session, from phones they do not control. The app could work and still fail them: two rows for one person, rows missing from the export, phone numbers that lose their first zero in Excel, or a page too heavy for a mid-range Android phone on 4G in a crowded venue.",
+    constraints: [
+      {
+        title: "The guest's own phone, nothing to install",
+        description: "Forma is a web page behind a link. Phone, browser and connection are whatever the guest brought."
+      },
+      {
+        title: "No application server",
+        description: "The app ships as static files, so Postgres decides what a guest may write and what only an organizer may read."
+      },
+      {
+        title: "A spreadsheet that has to keep up",
+        description: "Every check-in and vote is also copied to a Google Sheet. Google runs at most 30 script requests of one account at a time, and a request can fail."
+      },
+      {
+        title: "Sessions that ignore the clock",
+        description: "A morning can run past noon, so organizers start each session with a button, not a timer."
+      }
+    ],
+    architecture: [
+      {
+        title: "From a tap in the hall to the big screen",
+        description: "A check-in and a vote take the same road: one request from the phone, one function in Postgres, and every screen and copy reads from there.",
+        steps: [
+          {
+            label: "Static app on Cloudflare Workers",
+            detail: "An Expo Router app on React Native Web, exported as static files."
+          },
+          {
+            label: "The session under way",
+            detail: "A check-in belongs to the session the organizers started last. They start the next one with a button, and guests check in again."
+          },
+          {
+            label: "One function per action",
+            detail: "A check-in calls one function, a vote another. Guests may not write to any table, so both functions check every value again and answer with a status the page can show.",
+            branches: [
+              {
+                label: "Already voted",
+                detail: "The phone gets its first picks back, and nothing is added."
+              },
+              {
+                label: "Closed or changed",
+                detail: "The organizers closed the vote or started a new one. The page says so and loads the current one."
+              },
+              {
+                label: "Recorded",
+                detail: "The row is stored. The guest sees a thank-you, and after a vote their picks.",
+                continues: true
+              }
+            ]
+          },
+          {
+            label: "Rows in Postgres",
+            detail: "A guest is one row, found by the digits of the phone number, with a count of visits. A ballot is keyed by the vote and a random ID the phone keeps. Row level security is on, and a ballot holds no name."
+          },
+          {
+            label: "The big screen",
+            detail: "It asks for the count every 2 seconds, through a function only organizers may call."
+          },
+          {
+            label: "The copy in Google Sheets",
+            detail: "After a check-in is saved, pg_net sends it to an Apps Script. Votes wait on a list that a job in Postgres sends every 10 seconds."
+          }
+        ]
+      }
+    ],
+    hardProblem: {
+      title: "A hall votes at once, and each phone counts once",
+      problem: "An organizer opens a vote and the hall answers within minutes. A double tap, a second tab or a retry after a lost answer must not add a vote, and a closed vote must take none. The voters are anonymous, so there is no account to check against. And every vote has a copy to make: a hundred of them within seconds, each sent to Google alone, would lose rows.",
+      solution: "The rule sits in the table, not in the page. The phone makes a random ID once and keeps it, and the primary key of a ballot is the vote plus that ID. One function locks the vote, looks for an earlier ballot and answers with a status. The sheet stays out of the voter's way: a trigger only puts the vote on a waiting list, and a job sends up to 100 of them in one request. The first version sent each copy alone; the list came the same night. The ID lives in the browser's storage, so a private window can vote again. That is fine for chairs, and it rules Forma out for a binding vote.",
+      steps: [
+        "The page makes 16 random bytes once, keeps them on the phone and sends them with every ballot.",
+        "guestbook_cast_ballot reads the current vote FOR SHARE, so an organizer who presses close waits for ballots already under way and none slips in after.",
+        "If this phone has a ballot in the vote, the function returns its first picks with the status 'already'. That answers a retry and a second tab.",
+        "The picks are checked against the vote: between one and the allowed number, all different, all existing options.",
+        "The insert ends in ON CONFLICT DO NOTHING. Two taps sent at the same moment leave one row, and the second gets the first one's picks.",
+        "A test casts 150 votes and checks that the sheet is sent two requests, of 100 and 50, with each vote once."
+      ]
+    },
+    decisions: [
+      {
+        decision: "Organizers start each session with a button.",
+        why: "An earlier version split the day at noon. On 2 November the morning session ran past twelve, and the noon job checked out everyone still inside. I removed the timed jobs that afternoon and undid the check-outs in a migration that keeps a copy of them.",
+        tradeoff: "Someone has to press the button; nothing starts on its own."
+      },
+      {
+        decision: "Keep one row per guest, found by phone number, and welcome a repeat.",
+        why: "People check in at every session, so a repeat counts one more visit on the same row. An email used to match too, so guests who shared an office address landed on one row, under one name.",
+        tradeoff: "The database keeps a guest's first and latest visit and a count, not the visits in between. Two people who share a number share a row."
+      },
+      {
+        decision: "The database draws the winner, and the wheel only shows it.",
+        why: "One function takes a lock, picks a random name that has not won and marks it, so two organizers cannot draw the same person. The wheel then turns to that name.",
+        tradeoff: "The draw is as fair as the uploaded list and Postgres's random(), which is not a cryptographic generator. Forma keeps the winner, the prize and the time, but no proof of the draw."
+      },
+      {
+        decision: "The Google Sheet is a copy, and it never holds up a guest.",
+        why: "A code comment says 'The check-in matters more than its copy in the sheet.' Rows go out in the background, after they are saved.",
+        tradeoff: "A send that fails is not retried. A function sends every guest's current row again, but only when someone runs it."
+      }
+    ],
+    failureStates: [
+      {
+        trigger: "The event's settings cannot be loaded.",
+        response: "After one failed attempt the form opens anyway, with its built-in name, look and questions."
+      },
+      {
+        trigger: "The connection drops while a ballot is sent.",
+        response: "The page says 'Suara gagal dikirim' (your vote could not be sent) and keeps the picks. Sending again uses the same phone ID, so a vote that did arrive is answered with its first picks and not counted twice."
+      },
+      {
+        trigger: "The organizers close or change the vote while a guest is choosing.",
+        response: "The ballot is not counted. The page shows 'Voting sudah ditutup' (voting is closed), or the new options with 'Voting dimulai ulang' (voting has restarted)."
+      },
+      {
+        trigger: "The big screen loses its connection.",
+        response: "The last count stays up, and the line under it changes from 'diperbarui langsung' (updated live) to 'koneksi terputus, mencoba lagi…' (connection lost, trying again)."
+      }
+    ],
+    performance: [
+      {
+        strategy: "A weight limit for the first visit",
+        detail: "A script opens the built page in a browser at phone size and fails above 500 KB of gzipped JavaScript, 300 KB of images or 300 KB of video. The README records 447, 268 and 241 KB."
+      },
+      {
+        strategy: "The opening animation loads after the page",
+        detail: "A browser downloads one of its files, Chrome the AV1 one."
+      }
+    ],
+    results: [
+      FORMA_IN_USE.result,
+      "An organizer can change the form, the look and the vote without touching code, and leaves with an Excel file, a Google Sheet and a report to print."
+    ],
+    limitations: "My database tests run against an embedded Postgres, and none of them puts load on the hosted one; some bugs showed only in production, and have tests now. Without a connection nothing is sent, because there is no offline queue. Forma holds one event at a time, so someone who came to both counts as two guests.",
+    sources: [
+      {
+        label: "The vote, commit 8f8d043 of 4 November, 13:22: one ballot per phone, closing",
+        path: "supabase/migrations/20261111000000_guestbook_evote.sql"
+      },
+      {
+        label: "The vote on a guest's phone",
+        path: "src/features/EVote.tsx"
+      },
+      {
+        label: "The vote on the big screen",
+        path: "src/features/admin/HasilEVote.tsx"
+      },
+      {
+        label: "Votes to the sheet in batches",
+        path: "supabase/migrations/20261115000000_guestbook_evote_sheet_batches.sql"
+      },
+      {
+        label: "Vote tests on an embedded Postgres",
+        path: "tests/database/evote.test.mjs"
+      },
+      {
+        label: "Check-in function: checks and one row per phone number",
+        path: "supabase/migrations/20261223000000_guestbook_checkin_updates_email.sql"
+      },
+      {
+        label: "A repeat matched by phone number alone; before, a shared email merged two people",
+        path: "supabase/migrations/20261222000000_guestbook_checkin_phone_only.sql"
+      },
+      {
+        label: "Check-ins to the sheet, after they are saved",
+        path: "supabase/migrations/20261103000000_guestbook_sheet_sync.sql"
+      },
+      {
+        label: "The noon check-out of 2 November, undone",
+        path: "supabase/migrations/20261110000000_guestbook_sesi1_continues.sql"
+      },
+      {
+        label: "The event's settings, and the built-in ones",
+        path: "src/services/settings.ts"
+      },
+      {
+        label: "The wheel: the database draws, each name once",
+        path: "supabase/migrations/20261116000000_guestbook_wheel.sql"
+      },
+      {
+        label: "The export: every value stays text",
+        path: "src/domain/export.ts"
+      },
+      {
+        label: "The weight limit for the first visit",
+        path: "scripts/report-weight.cjs"
+      },
+      {
+        label: "The app as static files on Cloudflare Workers",
+        path: "wrangler.jsonc"
+      }
+    ]
+  },
   {
     slug: "takar",
     positioning: "A local-first till, kitchen ticket system and stock ledger for a single cafe or restaurant.",

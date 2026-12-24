@@ -188,7 +188,7 @@ export const SOUNDS: Record<Voice | "air", Sound> = {
 };
 
 /** The side each player stands on while others play. It steps to the middle as it takes the stage. */
-const SIDE: Record<World, number> = { takar: -0.8, arus: 0.8, siteos: -0.8, pixy: 0.8 };
+const SIDE: Record<World, number> = { forma: 0.8, takar: -0.8, arus: 0.8, siteos: -0.8, pixy: 0.8 };
 
 /** The meter's four bands: [first bin, end bin, dB that shows as nothing, dB that shows as full]. Measured, so that each one moves over most of its height once the lid is open, and the upper two lie still while it is shut. */
 const BANDS = [[0, 2, -50, -22], [2, 6, -50, -27], [6, 16, -62, -34], [16, 48, -76, -44]] as const;
@@ -286,7 +286,7 @@ export function buildGraph(ctx: BaseAudioContext) {
   waver.connect(left);
   waver.connect(right);
   const duck = gain(1, tape, reverb, waver); // everything else makes room for the kick
-  // an echo three ticks later, for the four players and the pushed parts
+  // an echo three ticks later, for the five players and the pushed parts
   const echo = ctx.createDelay(1);
   echo.delayTime.value = 3 * TICK;
   echo.connect(gain(0.35, echo, duck));
@@ -405,7 +405,7 @@ export function buildGraph(ctx: BaseAudioContext) {
     lastPart = at;
     play("cap", noteFor(index, count, soon(at)), at, 1, 0.25 + 0.75 * clamp01(strength), stage);
   };
-  /** Number key n (1 to 4): the chord of the moment, rolled, by the player of the world it opens. */
+  /** Number key n (1 to 5): the chord of the moment, rolled, by the player of the world it opens. */
   const chord = (n: number) => {
     const world = WORLDS[n - 1];
     const now = ctx.currentTime;

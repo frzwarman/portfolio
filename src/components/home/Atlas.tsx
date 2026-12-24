@@ -21,7 +21,7 @@ export function Atlas() {
       <header className={s.head}>
         <h2 id="atlas-heading" className={s.name}>
           <span className={s.no} aria-hidden="true">
-            05
+            06
           </span>{" "}
           {landing.name}
         </h2>
@@ -37,8 +37,8 @@ export function Atlas() {
           <span className={s.keys} aria-hidden="true" />
           <div className={s.plane} aria-hidden="true">
             {/* eslint-disable @next/next/no-img-element -- already sized WebP files */}
-            <img className={s.shadow} src="/laptop/keys/plane-s.webp?v=3" alt="" width={700} height={700} loading="lazy" decoding="async" />
-            <img className={s.body} src="/laptop/keys/plane.webp?v=3" srcSet="/laptop/keys/plane-s.webp?v=3 700w, /laptop/keys/plane.webp?v=3 1400w" sizes="(width < 48rem) 66vw, 34vw" alt="" width={700} height={700} loading="lazy" decoding="async" />
+            <img className={s.shadow} src="/laptop/keys/plane-s.webp?v=4" alt="" width={700} height={700} loading="lazy" decoding="async" />
+            <img className={s.body} src="/laptop/keys/plane.webp?v=4" srcSet="/laptop/keys/plane-s.webp?v=4 700w, /laptop/keys/plane.webp?v=4 1400w" sizes="(width < 48rem) 66vw, 34vw" alt="" width={700} height={700} loading="lazy" decoding="async" />
             {/* eslint-enable @next/next/no-img-element */}
           </div>
         </div>

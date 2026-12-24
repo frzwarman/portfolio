@@ -129,6 +129,7 @@
 }
 
 .plane {
+  z-index: 1; /* over the runway's lights */
   pointer-events: none;
   top: calc(var(--atlas-plane-y) * var(--u));
   left: calc((var(--atlas-over) + var(--atlas-plane-x)) * var(--u));

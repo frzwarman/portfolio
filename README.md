@@ -1,6 +1,6 @@
 # Muhamad Fariz Warman, portfolio
 
-Portfolio of a front-end engineer in Jakarta. The concept is "I build the software that replaces the paperwork": one blood-red esc key slips out of a laptop, and as you scroll the laptop's own parts build a full-screen world for each of four products. Everything else is black, bone and characters.
+Portfolio of a front-end engineer in Jakarta. The concept is "I build the software that replaces the paperwork": one blood-red esc key slips out of a laptop, and as you scroll the laptop's own parts build a full-screen world for each of five products. Everything else is black, bone and characters.
 
 Earlier versions of this site, a 3D city and a set of paper forms, are in the history.
 

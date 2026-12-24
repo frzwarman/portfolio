@@ -33,13 +33,13 @@ describe("loadLaptop", () => {
     const got = await loadLaptop();
 
     expect(asked.sort()).toEqual(["/models/mbp13-env.png", MODEL, SHOW_URL]);
-    expect(got.model.nodes).toHaveLength(137);
+    expect(got.model.nodes).toHaveLength(151);
     expect(got.show.beats).toHaveLength(Object.keys(BEATS).length);
     expect(got.show.anchors["win.takar.tl"]).toBeDefined();
-    expect(got.images).toHaveLength(9);
+    expect(got.images).toHaveLength(12);
     expect(got.images.every((im) => im !== null)).toBe(true);
     expect(got.env).toBeDefined();
-    expect(decoded).toHaveLength(1 + 9);
+    expect(decoded).toHaveLength(1 + 12);
   });
 
   it("keeps going when one model image fails to decode: that slot is null", async () => {

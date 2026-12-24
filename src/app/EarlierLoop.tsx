@@ -97,7 +97,7 @@ export function LoopToggle({ playing, toggle, name, className = "" }: { playing:
 /**
  * An earlier piece's recording. Its poster is an <img>, so the browser can leave it until the tile is near (a video's own
  * poster cannot be lazy); the video lies over it and is transparent until it has a frame. The stylesheet shows the button
- * only on a touch screen.
+ * only on a touch screen or with reduced motion.
  */
 export function EarlierLoop({ src, poster, name }: { src: string; poster: string; name: string }) {
   const { video, playing, toggle } = useLoop();

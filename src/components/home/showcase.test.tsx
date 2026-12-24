@@ -83,12 +83,12 @@ describe("the showcase", () => {
       expect(v).not.toHaveAttribute("aria-describedby"); // it sits in a hidden link: what it shows is said in the project's card
     }
     act(() => engine().onMode!("live"));
-    act(() => engine().onProgress!(BEATS["bang.hold"], "work", () => false, BEATS["bang.hold"])); // takar is next: armed; pixy is not
-    const [takar, pixy] = [videos[0], videos.at(-1)!];
+    act(() => engine().onProgress!(BEATS["bang.hold"], "work", () => false, BEATS["bang.hold"])); // the first is next: armed; the last is not
+    const [first, last] = [videos[0], videos.at(-1)!];
     const src = projects[0].clip!.src;
-    expect(Array.from(takar.querySelectorAll("source"), (s) => s.getAttribute("src"))).toEqual([`${src}.av1.mp4`, `${src}.h264.mp4`]);
-    expect(takar.getAttribute("poster")).toBe(`${src}.jpg`);
-    expect(pixy.querySelector("source")!.getAttribute("src")).toBeNull();
+    expect(Array.from(first.querySelectorAll("source"), (s) => s.getAttribute("src"))).toEqual([`${src}.av1.mp4`, `${src}.h264.mp4`]);
+    expect(first.getAttribute("poster")).toBe(`${src}.jpg`);
+    expect(last.querySelector("source")!.getAttribute("src")).toBeNull();
     expect(play).not.toHaveBeenCalled();
   });
 

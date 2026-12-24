@@ -135,7 +135,7 @@ export function HeldWindow({ on }: { on: Overlays }) {
           (project) =>
             project.clip && (
               <video key={project.slug} className={s.clip} data-clip={project.slug} data-src={project.clip.src} muted loop playsInline preload="none" disablePictureInPicture>
-                <source type='video/mp4; codecs="av01.0.05M.08"' />
+                <source type='video/mp4; codecs="av01.0.09M.08"' />
                 <source type="video/mp4" />
               </video>
             ),

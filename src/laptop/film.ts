@@ -23,7 +23,7 @@ export function onFilm(fn: (frame: Frame) => void): () => void {
 
 /** The page's own events: a cap of the laptop moved (the sound plays its note), a number key was pressed (its chord). */
 export type PartEvent = CustomEvent<{ /** The cap's place in its row or word, from 0. */ index: number; count: number; /** 0..1 */ strength: number }>;
-export type ChordEvent = CustomEvent<{ /** 1..4 */ n: number }>;
+export type ChordEvent = CustomEvent<{ /** 1..5 */ n: number }>;
 export const PART = "mfw:part";
 export const CHORD = "mfw:chord";
 /** Sent on (or bubbling to) the stage box by a world's word button: play this world's trick. */

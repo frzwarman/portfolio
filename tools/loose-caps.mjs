@@ -51,7 +51,7 @@ function turn({ az, el, yaw, tilt }) {
 
 // a film of its own: a beat for each cap and one for the plane, every other part out of sight: under the floor, or far to the side of the plane, whose camera looks down
 const show = JSON.parse(readFileSync(at("public/models/mbp13.json"), "utf8")), caps = Object.keys(CAPS), names = [...caps, "plane"];
-delete show.cues, delete show.starts;
+delete show.cues, delete show.starts, delete show.tall;
 // solid and room: what counts as part of the picture, 0 to 255, and the px left round it
 show.beats = names.map((id, i) => (id === "plane" ? { id, at: 1, size: [PLANE_WIDE, PLANE_HIGH], solid: 8, room: 0 } : { id, at: i / 8, size: [WIDE, HIGH], solid: 200, room: 2 }));
 const row = ([x, y, z, size, deg]) => [x / 1000, HEIGHT + z / 1000, -y / 1000, 0, Math.sin(rad(deg) / 2), 0, Math.cos(rad(deg) / 2), size].map((v) => +v.toFixed(5));

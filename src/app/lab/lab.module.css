@@ -85,18 +85,21 @@
   width: var(--hit);
   height: var(--hit);
   border-radius: var(--r-pill);
-  background: var(--world-takar);
+  background: var(--world-forma);
   box-shadow: inset 0 0 0 var(--hair) var(--rule-strong);
   font: 500 var(--t-mono)/1 var(--f-mono);
   cursor: pointer;
 }
 .caps [data-c="2"] {
-  background: var(--world-arus);
+  background: var(--world-takar);
 }
 .caps [data-c="3"] {
-  background: var(--world-siteos);
+  background: var(--world-arus);
 }
 .caps [data-c="4"] {
+  background: var(--world-siteos);
+}
+.caps [data-c="5"] {
   background: var(--world-pixy);
   color: var(--soot);
 }

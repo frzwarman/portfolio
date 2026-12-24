@@ -51,7 +51,7 @@ describe("the mix", () => {
   it("has no jumps along the film: a quarter of the step moves it by far less", () => {
     const largest = (steps: number) => {
       const rows = Array.from({ length: steps + 1 }, (_, i) => numbers(mixAt(i / steps, "film")));
-      return Math.max(...rows.slice(1).flatMap((row, i) => row.map((v, k) => Math.abs(v - rows[i][k]))));
+      return rows.slice(1).flatMap((row, i) => row.map((v, k) => Math.abs(v - rows[i][k]))).reduce((a, b) => Math.max(a, b)); // too many for Math.max(...)
     };
     expect(largest(8000)).toBeLessThan(largest(2000) / 2);
     expect(largest(8000)).toBeLessThan(0.05);

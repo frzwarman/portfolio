@@ -31,7 +31,7 @@ const DOES: Record<string, string> = { Lp_Key_r4_04: " ", Lp_Key_r0_13: "Backspa
 const CAP = 0.0163; // a cap's width, in metres
 const TOP = 0.0145; // the height of the caps' tops
 const LEGEND = 0.0025; // and of a letter in its dish, from the cap's middle; a shade under it, so that it stays over the dish as it grows
-/** In the word every sign is as high as a letter is on its cap: a digit with a sign over it grows, one that has its cap to itself (1 to 4) shrinks. */
+/** In the word every sign is as high as a letter is on its cap: a digit with a sign over it grows, one that has its cap to itself (1 to 5) shrinks. */
 const GROW = { letter: 1, digit: 1.6, numeral: 0.76, esc: 1 };
 /** What is drawn of the laptop: the deck with its keys, and the hinge at its back edge. No lid, no screen, no insides. */
 const SHOWN = /^Lp_(TopCase|KeyPlate|TouchBar|TouchID|Trackpad|HingeBarrel|Key_)/;
@@ -112,7 +112,7 @@ function addSpares(model: Model, grounds: number[][]) {
     names.push(name);
     return node;
   };
-  /** A legend's triangles above or below its cap's middle: from 5 to 0 a digit has its sign over it. */
+  /** A legend's triangles above or below its cap's middle: from 6 to 0 a digit has its sign over it. */
   const half = (p: Primitive, low: boolean): Primitive => {
     const index: number[] = [];
     for (let i = 0; i < p.index.length; i += 3) {
@@ -133,7 +133,7 @@ function addSpares(model: Model, grounds: number[][]) {
   });
   const caps = Array.from(nodeOf, ([ch, name]) => {
     const node = nodeIndex(model, name);
-    const digit = ch <= "9" && !(ch >= "1" && ch <= "4"); // with a sign over it
+    const digit = ch <= "9" && !(ch >= "1" && ch <= "5"); // with a sign over it
     const own = model.prims.filter((p) => p.node === node);
     const legend = own.filter((p) => /Legend/.test(p.material.name));
     const body = own.filter((p) => !legend.includes(p));
@@ -166,7 +166,7 @@ export type Machine = {
   /** What is under this point of the stage: a key's letter, "Backspace", "Enter", "Escape", or a cap in the word by its place. */
   at(x: number, y: number): string | number | null;
   hop(place: number): void;
-  /** Lights the keys from below in this ground's colour (1 to 4). */
+  /** Lights the keys from below in this ground's colour (1 to 5). */
   light(c: number): void;
   layOut(to: Layout, dpr: number): void;
   /** Draws the word at rest at this size and hands the picture to `use`, then puts the stage back. */
@@ -177,7 +177,7 @@ export type Machine = {
 export function createMachine(
   canvas: HTMLCanvasElement,
   { model, show: film, env, images }: LaptopAssets,
-  /** The four grounds' colours, 0 to 255. */
+  /** The five grounds' colours, 0 to 255. */
   grounds: number[][],
   on: { state: (s: "live" | "lost") => void; landed: (place: number) => void; still: () => boolean },
 ): Machine {

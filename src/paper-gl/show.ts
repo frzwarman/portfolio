@@ -38,6 +38,8 @@ export type ShowFile = {
   cues?: Record<string, Record<string, ShowCue>>;
   /** Per beat id and node name, the row a part sets out from instead of the beat before: it changes sides while it is out of the picture. */
   starts?: Record<string, Record<string, number[]>>;
+  /** On a tall stage, the parts that stand elsewhere than on a wide one, or set out from elsewhere: rows in place of those in `poses` and `starts`. */
+  tall?: Partial<Record<"poses" | "starts", Record<string, Record<string, number[]>>>>;
   /** Per set, per beat id. fovY is the vertical angle in degrees at `aspect`. */
   cameras: { wide: Record<string, ShowCamera>; tall?: Record<string, ShowCamera> };
   // ponytail: env is passed through unchecked; the renderer that reads the atlas owns its checks.
@@ -57,6 +59,8 @@ export type Show = {
   poses: Float32Array[];
   /** Per beat, where its travel sets out from: the pose before it (the same array), but for the parts in the file's `starts`. */
   starts: Float32Array[];
+  /** The same two on a tall stage, where the file has rows of its own for one; else these very arrays. */
+  tall: Pick<Show, "poses" | "starts">;
   stagger: Float32Array;
   /** Per beat, CUE numbers per row: when the part sets out and how long it takes (shares of the travel), its ease, its arc, its spin (axis, half turns in radians). */
   cues: Float64Array[];
@@ -162,6 +166,8 @@ export function prepareShow(file: unknown, model: Model): Show {
     const r = f.nodes.indexOf(name);
     return r >= 0 ? r : fail(`${where} is not one of nodes`);
   };
+  const { poses: stood = {}, starts: left = {} } = f.tall ?? {};
+  for (const id of [...Object.keys(stood), ...Object.keys(left)]) if (!beats.some((b) => b.id === id)) fail(`tall.${id} is not a beat`);
   for (const key of ["cues", "starts"] as const)
     for (const id of Object.keys(f[key] ?? {})) if (!beats.some((b, i) => i > 0 && b.id === id)) fail(`${key}.${id} is not a beat something travels to`);
   const cues = beats.map(({ id, ease, spread }) => {
@@ -180,14 +186,17 @@ export function prepareShow(file: unknown, model: Model): Show {
     for (const [name, cue] of Object.entries(own)) out.set(read(cue, `cues.${id}.${name}`), rowOf(name, `cues.${id}.${name}`) * CUE);
     return out;
   });
-  const starts = beats.map(({ id }, i) => {
-    const rows = Object.entries(f.starts?.[id] ?? {});
-    const before = poses[Math.max(i - 1, 0)];
-    if (!rows.length) return before;
-    const out = before.slice();
-    for (const [name, row] of rows) pack(out, rowOf(name, `starts.${id}.${name}`), row, `starts.${id}.${name}`);
+  /** These rows, with those named in `over` in their places. */
+  const lay = (base: Float32Array, over: Record<string, number[]> | undefined, where: string) => {
+    const rows = Object.entries(over ?? {});
+    if (!rows.length) return base;
+    const out = base.slice();
+    for (const [name, row] of rows) pack(out, rowOf(name, `${where}.${name}`), row, `${where}.${name}`);
     return out;
-  });
+  };
+  const starts = beats.map(({ id }, i) => lay(poses[Math.max(i - 1, 0)], f.starts?.[id], `starts.${id}`));
+  const upright = beats.map(({ id }, i) => lay(poses[i], stood[id], `tall.poses.${id}`));
+  const tall = { poses: upright, starts: beats.map(({ id }, i) => lay(upright[Math.max(i - 1, 0)], { ...f.starts?.[id], ...left[id] }, `tall.starts.${id}`)) };
 
   const set = (name: "wide" | "tall") => beats.map(({ id }) => camera(f.cameras?.[name]?.[id], `cameras.${name}.${id}`));
   const cameras = { wide: set("wide"), tall: f.cameras?.tall ? set("tall") : null };
@@ -203,7 +212,7 @@ export function prepareShow(file: unknown, model: Model): Show {
   for (const [name, a] of Object.entries(f.anchors ?? {}))
     anchors[name] = { node: nodeOf(model, a?.node, `anchors.${name}.node`), at: Float32Array.from(nums(a?.at, 3, `anchors.${name}.at`)) };
 
-  return { file: f, beats, nodes, poses, starts, stagger, cues, cameras, screen, anchors };
+  return { file: f, beats, nodes, poses, starts, tall, stagger, cues, cameras, screen, anchors };
 }
 
 /** The last beat at or before q (0 when q is before the first beat). */
@@ -221,14 +230,15 @@ function fractionIn(show: Show, i: number, q: number): number {
 
 /**
  * Overwrite the moving nodes' TRS in `locals` (10 floats per model node, e.g. from restLocals) for
- * progress p. p is clamped to 0..1 and NaN reads as 0. At a beat the pose is that beat's exactly.
+ * progress p, on a wide stage or a tall one. p is clamped to 0..1 and NaN reads as 0. At a beat the pose is that beat's exactly.
  */
-export function sampleShow(show: Show, p: number, locals: Float32Array): void {
+export function sampleShow(show: Show, p: number, locals: Float32Array, tall: boolean): void {
   const q = clamp01(p);
   const i = segmentOf(show, q);
   const j = Math.min(i + 1, show.beats.length - 1);
   const f = fractionIn(show, i, q);
-  const a = f > 0 ? show.starts[j] : show.poses[i], b = show.poses[j], cue = show.cues[j];
+  const { poses, starts } = tall ? show.tall : show;
+  const a = f > 0 ? starts[j] : poses[i], b = poses[j], cue = show.cues[j];
   for (let r = 0; r < show.nodes.length; r++) {
     const c = r * CUE, o = show.nodes[r] * TRS;
     const t = CURVES[cue[c + 2]](clamp01((f - cue[c]) / cue[c + 1]));

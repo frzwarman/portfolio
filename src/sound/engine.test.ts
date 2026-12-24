@@ -169,10 +169,10 @@ describe("the budget", () => {
     expect(buffers.slice(1).reduce((sum, b) => sum + b.length, 0)).toBeLessThanOrEqual(26 * RATE);
   });
 
-  it("never has more than 42 notes in the air, nor more than 44 nodes standing", () => {
+  it("never has more than 42 notes in the air, nor more than 46 nodes standing", () => {
     const { ctx, sources, count } = fakeContext();
     const graph = buildGraph(ctx);
-    expect(count.nodes).toBeLessThanOrEqual(44);
+    expect(count.nodes).toBeLessThanOrEqual(46); // two for each world: its loudness and its side
     graph.set(mixAt(BEATS.fold, "film"));
     for (; ctx.currentTime < LOOP * TICK; (ctx as { currentTime: number }).currentTime += 0.1) graph.pump();
     const over = (x: Source) => (x.loop ? x.until : Math.min(x.until, x.at + x.buffer.data.length / RATE / x.playbackRate.value));

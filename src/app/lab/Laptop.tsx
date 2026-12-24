@@ -24,13 +24,15 @@ const SAYS: Record<Exclude<BeatId, `${string}.hold`>, string> = {
   login: "The desktop",
   desk: "The desktop",
   bang: "Taken apart",
-  "takar.key": "esc lands on 1",
+  "forma.key": "esc lands on 1",
+  forma: NAME.forma,
+  "takar.key": "esc lands on 2",
   takar: NAME.takar,
-  "arus.key": "esc lands on 2",
+  "arus.key": "esc lands on 3",
   arus: NAME.arus,
-  "siteos.key": "esc lands on 3",
+  "siteos.key": "esc lands on 4",
   siteos: NAME.siteos,
-  "pixy.key": "esc lands on 4",
+  "pixy.key": "esc lands on 5",
   pixy: NAME.pixy,
   shutter: "Night falls",
   fold: "Folding shut",
@@ -43,7 +45,7 @@ const beatAt = (p: number) => IDS.filter((id) => BEATS[id] <= p + BEAT_SLACK).po
 /** The slider starts with the machine in the air and ends when it is shut again: what follows on the home page is About. */
 const START = BEATS["bang.hold"];
 const END = BEATS.end;
-const FILM = 26000; // ms, all of it, when it plays by itself
+const FILM = 31000; // ms, all of it, when it plays by itself
 const JUMP = 1800;
 
 /**

@@ -6,12 +6,13 @@ import type { ProjectCaseStudy, ProjectSummary } from "@/config/project-types";
 import { stillSrc } from "@/laptop/beats";
 import { WORD, type World } from "@/laptop/worlds";
 import { ArchitectureDiagram } from "./ArchitectureDiagram";
-import { AWNING, EDGE, PRINTS, sea, SUN } from "./ascii";
+import { AWNING, crowd, EDGE, PRINTS, sea, SUN } from "./ascii";
 import { CaseClip } from "./CaseClip";
 import { CaseIndex } from "./CaseIndex";
 
 const sections = [
   ["overview", "Overview"],
+  ["recordings", "Recordings"], // only where a study has them
   ["problem", "The problem"],
   ["constraints", "Constraints"],
   ["architecture", "Architecture"],
@@ -26,6 +27,7 @@ const email = contacts.find((contact) => contact.href.startsWith("mailto:"))!;
 const face = (slug: string) => ({ "--case-face": `var(--f-${slug})` }) as CSSProperties;
 /** What the laptop's parts are put together as in each world (src/laptop/worlds.ts). */
 const OBJECT: Record<string, string> = {
+  forma: "an auditorium, with keys for an audience and a ballot on the phone that esc holds",
   takar: "a packed lunch box",
   arus: "a boat on a sea of keys",
   siteos: "a shop front",
@@ -42,7 +44,7 @@ function open(text: string): [string, string] {
 const whole = (text: string) => text.split(/(\w+-\w+)/).map((part, i) => (i % 2 ? <span key={i}>{part}</span> : part));
 
 /** What stands behind each machine, in characters. */
-const BEHIND: Record<string, string> = { arus: sea(160, 18), siteos: SUN, pixy: SUN };
+const BEHIND: Record<string, string> = { forma: crowd(170, 9), arus: sea(160, 18), siteos: SUN, pixy: SUN };
 
 /** The project's world as on the home page: its shape, and the laptop's parts, see-through, standing on it. */
 function Scene({ project, first }: { project: ProjectSummary; first?: boolean }) {
@@ -91,6 +93,9 @@ const Art = ({ className, children }: { className: string; children: string }) =
 /** Arus's water, across the whole page from where it is put. */
 const Sea = () => <div className="case-sea" aria-hidden="true"><pre>{sea(200, 9)}</pre></div>;
 
+/** The hall's last row in front of us, across the whole page: eleven people, and esc's seat among them. */
+const Crowd = () => <div className="case-crowd" aria-hidden="true"><pre>{crowd(232, 12, 8)}</pre></div>;
+
 type CaseStudyProps = {
   project: ProjectSummary;
   study: ProjectCaseStudy;
@@ -111,16 +116,19 @@ export function CaseStudy({ project, study }: CaseStudyProps) {
           <Scene project={project} first />
           <div className="case-hero__text">
             <p className="case-location">Case study / {project.name}</p>
+            {study.opening && <p className="case-opening">{study.opening}</p>}
             <p className="case-positioning">{study.positioning}</p>
             <p className="case-role">
               {study.role.join(". ")}. {project.formerly && <span>Earlier name: {project.formerly}</span>}
             </p>
             <p className="case-hero__links">
-              <a className="case-pill" href={project.href} target="_blank" rel="noreferrer">
-                Visit {project.name}{project.gated && " (sign-in)"}<span className="sr-only"> (opens in a new tab)</span>
-              </a>
+              {project.href && (
+                <a className="case-pill" href={project.href} target="_blank" rel="noreferrer">
+                  Visit {project.name}{project.gated && " (sign-in)"}<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              )}
               {project.repository && (
-                <a className="case-link" href={project.repository} target="_blank" rel="noreferrer">
+                <a className={project.href ? "case-link" : "case-pill"} href={project.repository} target="_blank" rel="noreferrer">
                   View source<span className="sr-only"> (opens in a new tab)</span>
                 </a>
               )}
@@ -129,7 +137,7 @@ export function CaseStudy({ project, study }: CaseStudyProps) {
         </section>
 
         <div className="case-body">
-          <CaseIndex sections={sections} />
+          <CaseIndex sections={sections.filter(([id]) => id !== "recordings" || study.recordings)} />
           <div className="case-content">
             <section id="overview" className="case-section" aria-labelledby="overview-heading">
               <h2 id="overview-heading">Overview</h2>
@@ -138,6 +146,7 @@ export function CaseStudy({ project, study }: CaseStudyProps) {
               <div className="case-show">
                 {slug === "siteos" && <Art className="case-awning">{AWNING}</Art>}
                 {slug === "arus" && <Sea />}
+                {slug === "forma" && <Crowd />}
                 <Caps slug={slug} />
                 <ol className="case-three" role="list" aria-label={`${project.name} in three facts`}>
                   {project.facts.map((fact, i) => (
@@ -152,6 +161,17 @@ export function CaseStudy({ project, study }: CaseStudyProps) {
                 <div><dt>Core stack</dt><dd>{project.stack.join(", ")}</dd></div>
               </dl>
             </section>
+
+            {study.recordings && (
+              <section id="recordings" className="case-section" aria-labelledby="recordings-heading">
+                <h2 id="recordings-heading">Front row, backstage</h2>
+                <p className="case-lead">{study.recordings.lead}</p>
+                <div className="case-recordings">
+                  <CaseClip {...study.recordings.phone} width={780} height={1688} />
+                  {study.recordings.screens.map((clip) => <CaseClip key={clip.src} {...clip} />)}
+                </div>
+              </section>
+            )}
 
             <section id="problem" className="case-section" aria-labelledby="problem-heading">
               <h2 id="problem-heading">The problem</h2>
@@ -247,7 +267,7 @@ export function CaseStudy({ project, study }: CaseStudyProps) {
                     {study.sources.map((source) => (
                       <li key={source.path}>
                         <a href={`${project.repository}/blob/HEAD/${source.path}`} target="_blank" rel="noreferrer">
-                          <span>{source.label}</span> <code>{source.path.split(/(?<=\/)/).map((part) => <Fragment key={part}>{part}<wbr /></Fragment>)}</code>
+                          <span>{source.label}</span> <code>{source.path.split(/(?<=[/_])/).map((part, i) => <Fragment key={i}>{part}<wbr /></Fragment>)}</code>
                           <span className="sr-only"> (opens in a new tab)</span>
                         </a>
                       </li>

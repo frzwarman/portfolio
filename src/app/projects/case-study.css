@@ -69,6 +69,12 @@
   background: var(--world-sea);
   font-size: var(--case-sea-type);
 }
+/* the hall's last row: along the foot, under the words where the poster is a column */
+.case-study .world--forma .world__shape {
+  position: relative;
+  order: 1;
+  font-size: var(--case-sea-type);
+}
 .world--takar .world__name {
   rotate: var(--w-tilt);
 }
@@ -77,10 +83,19 @@
 .case-location {
   font: 500 var(--t-label) / var(--lh-ui) var(--f-mono);
 }
+/* the line the whole page hangs on, where a study has one */
+.case-opening {
+  font: 400 var(--t-case-h2-long) / var(--lh-case-h2) var(--f-tall);
+  text-transform: uppercase;
+  text-wrap: balance;
+}
 .case-positioning {
   font: 500 var(--t-case-say) / var(--lh-head) var(--f-sans);
   letter-spacing: var(--tr-h3);
   text-wrap: balance;
+}
+.case-opening + .case-positioning {
+  font-size: var(--t-h3); /* the louder line is above it */
 }
 .case-role {
   font-size: var(--t-body);
@@ -195,6 +210,13 @@
   .case-next .case-pill {
     margin: 0;
   }
+  .case-opening {
+    font-size: min(var(--t-case-h2-long), var(--w-size) * var(--case-opening)); /* two lines beside the machine, not three */
+  }
+  .case-study .world--forma .world__shape {
+    position: absolute;
+    inset: auto 0 0;
+  }
   /* the sea's hard, level edge, and the name standing in it */
   .world--arus .world__shape {
     inset: auto 0 0;
@@ -235,7 +257,7 @@
   .world__name {
     margin-left: calc(var(--w-name-x) * var(--u));
   }
-  .world--takar .world__still {
+  .world:is(.world--forma, .world--takar) .world__still {
     margin-block: calc(var(--w-lap) * var(--u)) calc(var(--w-lift) * var(--u));
   }
   .world--arus .world__still {
@@ -457,6 +479,57 @@
   font-size: calc(var(--cap) * 0.26);
 }
 
+/* the hall: the facts on the big screen, the word on the stage at its foot, and in front of us the last row, esc in it with a guest's phone held up */
+[data-case="forma"] .case-show {
+  --seat: calc(var(--case-sea-type) * 11.578); /* from one head to the next, as crowd() draws them */
+  display: grid;
+  padding-bottom: calc(var(--case-sea-type) * var(--case-crowd-rows) + var(--s-6));
+}
+[data-case="forma"] .case-three {
+  padding: var(--s-6) var(--s-6) calc(var(--s-6) + var(--case-cap) * 0.4);
+  border: var(--stroke-sticker);
+  border-radius: var(--case-r);
+  background: var(--w-ground);
+}
+[data-case="forma"] .case-caps {
+  z-index: 1;
+  order: 1;
+  margin: calc(var(--case-cap) * -0.4) 0 0 var(--s-5); /* on a phone to the left, where esc's ballot is not in the way */
+}
+.case-crowd {
+  position: absolute;
+  z-index: -1;
+  inset: auto -100cqw 0;
+  height: calc(var(--case-sea-type) * var(--case-crowd-rows));
+  overflow: clip;
+  color: var(--w-glyph);
+}
+.case-study .case-crowd pre {
+  position: absolute;
+  right: calc(100cqw - var(--seat) * 3); /* three of them beyond the column's edge; esc is the fourth */
+  font-size: var(--case-sea-type);
+}
+[data-case="forma"] .case-caps__esc {
+  position: absolute;
+  right: calc((var(--seat) - var(--cap) * 1.5) / 2);
+  bottom: calc(var(--case-sea-type) * 9 - var(--cap) / 2); /* the middle of a head */
+  height: var(--cap);
+}
+[data-case="forma"] .case-caps__esc::before {
+  position: absolute;
+  right: 50%;
+  bottom: 80%;
+  padding: var(--s-2);
+  border: var(--stroke-sticker);
+  border-radius: var(--r-sticker);
+  background: var(--soot);
+  color: var(--bone);
+  content: "(x)\A( )\A( )\A( )";
+  font: 400 var(--case-sea-type) / 1.2 var(--f-mono);
+  white-space: pre;
+  rotate: -6deg;
+}
+
 /* lunch: a metal tray and its compartments */
 [data-case="takar"] .case-show,
 [data-case="takar"] .case-clip {
@@ -570,6 +643,15 @@
 }
 .case-three span {
   white-space: nowrap;
+}
+
+/* ---- The other recordings: the guest's phone beside the organizers' screens ---- */
+.case-recordings {
+  display: grid;
+  gap: var(--s-7);
+}
+.case-recordings .case-clip:first-child {
+  width: var(--case-phone);
 }
 
 /* ---- Role, constraints, strategies ---- */
@@ -789,10 +871,10 @@
 [data-case="arus"] .case-edge:last-child {
   color: var(--world-sea); /* the band ends under water */
 }
-[data-case="arus"] .case-clip video {
+:is([data-case="forma"], [data-case="arus"]) .case-clip video {
   border-radius: var(--case-r);
 }
-[data-case="arus"] .case-clip figcaption {
+:is([data-case="forma"], [data-case="arus"]) .case-clip figcaption {
   margin-top: var(--s-4);
 }
 /* the shop window */
@@ -920,6 +1002,14 @@ h2 + .case-decision {
 
 /* ---- Wider pages ---- */
 @media (width >= 40rem) {
+  .case-recordings {
+    grid-template-columns: 5fr 8fr;
+    align-items: start;
+  }
+  .case-recordings .case-clip:first-child {
+    grid-row: span 2;
+    width: auto;
+  }
   .case-facts {
     grid-template-columns: 1fr 1fr 1fr;
     gap: var(--s-6);
@@ -954,6 +1044,10 @@ h2 + .case-decision {
   [data-case="takar"] .case-three li:first-child {
     grid-row: span 2;
     font-size: var(--t-case-dish);
+  }
+  [data-case="forma"] .case-caps {
+    justify-self: center;
+    margin-left: 0;
   }
   .case-study:not([data-case="takar"]) .case-three {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1087,12 +1181,15 @@ h2 + .case-decision {
     display: block;
   }
   /* small enough for the sheet of its name: moved to the next one, where its world is over, it was not printed at all */
-  .world:is(.world--takar, .world--siteos) .world__still {
+  .world:is(.world--forma, .world--takar, .world--siteos) .world__still {
     width: 100%;
     height: var(--case-sheet);
     margin: 0;
   }
-  .world:is(.world--takar, .world--siteos) .world__still img {
+  .world:is(.world--forma, .world--takar, .world--siteos) .world__still img {
     object-fit: contain;
+  }
+  [data-case="forma"] .case-caps {
+    margin-top: var(--s-4); /* below the panel: without their black tops its edge would strike the letters out */
   }
 }

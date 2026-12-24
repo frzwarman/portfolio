@@ -15,7 +15,7 @@
  * and snaps straight to p on the first frame, after ?p=, on every relayout (resize) and when the tab or the stage
  * comes back into view, and on a jump (JUMP). Only the picture follows; onProgress reports the raw p for the text and the Touch Bar.
  *
- * One jump is not a cut: a click on an in-page link (keys 1 to 4 click the Touch Bar's) that lands in a project. The
+ * One jump is not a cut: a click on an in-page link (keys 1 to 5 click the Touch Bar's) that lands in a project. The
  * picture starts at that project's number key and plays forward to the scroll, slower than it follows (its world
  * stands after --laptop-replay), so the visitor always sees the world open. The next scroll takes over.
  * Whenever the picture passes a number key's beat forwards, the window gets the CHORD event (film.ts).
@@ -107,7 +107,7 @@ export const SLOW_GAP_MS = 2 * (1000 / 60);
  * A scroll that moves p this far in one event is a jump (a Touch Bar key, an anchor, Home or End), not a scrub: the
  * picture cuts instead of rushing through every beat on the way. A hard flick moves far less per event.
  */
-export const JUMP = 0.05;
+export const JUMP = 0.044;
 /** Devices that report this much memory or less get the stills. */
 export const LOW_MEMORY_GB = 2;
 /** The film has ended this many px of scroll before its end: a link to the next section lands a hair short of it. */
@@ -513,7 +513,7 @@ export function mountStage(o: StageOptions): () => void {
     linked = false;
     if (p !== drawnP) kick();
   };
-  // the click that a jump comes from. Keys 1 to 4 click the bar's links, so they come this way too
+  // the click that a jump comes from. Keys 1 to 5 click the bar's links, so they come this way too
   const onClick = (e: MouseEvent) => {
     linked = e.target instanceof Element && e.target.closest("a[href*='#']") !== null;
   };
@@ -556,7 +556,7 @@ export function mountStage(o: StageOptions): () => void {
     play.tap(at[0], at[1], e.pointerType === "touch");
     kick();
   };
-  // the visitor's own keyboard: letters only (1 to 4 are the page's), never with a browser shortcut or into a field, and nothing is prevented
+  // the visitor's own keyboard: letters only (1 to 5 are the page's), never with a browser shortcut or into a field, and nothing is prevented
   const onType = (e: KeyboardEvent) => {
     if (layout === "flow" || !play || !liveScene() || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !/^[a-z]$/i.test(e.key)) return;
     if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]")) return;
