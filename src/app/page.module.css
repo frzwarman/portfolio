@@ -62,10 +62,13 @@
   box-shadow: var(--earlier-drop);
   color: var(--soot);
 }
-/* the picture is black and white, as from a copier, until it plays: colour is for what is alive */
+/* the picture is black and white, as from a copier, until it plays: colour is for what is alive. The filter keeps the
+   loop's button inside, so all of it goes over the print's link and lets the hand through to it */
 .screen {
   position: relative;
+  z-index: 1;
   overflow: hidden;
+  pointer-events: none;
   background: var(--soot);
   filter: var(--earlier-grey);
 }
@@ -93,12 +96,13 @@
 }
 /* on a touch screen the loop starts on its own, so it can be paused: the film window's small round sticker in a
    full-size target, in the picture's corner and above the print's link. With a pointer it only plays under the hand or
-   the keyboard, so the button is not offered there */
+   the keyboard, so the button is not offered there; with reduced motion only the button plays it */
 .loopToggle {
   position: absolute;
   right: 0;
   bottom: 0;
   z-index: 1;
+  pointer-events: auto;
   display: grid;
   place-items: center;
   width: var(--hit);
@@ -120,10 +124,14 @@
   height: var(--s-4);
   fill: currentColor;
 }
+/* the focus ring goes inside, on a dark ground of its own: the picture's edge would cut one that lay around it */
 .loopToggle:focus-visible {
+  outline-offset: calc(var(--focus-gap) * -1);
   border-radius: var(--r-pill);
+  background: var(--soot);
+  box-shadow: none;
 }
-@media (hover: hover) {
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .loopToggle {
     display: none;
   }

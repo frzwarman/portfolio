@@ -16,6 +16,7 @@ export const skills = [
   "TypeScript",
   "React",
   "Next.js",
+  "Expo and React Native Web",
   "Astro",
   "TanStack Router and Query",
   "Tailwind CSS",
@@ -28,6 +29,23 @@ export const skills = [
 ];
 
 export const projects: readonly ProjectSummary[] = [
+  // the figures of real use are counted from the two events' own data: see FORMA_IN_USE in case-studies.ts
+  {
+    slug: "forma",
+    name: "Forma",
+    type: "Event guest book and live vote",
+    lead: "404 guests. All found.",
+    line: "Two events of Bawaslu, Indonesia's election watchdog: a guest book, a vote on chairs.",
+    facts: [
+      "2,000 check-ins, no app to install",
+      "108 phones voted, 54 in one minute",
+      "Vote added at 13:22, in use by 16:10",
+    ],
+    stack: ["React Native Web", "Expo Router", "TypeScript", "TanStack Query", "Supabase", "Google Apps Script", "Cloudflare Workers"],
+    repository: "https://github.com/frzwarman/forma-attendance",
+    clip: { src: "/media/forma/results", label: "Forma's big screen on a local build with invented guests: votes on how to seat the room come in, and four bars grow." },
+    caseStudy: true,
+  },
   {
     slug: "takar",
     name: "Takar",
@@ -132,7 +150,7 @@ export const archive: readonly ArchiveEntry[] = [
     repository: "https://github.com/frzwarman/pensieve-test",
     loop: { src: "/media/earlier/pokedex.mp4", poster: "/media/earlier/pokedex.webp" },
   },
-  // the three below come from their repositories' READMEs and package.json files
+  // the two below come from their repositories' READMEs and package.json files
   {
     name: "Orbit",
     note: "An AI coworker in the browser: streaming chat, saved conversations and a 3D office.",
@@ -141,13 +159,10 @@ export const archive: readonly ArchiveEntry[] = [
     loop: { src: "/media/earlier/orbit.mp4", poster: "/media/earlier/orbit.webp" },
   },
   {
-    name: "Forma Attendance",
-    note: "An event guest book and e-vote for attendees' own phones, on Expo for the web with Supabase.",
-    repository: "https://github.com/frzwarman/forma-attendance",
-  },
-  {
     name: "React Kit",
-    note: "A team's React component library with Storybook in an Nx workspace, made for K3MART's UI.",
+    note: "A team's React component library that I published on npm as universe-react-kit: form, data table and page builders, pickers and an admin layout, documented in Storybook.",
+    href: "https://www.npmjs.com/package/universe-react-kit",
+    verb: "View on npm",
     repository: "https://github.com/frzwarman/react-kit",
   },
 ];

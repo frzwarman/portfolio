@@ -153,6 +153,11 @@
   left: auto;
   right: 0;
 }
+/* the talk's box stands before the foot of these two: their names hang inside, from the top */
+.spots li:has([data-spot="window"]) .label,
+.spots li:has([data-spot="certificates"]) .label {
+  top: var(--s-5);
+}
 .spots .spot[aria-expanded="true"]::before,
 .spot:focus-visible::before {
   opacity: 1;
@@ -203,6 +208,7 @@
   display: flex;
   flex-direction: column;
   min-height: var(--about-talk-h);
+  scroll-margin-top: calc(var(--s-7) + var(--s-2)); /* the name on its upper edge comes into the picture with it */
   padding: var(--s-6) var(--s-5) var(--s-3);
   border: var(--stroke-2) solid var(--screen-ink);
   border-radius: var(--r-soft);
@@ -292,15 +298,18 @@
   padding-top: var(--s-4);
 }
 .replies > li:nth-child(1) {
-  --cap: var(--oxblood);
+  --cap: var(--indelible);
 }
 .replies > li:nth-child(2) {
-  --cap: var(--abyss);
+  --cap: var(--oxblood);
 }
 .replies > li:nth-child(3) {
-  --cap: var(--slate);
+  --cap: var(--abyss);
 }
 .replies > li:nth-child(4) {
+  --cap: var(--slate);
+}
+.replies > li:nth-child(5) {
   --cap: var(--ash);
   --legend: var(--soot);
 }
@@ -559,6 +568,7 @@
   }
   .box {
     pointer-events: auto;
+    scroll-margin-top: 0; /* it goes along with the scroll, so asking for room above it would move the page at every reply */
   }
   .box:not([data-thing])::before {
     top: var(--about-tail-y);

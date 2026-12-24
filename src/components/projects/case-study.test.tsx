@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
 const sectionIds = ["overview", "problem", "constraints", "architecture", "hard-problem", "decisions", "failure-states", "performance", "result"];
 
 describe.each(projects.map((project) => [project.slug, project] as const))("case study %s", (slug, project) => {
-  it("renders one h1 with the product name and the nine sections", () => {
+  it("renders one h1 with the product name and the nine sections, and a tenth where a study has more recordings", () => {
     const { container } = render(<ProjectPage params={{ slug }} />);
     const h1s = screen.getAllByRole("heading", { level: 1 });
     expect(h1s).toHaveLength(1);
@@ -27,6 +27,7 @@ describe.each(projects.map((project) => [project.slug, project] as const))("case
     const study = caseStudies.find((item) => item.slug === slug)!;
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "Overview",
+      ...(study.recordings ? ["Front row, backstage"] : []),
       "The problem",
       "Constraints",
       "Architecture",
@@ -162,6 +163,63 @@ describe("the section index", () => {
   });
 });
 
+describe("Forma case study", () => {
+  const page = () => render(<ProjectPage params={{ slug: "forma" }} />).container;
+  afterEach(() => void Reflect.deleteProperty(HTMLImageElement.prototype, "decode")); // jsdom has none
+
+  it("says the approved line first, then what Forma is and for whom, to search engines too", () => {
+    const words = page().querySelector(".case-hero__text")!;
+    const said = Array.from(words.querySelectorAll(".case-opening, .case-positioning")).map((line) => line.textContent);
+    expect(said[0]).toBe("404 guests. All found.");
+    expect(said[1]).toMatch(/^A web guest book and one live vote on seating, used at two events of Bawaslu, Indonesia's election supervisory agency, in November and December 2026\.$/);
+    expect(generateMetadata({ params: { slug: "forma" } }).description).toBe(said.join(" "));
+  });
+
+  it("tells the vote's story in the overview, and says once that it was no election", () => {
+    const container = page();
+    const overview = container.querySelector("#overview")!.textContent!;
+    for (const told of ["13:22", "16:10", "108 phones, 54 of them within one minute", "55 to 53"]) expect(overview).toContain(told);
+    expect(container.textContent!.match(/not an election/g)).toHaveLength(1);
+  });
+
+  it("shows the guest's phone and the organizers' screens, and only Forma does", () => {
+    const { recordings } = caseStudies.find((study) => study.slug === "forma")!;
+    const videos = Array.from(page().querySelectorAll<HTMLVideoElement>("#recordings video"));
+    const clips = [recordings!.phone, ...recordings!.screens];
+    expect(videos.map((video) => video.getAttribute("aria-label"))).toEqual(clips.map((clip) => clip.label));
+    expect(videos.map((video) => [video.width, video.height].join("x"))).toEqual(["780x1688", "1280x800", "1280x800"]);
+    for (const { src } of clips) for (const end of [".jpg", ".av1.mp4", ".h264.mp4"]) expect(existsSync(`public${src}${end}`)).toBe(true);
+    expect(recordings!.phone.label).toMatch(/invented/);
+    // each caption is the video's name already: heard once
+    for (const video of videos) expect(video.closest("figure")!.querySelector("figcaption")).toHaveAttribute("aria-hidden", "true");
+    expect(within(screen.getByRole("navigation", { name: "Case study sections" })).getByRole("link", { name: "Recordings" })).toHaveAttribute("href", "#recordings");
+    expect(caseStudies.filter((study) => study.recordings).map((study) => study.slug)).toEqual(["forma"]);
+  });
+
+  it("asks for the recordings' stills once the page's first picture is there: on a slow line it had to share with all four", async () => {
+    let arrive!: () => void;
+    const there = new Promise<void>((done) => (arrive = done));
+    const decode = (HTMLImageElement.prototype.decode = vi.fn(() => there));
+    const main = page();
+    const stills = () => Array.from(main.querySelectorAll(".case-clip"), (clip) => [clip.querySelector("video")!.getAttribute("poster"), clip.querySelector("img")?.getAttribute("src")]);
+    expect(new Set(decode.mock.contexts)).toEqual(new Set([main.querySelector(".world__still img")]));
+    expect(stills()).toEqual(Array(4).fill([null, undefined]));
+    await act(async () => arrive());
+    expect(stills()).toEqual(["guest", "draw", "report", "results"].map((name) => [`/media/forma/${name}.jpg`, `/media/forma/${name}.jpg`]));
+  });
+
+  it("makes room for as many rows of the audience as it draws", () => {
+    const [, rows] = /--case-crowd-rows:\s*(\d+)/.exec(readFileSync("src/styles/tokens.css", "utf8"))!;
+    expect(page().querySelector(".case-crowd pre")!.textContent!.split("\n")).toHaveLength(Number(rows));
+  });
+
+  it("links to the source and not to the live app", () => {
+    const links = Array.from(page().querySelectorAll<HTMLAnchorElement>(".case-hero__links a"));
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["https://github.com/frzwarman/forma-attendance"]);
+    expect(links[0]).toHaveClass("case-pill");
+  });
+});
+
 describe("Takar case study", () => {
   it("renders the earlier name and the way back inside main", () => {
     const { container } = render(<><Header /><ProjectPage params={{ slug: "takar" }} /></>);
@@ -192,10 +250,11 @@ describe("Takar case study", () => {
   it("plays the kitchen recording in the hard-problem section", () => {
     const { container } = render(<ProjectPage params={{ slug: "takar" }} />);
     const video = container.querySelector("#hard-problem video")!;
-    expect(video).toHaveAttribute("poster", `${projects[0].clip!.src}.jpg`);
+    const { clip } = projects.find((p) => p.slug === "takar")!;
+    expect(video).toHaveAttribute("poster", `${clip!.src}.jpg`);
     expect(video).not.toHaveAttribute("autoplay");
     expect((video as HTMLVideoElement).muted).toBe(true);
-    expect(video).toHaveAccessibleName(projects[0].clip!.label);
+    expect(video).toHaveAccessibleName(clip!.label);
   });
 
   it("plays the recording while it is in view, and leaves it paused if the visitor paused it", () => {
@@ -243,8 +302,8 @@ describe("Takar case study", () => {
     }
   });
 
-  it("publishes the four products in order", () => {
-    expect(generateStaticParams()).toEqual([{ slug: "takar" }, { slug: "arus" }, { slug: "siteos" }, { slug: "pixy" }]);
+  it("publishes the five products in order", () => {
+    expect(generateStaticParams()).toEqual([{ slug: "forma" }, { slug: "takar" }, { slug: "arus" }, { slug: "siteos" }, { slug: "pixy" }]);
   });
 
   it("titles the page with the product name and type, no dash", () => {
@@ -256,10 +315,10 @@ describe("Takar case study", () => {
     expect(generateMetadata({ params: { slug } }).robots).toEqual({ index: false });
   });
 
-  it("sets the canonical URL and lists the four case studies, not Meja, in the sitemap", () => {
+  it("sets the canonical URL and lists the five case studies, not Meja, in the sitemap", () => {
     expect(generateMetadata({ params: { slug: "takar" } }).alternates?.canonical).toBe(`${siteUrl}/projects/takar`);
     const urls = sitemap().map(({ url }) => url);
-    expect(urls).toEqual([siteUrl, `${siteUrl}/lab`, ...["takar", "arus", "siteos", "pixy"].map((slug) => `${siteUrl}/projects/${slug}`)]);
+    expect(urls).toEqual([siteUrl, `${siteUrl}/lab`, ...["forma", "takar", "arus", "siteos", "pixy"].map((slug) => `${siteUrl}/projects/${slug}`)]);
     expect(urls).not.toContain(`${siteUrl}/projects/meja`);
   });
 });

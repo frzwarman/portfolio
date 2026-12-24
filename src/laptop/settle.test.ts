@@ -5,9 +5,9 @@ import { BEATS } from "./beats";
 import { goal, grey, mountSettle } from "./settle";
 import { textAt } from "./worlds";
 
-const LEAD = 0.045; // --laptop-lead-leave
-const stops = [BEATS.bang, BEATS.takar, BEATS.arus, BEATS.siteos, BEATS.pixy, BEATS.fold, BEATS.room];
-const lasts = [LEAD, BEATS["bang.hold"], BEATS["takar.hold"], BEATS["arus.hold"], BEATS["siteos.hold"], BEATS["pixy.hold"], BEATS.end];
+const LEAD = 0.0396; // --laptop-lead-leave
+const stops = [BEATS.bang, BEATS.forma, BEATS.takar, BEATS.arus, BEATS.siteos, BEATS.pixy, BEATS.fold, BEATS.room];
+const lasts = [LEAD, BEATS["bang.hold"], BEATS["forma.hold"], BEATS["takar.hold"], BEATS["arus.hold"], BEATS["siteos.hold"], BEATS["pixy.hold"], BEATS.end];
 
 describe("goal", () => {
   it("leaves every place with words alone, and gives every other place one to go to", () => {
@@ -38,7 +38,7 @@ describe("goal", () => {
   });
 
   it("lets a visitor rest anywhere on the statement", () => {
-    for (const p of [0, 0.0123, LEAD, BEATS.open, 0.09]) expect(goal(p, 1, LEAD)).toBeNull();
+    for (const p of [0, 0.0123, LEAD, BEATS.open, 0.08]) expect(goal(p, 1, LEAD)).toBeNull();
     expect(goal(BEATS.booted - 0.01, 1, LEAD)).toBe(BEATS.bang);
   });
 

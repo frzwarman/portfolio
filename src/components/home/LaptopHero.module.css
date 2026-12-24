@@ -6,7 +6,7 @@
     its own colour with its words, and the night. Reduced motion, no JavaScript, and any viewport too small to dock the
     text get this.
   - wide: aspect ratio >= 8/7. The stage sticks for the whole pin; each project's words stand where its poster leaves room.
-  - tall: aspect ratio < 8/7 (the renderer's tall cameras). The words stand under the machine, or over the shop.
+  - tall: aspect ratio < 8/7 (the renderer's tall cameras). The words stand under the machine, or over it for Forma and SiteOS.
   The pinned layouts need scripting (the stage draws with it), no-preference for motion, and a viewport where the
   tallest card fits beside its machine and over the Touch Bar's strip: 60rem wide needs 45rem tall, 80rem wide needs
   38.5rem tall, and a portrait screen 20rem x 35rem (320 x 568, the smallest phone). Smaller stages drop the type line
@@ -49,7 +49,7 @@
   padding-top: var(--s-6);
 }
 .anchor {
-  display: block;
+  position: absolute; /* in its step's corner: in a grid it would take a row of its own */
 }
 /* a recording plays in the pinned layouts, over the live scene only */
 .recording {
@@ -117,6 +117,10 @@
   }
   .sheet {
     aspect-ratio: 100 / var(--sheet-h);
+  }
+  .forma {
+    --sheet-h: var(--forma-sheet);
+    --middle: calc(var(--forma-sheet-mid) * 1cqw);
   }
   .takar {
     --sheet-h: var(--takar-sheet);
@@ -372,6 +376,7 @@
   font-variant-numeric: tabular-nums;
   rotate: var(--sticker-tilt);
 }
+[data-step="forma"] .no,
 [data-step="arus"] .no,
 [data-step="pixy"] .no {
   rotate: var(--sticker-tilt-alt);
@@ -379,6 +384,16 @@
 /* the dot after the number reads in the text, the sticker stands in for it on screen */
 .sep {
   display: none;
+}
+/* what the card says first, where it has such a thing: one line, as long as the column is wide */
+.lead {
+  margin-top: var(--s-3);
+  font: 400 var(--t-lead)/var(--lh-head) var(--f-tall);
+}
+@media (aspect-ratio >= 8/7) and (width >= 64rem) {
+  .lead {
+    font-size: min(var(--t-lead), calc(var(--word-lead) * 1vw));
+  }
 }
 .line {
   margin-top: var(--s-3);
@@ -539,7 +554,8 @@
   /* a link to a step lands inside it, in the middle of its hold, where its own text is docked and its own window is
      held. A step's top meets the dock line as the step starts, so the hold is that much film further down: the same
      place in the film on every layout, wherever the text docks */
-  .track article.step[id] {
+  .track article.step[id],
+  .track article.step > .anchor {
     scroll-margin-top: calc(var(--dock) - var(--laptop-len) * var(--laptop-land));
   }
   .pin:has([data-laptop-stage][data-mode="live"]) .recording {
@@ -801,7 +817,7 @@
   }
 }
 
-/* wide: each project's words in the room its poster leaves: left, right, left, far right */
+/* wide: each project's words in the room its poster leaves: right, left, right, left, far right */
 @media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 60rem) and (height >= 45rem),
   screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem) {
   .pin {
@@ -828,6 +844,9 @@
   }
   .no {
     font-size: max(var(--t-step-no), calc(var(--word-no) * var(--u)));
+  }
+  .lead {
+    font-size: calc(var(--word-lead) * var(--u));
   }
   .line {
     font-size: max(var(--t-body), calc(var(--word-line) * var(--u)));
@@ -888,7 +907,7 @@
 }
 
 
-/* tall: the words under the machine; for SiteOS over it, in the sky */
+/* tall: the words under the machine; for Forma and SiteOS over it */
 @media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) {
   .pin {
     --laptop-layout: tall;
@@ -907,8 +926,12 @@
     --at: calc(50svh + var(--card-y) * var(--u));
     top: var(--at);
   }
-  .world[data-step="siteos"] > .card {
+  .world:is([data-step="forma"], [data-step="siteos"]) > .card {
     --at: calc(var(--card-y) * var(--u));
+  }
+  /* over the lid there is no room for both */
+  .lead ~ .meta {
+    display: none;
   }
   @media (width >= 37.5rem) {
     .world > .card {
@@ -1006,6 +1029,10 @@
   .card:has(.more[open]) .links {
     margin-top: var(--s-3); /* the number is right above them now, and its shadow */
   }
+  /* the lead makes room like the sentence: the facts of its card open towards the recording */
+  .card:has(.more[open]) .lead {
+    display: none;
+  }
   /* the last line can end in the sound key's corner: the key is away until the facts are shut */
   .pin:has([data-shown] .more[open]) {
     --sound-seen: hidden;
@@ -1013,8 +1040,7 @@
   .step[data-step="arus"] {
     --under: var(--world-sea);
   }
-  .step[data-step="arus"],
-  .step[data-step="siteos"] {
+  .step:is([data-step="forma"], [data-step="arus"], [data-step="siteos"]) {
     --shadow-under: var(--shadow-under-name);
   }
   .step[data-step="pixy"] {
@@ -1052,12 +1078,24 @@
     margin-top: var(--s-1);
   }
 }
-/* on the shortest phones SiteOS's words have little sky over the lid: the giant name right above them says it, so the
+/* on the shortest phones the words of Forma and SiteOS have little sky over the lid: the giant name right above them says it, so the
    small one is only read out */
 @media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) and (width < 37.5rem) and (height < 39rem) {
-  .step[data-step="siteos"] .name {
+  .step:is([data-step="forma"], [data-step="siteos"]) .name {
     position: absolute;
     clip-path: inset(50%);
+  }
+  .lead {
+    margin-top: 0;
+  }
+}
+/* on a shorter phone the lead has the row of the shut facts: their summary stands beside the links, and stays there when they open */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (19/40 < aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) and (width < 37.5rem) {
+  .lead ~ .more > summary {
+    margin: calc(var(--hit) * -1) 0 0 auto;
+  }
+  .lead ~ .more .facts {
+    margin-top: var(--s-2); /* clear of the button's shadow */
   }
 }
 
@@ -1078,9 +1116,16 @@
     padding-inline: var(--s-3);
   }
 }
-/* phones and narrow windows: the stage has no Touch Bar (LaptopStage), so nothing is held back for it */
+/* phones and narrow windows: the stage has no Touch Bar (LaptopStage), so nothing is held back for it. The sound key stands in
+   the corner instead, on a short phone beside a card's last row: there only the card's words and links take the finger, not its empty end */
 @media (width < 48rem) {
   .pin {
     --laptop-bar: var(--laptop-bar-none);
+  }
+  .pin[data-text] [data-shown]:not(:has(.more[open])) :is(.card, .card .links, .more) {
+    pointer-events: none;
+  }
+  .pin[data-text] [data-shown] .card :is(p:not(.links), a, summary, ol) {
+    pointer-events: auto;
   }
 }

@@ -16,7 +16,7 @@ export type LaptopAssets = {
 };
 
 /** /models/* is cached for a day (next.config.mjs), so the show file and the model it names carry a version: bump it when either file changes. */
-const VERSION = "?v=11";
+const VERSION = "?v=12";
 export const SHOW_URL = `/models/mbp13.json${VERSION}`;
 
 const get = (url: string) => fetch(url).then((r) => (r.ok ? r : Promise.reject(new Error(`${url}: ${r.status}`))));

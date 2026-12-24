@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes the film's own beats into the show file: the four worlds, the number keys between them, the tongue and the end.
+// Writes the film's own beats into the show file: the five worlds, the number keys between them, the tongue and the end.
 //
 //   node tools/film.mjs [--out public/models/mbp13.json]
 //
@@ -17,6 +17,12 @@ const TIMELINE = JSON.parse(readFileSync(at$("src/laptop/timeline.json"), "utf8"
 const GLB = readGlb(fileURLToPath(at$("public/models/mbp13.glb"))), MODEL = GLB.json;
 const OUT = process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : SHOW;
 
+// the phones' displays (tools/ballot.mjs) are younger than the poses that came from Blender: off in all of them
+for (const { name, translation, rotation } of MODEL.nodes) if (/^Lp_Ballot/.test(name) && !FILE.nodes.includes(name)) {
+  FILE.nodes.push(name);
+  FILE.stagger.push(0);
+  for (const rows of Object.values(FILE.poses)) rows.push([...translation, ...rotation, 0.001]);
+}
 const NAMES = FILE.nodes;
 const row = (n) => NAMES.indexOf(n);
 
@@ -143,7 +149,7 @@ const KEYS = NAMES.filter((n) => /^Lp_Key_/.test(n));
 const LETTERS = Object.fromEntries(["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].flatMap((letters, r) => [...letters].map((ch, i) => [ch, `Lp_Key_r${r}_${String(i + 1).padStart(2, "0")}`])));
 const key = (ch) => LETTERS[ch];
 const word = (s) => [...s].map(key);
-const NUMBERS = word("1234");
+const NUMBERS = word("12345");
 const ESC = "Lp_Key_esc";
 /** Caps wider than one unit, in mm; the rest are 16.3 square. */
 const WIDE = { Lp_Key_r4_04: 92.3, Lp_Key_r3_00: 40, Lp_Key_r3_11: 40, Lp_Key_r2_00: 30.5, Lp_Key_r2_12: 30.5, Lp_Key_r1_00: 25.8, Lp_Key_r0_13: 25.8, Lp_Key_r4_03: 21.1, Lp_Key_r4_05: 21.1 };
@@ -191,9 +197,62 @@ const TALL = 375 / 812; // the tall cameras are composed on a phone
  * What each world hands over: its pose, the place its unused parts are packed (heart), its two shots, and `drift`, the angles
  * (in degrees) by which the shot has turned either way at the two ends of the hold, so that scrolling through it moves something.
  * `fit`: a tall stage wider than this shape shows the whole height of the tall picture, smaller, and does not cut its ends off.
+ * `low`: the parts that stand elsewhere on a tall stage, by name, as this shot of it needs them: so near to the lens that its turn would carry them out.
  */
 
-// ---- 1. Takar means to measure out: the machine packed as a lunch box, seen from straight above
+// ---- 1. Forma: the hall it was made for. The lid is the screen over the stage, the base its floor, the caps the seats, seen from the back
+/** The first row, as at any public event: the wide white ones, for the guests of honour. */
+const SOFAS = ["Lp_Key_r4_03", "Lp_Key_r1_00", "Lp_Key_r2_00", "Lp_Key_r3_00", "Lp_Key_r3_11", "Lp_Key_r2_12", "Lp_Key_r0_13", "Lp_Key_r4_05"];
+const CROWD = free("VOTE").filter((k) => !/r4_/.test(k));
+const PHONES = NAMES.filter((n) => /^Lp_Ballot_/.test(n)), holder = (n) => n.replace("Ballot", "Key");
+/** The rows behind them, each on an arc round the stage: how far from it, how many seats, and by how many seats its middle is to the right: every other row looks through the gaps. */
+const ROWS = [[0.119, 11, 0], [0.149, 13, 1.5], [0.179, 15, 2]];
+/** Who has just jumped up in the picture that is held. */
+const JUMPER = CROWD[22];
+function forma() {
+  const heart = [0, 0.09, -0.13]; // behind the screen
+  const p = new Pose("shut").off(INSIDES, heart);
+  const [fov, el, s] = [40, 22, 2.24];
+  p.group(G.base, [0, 0, 0], [0, 0, 0.012], FLAT, 1.36);
+  const hinge = [0, 0.0111, -0.1024], lean = qaxis([1, 0, 0], -(90 + el)); // the lid stands square to the lens, so the recording is no trapeze
+  p.set("Lp_LidPivot", T(hinge, lean));
+  const screen = add(hinge, qrot(lean, [0, 0.0008, 0.1093]));
+  const c = aim({ el, dist: distFor((0.128 * s) / 0.43, fov), fov }, screen, 24, 28.8);
+  p.win("forma", T(add(screen, mul(c.back, 0.004)), facing(c), s));
+  /** A seat `off` in front of the stage and `along` metres from its middle, on an arc struck from `bow` behind it. */
+  const stage = -0.055, bow = 0.15;
+  const seat = (k, off, along, s) => {
+    const R = off + bow, a = along / R;
+    p.set(k, T([Math.sin(a) * R, 0.0105 * s, stage - bow + Math.cos(a) * R], qmul(qaxis([0, 1, 0], (a * 180) / Math.PI), qaxis([1, 0, 0], 76)), s));
+  };
+  const gap = 0.0034;
+  let x = -SOFAS.reduce((n, k) => n + widthOf(k) + gap, -gap) / 2;
+  for (const k of SOFAS) { seat(k, 0.089, x + widthOf(k) / 2, 1); x += widthOf(k) + gap; }
+  const rows = [];
+  let n = 0;
+  for (const [off, count, right] of ROWS) {
+    rows.push(CROWD.slice(n, n + count));
+    rows.at(-1).forEach((k, i) => seat(k, off, (i - (count - 1) / 2 + right) * 0.0224, 1.08));
+    n += count;
+  }
+  const seated = p.get(JUMPER);
+  p.set(JUMPER, { ...seated, t: add(seated.t, [0, 0.021, 0]), q: qmul(seated.q, qaxis([0, 1, 0], 15)) });
+  // a phone each, held up at the left shoulder, its display to the holder and so to us
+  PHONES.forEach((n, i) => { const k = p.get(holder(n)); p.set(n, comp(inv(k), T(add(k.t, add(mul(c.up, 0.0125), add(mul(c.right, -0.0095), mul(c.back, 0.007)))), facing(c, -12 + 24 * golden(i)), 0.112))); });
+  word("VOTE").forEach((k, i) => p.set(k, T([(i - 1.5) * 0.044075, 0.0197, stage + 0.018], qaxis([1, 0, 0], 78), 2.15)));
+  // near the lens, in the corner of the floor: esc, its hand up with its own phone, the trackpad
+  p.set("Lp_Trackpad", T(at(c, 60, 54, 0.4), facing(c, -84), 0.74));
+  p.set("Lp_Ballot", { ...p.get("Lp_Ballot"), s: 1 });
+  p.set(ESC, T(at(c, 60, 77.2, 0.385), facing(c, 4, 0, -14), 2.6));
+  // on a tall stage the two stand on the right of the word: x%, y% and how many % of the width they take. That seat is at the picture's edge there: nobody jumps
+  const low = (t) => {
+    const near = (d, [x, y, w], wide, ...turn) => T(at(t, x, y, d), facing(t, ...turn), (w * pct(t, d)) / wide);
+    return { Lp_Trackpad: near(0.3, [88.5, 78.6, 17.5], 0.082, -84), [ESC]: near(0.29, [87.4, 85.6, 14.8], 0.0163, 4, 0, -14), [JUMPER]: seated };
+  };
+  return { pose: p, heart, wide: c, tall: aim({ el, dist: distFor((0.128 * s) / 0.92, 36, TALL), fov: 36, aspect: TALL }, screen, 50, 55.2), fit: 0.485, low, drift: { az: 1 }, rows };
+}
+
+// ---- 2. Takar means to measure out: the machine packed as a lunch box, seen from straight above
 function takar() {
   const heart = [0, -0.03, 0]; // under the tray
   const p = new Pose("shut").off(INSIDES, heart);
@@ -219,7 +278,7 @@ function takar() {
   };
 }
 
-// ---- 2. Arus means current: the open laptop as a boat on a sea of its own caps, seen from the water
+// ---- 3. Arus means current: the open laptop as a boat on a sea of its own caps, seen from the water
 function arus() {
   const heart = [0, 0.006, -0.02]; // in the hull
   const p = new Pose("open").off(INSIDES.filter((n) => !HULL.includes(n)), heart);
@@ -249,7 +308,7 @@ function arus() {
   return { pose: p, heart, wide: c, tall: aim({ el: 11, dist: distFor(0.326, 40, TALL), fov: 40, aspect: TALL }, sail, 50, 24.4), drift: { az: 1 } };
 }
 
-// ---- 3. SiteOS builds a page from sections: the parts stacked into a shop front, seen square on through a long lens
+// ---- 4. SiteOS builds a page from sections: the parts stacked into a shop front, seen square on through a long lens
 function siteos() {
   const heart = [0, 0.09, -0.13]; // behind the shop window
   const p = new Pose("shut").off(INSIDES.filter((n) => !HULL.includes(n)), heart); // the hull is the pavement
@@ -274,7 +333,7 @@ function siteos() {
   return { pose: p, heart, wide: c, tall: aim({ el, dist: distFor(0.2858, 14, TALL), fov: 14, aspect: TALL }, pane, 50, 72.3), fit: 0.492, drift: { az: 1.5 } };
 }
 
-// ---- 4. Pixy edits photos: the base plate, the fan and esc as an instant camera, the lid as the print coming out of it
+// ---- 5. Pixy edits photos: the base plate, the fan and esc as an instant camera, the lid as the print coming out of it
 function pixy() {
   const dist = 1, c = aim({ el: 74, dist, fov: 26 }, [0, 0.2, 0], 50, 50);
   const heart = at(c, 48.5, 50, dist + 0.12); // behind the print
@@ -301,18 +360,20 @@ function pixy() {
 // ---- the travels
 // On the way to a world the old object bursts to the edges of the frame while esc hops onto the next number key; the
 // world opens out of that key (worlds.ts) and the new object is put together in front of it, esc last.
-const cues = {}, starts = {};
+const cues = {}, starts = {}, upright = { poses: {}, starts: {} };
 /** A part's own way into a beat: its share of the travel, its ease, an arc it flies (metres, full half way) and a spin [axis, turns]. */
 const cue = (beat, names, from, to, ease = "inOut", arc, spin) => [names].flat().forEach((n) => ((cues[beat] ??= {})[n] = [near$(from, 3), near$(to, 3), ease, ...(arc || spin ? [(arc ?? []).map((v) => near$(v, 4))] : []), ...(spin ? [spin.map((v) => near$(v, 2))] : [])]));
 /** Where a part sets out from instead of the beat before; it must be out of sight at both. */
 const start = (beat, name, p) => ((starts[beat] ??= {})[name] = toRow(p, 3));
+/** Where a part stands at a beat, or sets out from, on a tall stage. */
+const low = (kind, beat, name, p) => ((upright[kind][beat] ??= {})[name] = toRow(p, kind === "poses" ? 5 : 3));
 
-const ORDER = ["takar", "arus", "siteos", "pixy"];
+const ORDER = ["forma", "takar", "arus", "siteos", "pixy"];
 /** As in src/laptop/worlds.ts. */
-const WORD = { takar: "LUNCH", arus: "FLOW", siteos: "OPEN", pixy: "SMILE" };
+const WORD = { forma: "VOTE", takar: "LUNCH", arus: "FLOW", siteos: "OPEN", pixy: "SMILE" };
 /** Must match KEY in src/laptop/worlds.ts: the world opens as this square. */
 const KEY = { wide: 20, tall: 34 };
-const CHILDREN = NAMES.filter((n) => /^Lp_(LidShell|Glass|Diffuser|ScreenMark|Boot|Stk_|Win_)/.test(n));
+const CHILDREN = NAMES.filter((n) => /^Lp_(LidShell|Glass|Diffuser|ScreenMark|Boot|Stk_|Win_|Ballot)/.test(n));
 const SHELLS = ["Lp_LidPivot", ...G.base, ...G.deck];
 /** Dark plates and crumbs: they leave the frame with the shells, so the ring is caps and parts one can name. */
 const CRUMBS = [...G.cells, ...G.track, "Lp_LogicBoard", "Lp_Ribbons", "Lp_Passives", "Lp_Inductors", "Lp_Connectors"];
@@ -364,9 +425,9 @@ function number(beat, n, view, from, letters, edge, fresh) {
   return { pose: p, heart: c.target, wide: c, tall: cam({ target: [0, 0.05, 0], ...view, fov, aspect: TALL }), away, one, beat };
 }
 
-/** Puts parts that hold together at (x%, y%) of the number key's wide frame, `far` times as deep as the key, turned as they were. */
-function leave(k, from, names, pivot, x, y, far, turn = FLAT) {
-  const g = comp(T(above(k.wide, x, y, k.wide.dist * far, 0.08), turn), T(mul(from.pose.get(pivot).t, -1)));
+/** Puts parts that hold together at (x%, y%) of the number key's wide frame, `far` times as deep as the key and never lower than `floor`, turned as they were. */
+function leave(k, from, names, pivot, x, y, far, floor = 0.08) {
+  const g = comp(T(above(k.wide, x, y, k.wide.dist * far, floor)), T(mul(from.pose.get(pivot).t, -1)));
   names.forEach((n) => k.pose.set(n, comp(g, from.pose.get(n))));
   cue(k.beat, names, 0, 0.9, "inOut");
 }
@@ -408,12 +469,12 @@ function fly(beat, a, b, name, from, to, ease, { lift = 0, near = 1, hang = [1 /
 /** They wait at the edge of the frame, then drop into place one after the other. */
 const drop = (beat, k, w, names, late, each, near) => names.forEach((n, i) => fly(beat, k, w, n, late + i * each, Math.min(1, late + i * each + 0.72), "drop", { near, hang: [0.02, 0.42], turns: -1 }));
 
-const W = { takar: takar(), arus: arus(), siteos: siteos(), pixy: pixy() };
+const W = { forma: forma(), takar: takar(), arus: arus(), siteos: siteos(), pixy: pixy() };
 for (const slug of ORDER) for (const o of ORDER) if (o !== slug) W[slug].pose.set(`Lp_Win_${o}`, { ...W[slug].pose.get(`Lp_Win_${o}`), s: 0.001 });
 
 /** id -> its pose (rows) and its two cameras. */
 const beats = {};
-const put = (id, { pose, wide, tall, fit = 9 / 16 }, extra = {}, rough) => (beats[id] = { rows: pose.rows(rough, rough && [ESC, ...NUMBERS]), wide: camera(wide, 16 / 9), tall: camera(tall, fit), ...extra });
+const put = (id, { pose, wide, tall, fit = 9 / 16, low: stood = {} }, extra = {}, rough) => (Object.entries(stood).forEach(([n, p]) => low("poses", id, n, p)), beats[id] = { rows: pose.rows(rough, rough && [ESC, ...NUMBERS]), wide: camera(wide, 16 / 9), tall: camera(tall, fit), ...extra });
 const keep = (id, from = id, extra = {}) => (beats[id] = { rows: FILE.poses[from], wide: FILE.cameras.wide[from], tall: FILE.cameras.tall[from], ...extra });
 const was = Object.fromEntries(FILE.beats.map((b) => [b.id, { ease: b.ease, spread: b.spread }]));
 
@@ -430,8 +491,11 @@ ripple("end", 0.02, 0.5, 0.16, "in"); // down again before the lid is there
 // the bang: esc is the first part to leave, and floats over the rest while it comes apart
 const esc = (c, x, y, depth, share, ...turn) => T(at(c, x, y, depth), facing(c, ...turn), (share * pct(c, depth)) / 0.0163);
 const desk = { pose: new Pose("desk"), wide: kept("desk") };
-/** The two upper windows hang low enough for their name tags to stand over them on a 16:9 screen: their middles in the frame, and how deep. */
-const HANG = { bang: { takar: [24.5, 22.8, 1.73], arus: [73.1, 20.4, 1.73] }, "bang.hold": { takar: [22.7, 21.4, 1.632], arus: [74.7, 20.2, 1.595] } };
+/** Where the windows hang, two on the left and three on the right: their middles in the frame, and how deep. The upper ones low enough for their name tags to stand over them on a 16:9 screen. */
+const HANG = {
+  bang: { forma: [24.5, 22.8, 1.73], takar: [23.7, 55.2, 1.73], arus: [73.1, 20.4, 1.73], siteos: [73.6, 45, 1.73], pixy: [73.1, 69.5, 1.73] },
+  "bang.hold": { forma: [22.7, 21.4, 1.632], takar: [21.4, 55.6, 1.64], arus: [74.7, 20.2, 1.595], siteos: [74.8, 45.3, 1.6], pixy: [74.2, 70.3, 1.61] },
+};
 const [bang, burst] = [["bang", 41, 15, -16], ["bang.hold", 43, 12, -7]].map(([id, x, y, roll]) => {
   const wide = kept(id), beat = { pose: new Pose(id).set(ESC, esc(wide, x, y, wide.dist * 0.7, 8, roll, 14, -12)), wide, heart: [0, 0.12, 0] };
   const lid = inv(comp(beat.pose.get("Lp_LidPivot"), DISPLAY));
@@ -455,6 +519,7 @@ cue("bang", "*", 0.08, 1);
 
 /** What comes in from outside the frame, not out of the ring: the travel gives it a start of its own, so it must be gone at the number key. */
 const FRESH = {
+  forma: ["Lp_Trackpad"],
   takar: ["Lp_TouchBar", "Lp_BatteryBoard", ...G.fan, ...G.soc, ...RICE],
   arus: [...word("FLOW"), ...FAR, ...NEAR, "Lp_Trackpad"],
   siteos: ["Lp_Speaker_L", "Lp_Speaker_R", "Lp_Key_r3_00", "Lp_Key_r3_11"],
@@ -464,20 +529,28 @@ const FRESH = {
 const GONE = 0.44;
 /** How high esc jumps onto each number key and off it into the object (% of the frame), and how near to the lens it comes. */
 const HOP = {
-  takar: { out: { lift: 14, near: 0.9, turns: -1 }, in: { lift: 34, near: 0.8, turns: -1 }, wait: 0.3 },
+  forma: { out: { lift: 14, near: 0.9, turns: -1 }, in: { lift: 16, near: 0.5, turns: -1 }, wait: 0.3 },
+  takar: { out: { lift: 30, near: 0.85, turns: -1 }, in: { lift: 34, near: 0.8, turns: -1 }, wait: 0.3 },
   arus: { out: { lift: 30, near: 0.85, turns: -1 }, in: { lift: 26, near: 0.9, turns: -1 } },
   siteos: { out: { lift: 26, near: 0.85, turns: -1 }, in: { lift: 34, near: 0.85, turns: -1 } },
   pixy: { out: { lift: 34, near: 0.85, turns: -1 }, in: { lift: -8, near: 0.8, turns: 1 } },
 };
-const VIEWS = { takar: { el: 45, fov: 24, dist: 0.9 }, arus: { el: 45, fov: 24, dist: 0.9, roll: -2 }, siteos: { el: 45, fov: 20, dist: 1.1 }, pixy: { el: 42, fov: 14, dist: 1.7 } };
+const VIEWS = { forma: { el: 45, fov: 24, dist: 0.9 }, takar: { el: 45, fov: 24, dist: 0.9 }, arus: { el: 45, fov: 24, dist: 0.9, roll: -2 }, siteos: { el: 45, fov: 20, dist: 1.1 }, pixy: { el: 42, fov: 14, dist: 1.7 } };
 
 /** How each object's large parts leave the frame, given the next number key's beat k. The windows hang from the lid. */
 const BREAK = {
   bang(k, from) {
     leave(k, from, ["Lp_LidPivot"], "Lp_LidPivot", 62, -120, 1.5);
     leave(k, from, G.deck, "Lp_TopCase", 175, 70, 1.4);
-    leave(k, from, G.base, "Lp_BottomCase", 30, 240, 1.2);
-    for (const [o, x, y] of [["takar", -110, -60], ["arus", 200, -70], ["siteos", -120, 130], ["pixy", 210, 160]]) leaveWin(k, from, o, x, y, 1.2);
+    leave(k, from, G.base, "Lp_BottomCase", 30, 240, 1.2, 0.003); // out from under the loose parts: any higher it comes up through them
+    for (const [o, x, y] of [["forma", -110, -60], ["takar", -120, 130], ["arus", 200, -70], ["siteos", 215, 45], ["pixy", 210, 160]]) leaveWin(k, from, o, x, y, 1.2);
+  },
+  forma(k, from) { // the crowd stays, round the next key
+    leave(k, from, ["Lp_LidPivot", "Lp_TrackPlate"], "Lp_LidPivot", 20, -170, 1.4); // the plate stays packed behind the screen: it would come out through its face
+    leave(k, from, G.base, "Lp_BottomCase", 10, 260, 1.2, 0.003); // out from under them
+    leave(k, from, ["Lp_Trackpad"], "Lp_Trackpad", 210, 110, 1);
+    k.away.Lp_Trackpad = [210, 110, k.away.Lp_Trackpad[2]]; // and stays out there
+    cue(k.beat, ["Lp_Ballot", ...PHONES], 0, 0.12, "in");
   },
   takar(k, from) {
     leave(k, from, [...G.base, "Lp_LidPivot"], "Lp_BottomCase", 220, 80, 1.2);
@@ -495,6 +568,27 @@ const BREAK = {
 };
 /** How each object is put together, given its number key's beat k and its own w. */
 const BUILD = {
+  // the floor slides in, the screen comes down over it, the guests of honour sit down, then row after row from the front;
+  // V O T E lands on the stage, the phones light up, and esc comes last and catches its own
+  forma(k, w) {
+    const { up, back } = w.wide;
+    G.base.forEach((n) => { start("forma", n, add$(w.pose.get(n), [-0.1, -0.02, 0.95])); cue("forma", n, 0, 0.42, "out"); });
+    const lid = w.pose.get("Lp_LidPivot");
+    start("forma", "Lp_LidPivot", add$(lid, add(mul(up, 0.62), mul(back, -0.2)))); // behind the caps that hang there
+    start("forma", "Lp_Win_forma", w.pose.get("Lp_Win_forma"));
+    cue("forma", "Lp_LidPivot", 0.24, 0.64, "out");
+    const sit = (names, from, each) => names.forEach((n, i) => fly("forma", k, w, n, from + Math.abs(i - (names.length - 1) / 2) * each, Math.min(1, from + 0.42 + Math.abs(i - (names.length - 1) / 2) * each), "inOut", { lift: 12, near: 0.8 }));
+    sit(SOFAS, 0.16, 0.012);
+    w.rows.forEach((names, r) => sit(names, 0.18 + r * 0.06, 0.012));
+    drop("forma", k, w, word("VOTE"), 0.06, 0.05, 0.75);
+    PHONES.forEach((n, i) => cue("forma", n, 0.8 + i * 0.015, 0.86 + i * 0.015, "out"));
+    // the phone comes up from under the picture, turning over once, and is on when esc has it
+    const pad = w.pose.get("Lp_Trackpad"), below = (p, c) => ({ ...p, t: add(p.t, mul(c.up, -0.42)) });
+    start("forma", "Lp_Trackpad", below(pad, w.wide));
+    low("starts", "forma", "Lp_Trackpad", below(w.low.Lp_Trackpad, w.tall));
+    cue("forma", "Lp_Trackpad", 0.5, 0.94, "out", null, [1, 0, 0, 1]);
+    cue("forma", "Lp_Ballot", 0.8, 0.94, "out");
+  },
   // the tray slides in under everything, the dish lands on it, the compartments fill, L U N C H drops, the chopsticks click together
   takar(k, w) {
     const slide = [0.85, 0, 0.02], tray = [...G.base, "Lp_LidPivot"];
@@ -566,7 +660,8 @@ const BUILD = {
 /** A world as its hold begins (-1) or ends (1). */
 const hung = (w, side) => {
   const by = Object.fromEntries(Object.entries(w.drift).map(([angle, v]) => [angle, v * side]));
-  return { ...w, wide: w.wide.turned(by), tall: w.tall.turned(by) };
+  const most = Object.fromEntries(Object.entries(by).map(([angle, v]) => [angle, v * 0.88]));
+  return { ...w, wide: w.wide.turned(by), tall: w.tall.turned(by), low: w.low?.(w.tall.turned(most)) };
 };
 let from = burst;
 ORDER.forEach((slug, i) => {
@@ -576,6 +671,7 @@ ORDER.forEach((slug, i) => {
   BREAK[ORDER[i - 1] ?? "bang"](k, from);
   CHILDREN.filter((n) => !/Win_/.test(n)).forEach((n) => {
     k.pose.set(n, rest(n));
+    if (/Ballot/.test(n)) return; // a phone is on where its world says so
     const bare = slug === "pixy" && /Stk_/.test(n); // the print has a clean margin
     w.pose.set(n, bare ? { ...rest(n), s: 0.001 } : rest(n));
     if (bare) start(slug, n, w.pose.get(n));
@@ -588,7 +684,8 @@ ORDER.forEach((slug, i) => {
   put(beat, k, { spread: 0.12 }, 3); // loose parts round the edges: a millimetre is enough
   // in: the key goes down into the ground it opens, what the new object does not need flies on past the edges, the rest is put together
   const used = new Set(NAMES.filter((n) => w.pose.get(n).s > 0.01)), gone = camBetween(k.wide, w.wide, smooth(GONE));
-  for (const [n, spot] of Object.entries(k.away)) if (!used.has(n)) w.pose.set(n, T(at(gone, ...spot).map((v) => +v.toFixed(3)), FLAT, 0.001));
+  const past = slug === "forma" ? above : at; // over the floor of the hall, which is there before they are gone
+  for (const [n, spot] of Object.entries(k.away)) if (!used.has(n)) w.pose.set(n, T(past(gone, ...spot).map((v) => +v.toFixed(3)), FLAT, 0.001));
   cue(slug, "*", 0, GONE, "inOut");
   for (const n of SHELLS) if (!used.has(n)) w.pose.set(n, { ...k.pose.get(n), s: 0.001 });
   const sunk = camBetween(k.wide, w.wide, smooth(0.3));
@@ -684,7 +781,7 @@ const show = {
   ...FILE,
   beats: ids.map((id) => ({ id, at: +(TIMELINE[id] / TIMELINE.room).toFixed(4), ...(beats[id].ease && { ease: beats[id].ease }), ...(beats[id].spread && { spread: beats[id].spread }) })),
   poses: Object.fromEntries(ids.map((id) => [id, beats[id].rows])),
-  cues, starts, anchors,
+  cues, starts, tall: upright, anchors,
   cameras: { wide: Object.fromEntries(ids.map((id) => [id, beats[id].wide])), tall: Object.fromEntries(ids.map((id) => [id, beats[id].tall])) },
 };
 writeFileSync(OUT, JSON.stringify(show));

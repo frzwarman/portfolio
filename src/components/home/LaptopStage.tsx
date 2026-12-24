@@ -7,7 +7,7 @@ import { BEATS, landing, STILLS, stillSrc, type BeatId, type StepId, type StillI
 import { tellFilm } from "@/laptop/film";
 import { mountSettle } from "@/laptop/settle";
 import { mountStage, readLayout, type AnchorFn, type StageLayout, type StageMode } from "@/laptop/stage";
-import { grown, textAt } from "@/laptop/worlds";
+import { FIRST, grown, textAt } from "@/laptop/worlds";
 import { HeldWindow } from "./HeldWindow";
 import { during, forgetSizes, loadMaths, show, type Overlays } from "./overlay";
 import { ProjectPins } from "./ProjectPins";
@@ -15,7 +15,7 @@ import { WordKeys } from "./WordKeys";
 import s from "./LaptopStage.module.css";
 
 const DESCRIPTION =
-  "A 13-inch laptop with stickers on its lid. As you scroll it opens, starts up, shows four app windows and comes apart. Its parts are then built into one object for each project, with that project's app running in it: a lunch box for Takar, a boat for Arus, a shop front for SiteOS and an instant camera for Pixy. At the end it goes back together and shuts.";
+  "A 13-inch laptop with stickers on its lid. As you scroll it opens, starts up, shows five app windows and comes apart. Its parts are then built into one object for each project, with that project's app running in it: an auditorium for Forma, the live count on its screen and the keys as its audience; then a lunch box for Takar, a boat for Arus, a shop front for SiteOS and an instant camera for Pixy. At the end it goes back together and shuts.";
 
 /** The Touch Bar key that a step lights: the statement lights esc, a project its own key, the rest none. */
 const keyOf = (step: StepId) => (step === "intro" ? "#top" : step === "work" || step === "outro" ? "" : `#${step}`);
@@ -27,14 +27,14 @@ const over = (v: number, a: BeatId, b: BeatId, from = 0, to = 1) => Number(ease(
  * How the picture sits in the stage, by its own progress v; CSS scales and slides it by these, per layout
  * (LaptopStage.module.css). `in` is 1 on the shut laptop, big under the statement, and 0 once the lid is open; `boot` is 1
  * while it stands open and starts, alone on a tall screen; `drop` is how far a phone's picture sits lower, until it comes
- * apart; `out` is 1 once it is whole again, small beside the closing words. In the four worlds all are 0: the picture is
+ * apart; `out` is 1 once it is whole again, small beside the closing words. In the five worlds all are 0: the picture is
  * exactly the stage. They move only while every part is inside the canvas, whose own edge would cut one that flies across
  * it (a test flies them all).
  */
 export const framing = (v: number) => ({
   in: 1 - over(v, "tongue", "open"),
   boot: over(v, "tongue", "open") * (1 - over(v, "login", "desk")),
-  drop: 1 - over(v, "bang.hold", "takar.key", 0, 0.4),
+  drop: 1 - over(v, "bang.hold", FIRST, 0, 0.4),
   out: over(v, "shutter", "fold", 0.65),
 });
 
@@ -42,7 +42,7 @@ const apart = (v: number) => during(v, "bang", "bang.hold");
 const lidShut = (v: number) => v < BEATS.open;
 
 /**
- * Number keys 1 to 4 jump to that project, as the bar's own key caps suggest, while the film is on the screen: further
+ * Number keys 1 to 5 jump to that project, as the bar's own key caps suggest, while the film is on the screen: further
  * down the page a digit would throw the reader back up into it. Typing in a field is left alone. The number presses the
  * bar's own key: a link jumps again when the address already ends in its hash, which setting location.hash does not.
  */

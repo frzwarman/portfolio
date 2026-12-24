@@ -21,6 +21,8 @@ const SHAPES = { wide: [1440, 810], tall: [810, 1440] };
 const DPR = 2;
 /** Where a still is taken, if not at its own beat: with the page at the top the live lid opens itself a little, and at the end it lies shut in the same place. */
 const AT = { shut: "end" };
+/** How finely a still is kept (cwebp's -q), if not at 88: a phone waits for this one first, and on a slow line 4 kB more were 60 ms. */
+const Q = { "tall/shut": "84" };
 /** How long a picture may take, in ms, on a machine that is busy with other things. */
 const PATIENCE = 120000;
 /**
@@ -83,8 +85,11 @@ export async function openPage(url, { width, height, dpr = 1, touch = false, bef
     await cdp("Page.enable");
     await cdp("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: dpr, mobile: touch });
     await cdp("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
-    // no hot reload in the middle of a picture: the dev server's socket never opens
-    await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `window.WebSocket = class extends EventTarget { send() {} close() {} };${before}` });
+    // no hot reload in the middle of a picture: the dev server's socket never opens. And no strip kept free for a scroll bar
+    // (scrollbar-gutter in globals.css), which is hidden here: a Mac with a mouse has one, and the page would be 15px short
+    const own = `window.WebSocket = class extends EventTarget { send() {} close() {} };
+      document.addEventListener("readystatechange", () => document.documentElement.style.setProperty("scrollbar-gutter", "auto"), { once: true });`;
+    await cdp("Page.addScriptToEvaluateOnNewDocument", { source: own + before });
     const run = async (expression) => {
       const r = await cdp("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
@@ -141,7 +146,7 @@ async function main() {
         if ((await mode()) !== "live") throw new Error(`the scene stopped at ${name} (${await mode()})`);
         const file = path.join(out, shape, `${name}.webp`), big = `${file}.png`;
         writeFileSync(big, png);
-        execFileSync("cwebp", ["-quiet", "-q", o.q ?? "88", "-m", "6", "-sharp_yuv", "-resize", String(width), String(height), big, "-o", file]);
+        execFileSync("cwebp", ["-quiet", "-q", o.q ?? Q[`${shape}/${name}`] ?? "88", "-m", "6", "-sharp_yuv", "-resize", String(width), String(height), big, "-o", file]);
         rmSync(big);
         console.log(`${file} at p ${p.toFixed(4)}, ${readFileSync(file).length} bytes`);
       }

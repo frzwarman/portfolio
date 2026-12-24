@@ -22,6 +22,7 @@ const byName = (slug: string) => projects.find((p) => p.slug === slug)!;
 
 /** One fact per product, taken as written from config.projects. */
 const tracks = [
+  { slug: "forma", fact: 2 },
   { slug: "takar", fact: 1 },
   { slug: "takar", fact: 2 },
   { slug: "arus", fact: 1 },
@@ -75,7 +76,7 @@ export const SPOTS: readonly Spot[] = [
   // the Lab's own words (src/app/lab/page.tsx)
   spot("screens", "Screens", "How this page is made", [580, 302, 860, 495], () => (
     <ul className={s.rows}>
-      <li>The laptop began in Blender, and scripts rebuilt most of its parts: 273 primitives, merged into 10 draw calls.</li>
+      <li>The laptop began in Blender, and scripts rebuilt most of its parts: 299 primitives, merged into 13 draw calls.</li>
       <li>Its light is a baked studio panorama and one lamp, whose shadows are real.</li>
       <li>It is drawn in raw WebGL2, with no 3D library.</li>
       <li>
@@ -123,7 +124,7 @@ export const SPOTS: readonly Spot[] = [
 /** The swivel's frames (00 = from behind at the monitor, which is also the film's last print; 12 = facing the viewer). */
 const LAST = 12;
 /** The render these frames and films came from: bump it with every new one, or browsers keep showing the cached old one. */
-const RENDER = 16;
+const RENDER = 17;
 const frameSrc = (i: number, small: boolean) => `/laptop/me/swivel-${small ? "960-" : ""}${String(i).padStart(2, "0")}.webp?v=${RENDER}`;
 /** The desk at work, whose first frame is swivel frame 00; and "front", the chair turned to the visitor. */
 const loopSrc = (small: boolean, name = "loop") => `/laptop/me/${name}${small ? "-960" : ""}.mp4?v=${RENDER}`;
@@ -232,17 +233,8 @@ export default function AboutDeskLayer({ here = true }: { here?: boolean }) {
     c.getContext("2d")?.drawImage(f, 0, 0);
     c.setAttribute("data-shown", "");
   };
-  /** A position between frames (0 to LAST): the nearer-back frame, then the next laid over it by the fraction, so 17-degree steps read as a turn. */
-  const drawAt = (p: number) => {
-    const i = Math.min(LAST, Math.floor(p));
-    draw(i);
-    const next = frames.current[i + 1];
-    const ctx = canvas.current?.getContext("2d");
-    if (p - i < 0.02 || !next || !ctx) return;
-    ctx.globalAlpha = p - i;
-    ctx.drawImage(next, 0, 0);
-    ctx.globalAlpha = 1;
-  };
+  /** A position between frames (0 to LAST): the nearest one, whole. Two laid over each other leave them see-through, with four arms, whenever the hand rests. */
+  const drawAt = (p: number) => draw(Math.round(p));
   const allFrames = () => frames.current.filter(Boolean).length === LAST + 1;
   /** The chair has come to rest at the back or the front: the films and the talk follow. */
   const rest = (toFront: boolean) => {
@@ -469,7 +461,8 @@ export default function AboutDeskLayer({ here = true }: { here?: boolean }) {
     if (!to) return;
     const el = to === "box" ? talkBox.current : to;
     el?.focus({ preventScroll: true });
-    el?.scrollIntoView?.({ block: "nearest", behavior: reduced() ? "auto" : "smooth" });
+    // "nearest" would leave a box that is taller than the screen at its foot
+    el?.scrollIntoView?.({ block: el.getBoundingClientRect().top < 0 ? "start" : "nearest", behavior: reduced() ? "auto" : "smooth" });
   }, [at, look, asked]); // asked: the answer can be the line that stands there already
 
   // the title's line makes way for the talk where the two share a column (About.module.css)
@@ -486,11 +479,11 @@ export default function AboutDeskLayer({ here = true }: { here?: boolean }) {
     setAt(to);
     void turn(to !== "bye");
   };
-  /** Two chords in turn. The first touch switches the amplifier on, too, and one made meanwhile waits for it. */
+  /** Two chords in turn, on the two projects that are played on strings (PLAYER in score.ts), the second and the third. The first touch switches the amplifier on, too, and one made meanwhile waits for it. */
   const strum = async () => {
     if (!loud) amp.current = switchSound();
     await amp.current;
-    window.dispatchEvent(new CustomEvent(CHORD, { detail: { n: (strums.current++ % 2) + 1 } }) satisfies ChordEvent);
+    window.dispatchEvent(new CustomEvent(CHORD, { detail: { n: (strums.current++ % 2) + 2 } }) satisfies ChordEvent);
   };
   const switchLamp = () => {
     if (turning.current) return;
@@ -521,7 +514,7 @@ export default function AboutDeskLayer({ here = true }: { here?: boolean }) {
   // (LaptopStage) and the footer's esc listen one step further out. After the goodbye only "1 Say hi" is left
   useEffect(() => {
     if (!here || (look === null && at === null)) return;
-    const keys = look === null && at === "bye" ? /^1$/ : /^([0-4]|Escape)$/;
+    const keys = look === null && at === "bye" ? /^1$/ : /^([0-5]|Escape)$/;
     const onKey = (e: KeyboardEvent) => {
       if (!keys.test(e.key) || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
       const from = e.target as HTMLElement;

@@ -3,11 +3,14 @@ export type ProjectSummary = {
   name: string;
   formerly?: string;
   type: string;
+  /** What the card says first, larger than its sentence. */
+  lead?: string;
   /** One sentence that says what the product is and who uses it. */
   line: string;
   facts: readonly [string, string, string];
   stack: readonly string[];
-  href: string;
+  /** Where it runs. Forma's was made for its events and is their guest book, so nothing here links to it. */
+  href?: string;
   /** The live site shows a visitor nothing but its sign-in, and the links to it say so. */
   gated?: true;
   repository?: string;
@@ -23,6 +26,8 @@ export type ArchiveEntry = {
   name: string;
   note: string;
   href?: string;
+  /** What its link says when "Visit" does not fit. */
+  verb?: string;
   repository?: string;
   /**
    * A few seconds of an old screen recording in public/media/earlier: an H.264 loop and its poster frame (2:1). The files
@@ -45,10 +50,14 @@ export type ArchitectureFlow = {
 
 export type ProjectCaseStudy = {
   slug: string;
+  /** What the page says first, larger than its positioning. */
+  opening?: string;
   positioning: string;
   role: readonly string[];
   status: string;
   overview: string;
+  /** More recordings, in a section of their own: one of a phone (780 x 1688), the others like `clip`. */
+  recordings?: { lead: string; phone: NonNullable<ProjectSummary["clip"]>; screens: readonly NonNullable<ProjectSummary["clip"]>[] };
   problem: string;
   constraints: readonly { title: string; description: string }[];
   architecture: readonly ArchitectureFlow[];

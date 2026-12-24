@@ -1,7 +1,7 @@
 /*
   Tokens for the portfolio. No colour, size, space, radius or shadow value may appear outside this file.
 
-  PALETTE "after dark" (2026-12-22): soot, bone and four deep tones, one per project. Colour belongs to the work: the
+  PALETTE "after dark" (2026-12-22): soot, bone and five deep tones, one per project. Colour belongs to the work: the
   recordings and the laptop's windows are the only things in full colour, and one key is red, esc. What is physical is
   black, bone or metal; what stands behind the machine is drawn in characters. Flat fills only: no gradients, no glows.
 
@@ -12,15 +12,16 @@
              --dust         #b1aea6  = --ink-soft: secondary text
     lines    --rule-strong  #797981  control edges, underlines
     esc      --blood        #921a1f  the esc key, wherever it is; --ember #e24942 where it is a line or a mark on the dark
-    worlds   --oxblood #551919 Takar   --abyss #143735 Arus (its water --deep #071e23)   --slate #394655 SiteOS
+    worlds   --indelible #241d54 Forma: the ink a voter's finger is dipped in (--ink is the text colour, not this)
+             --oxblood #551919 Takar   --abyss #143735 Arus (its water --deep #071e23)   --slate #394655 SiteOS
              --ash     #d2d1cd Pixy, the one light ground: a flash. Text on it is --soot (see "on the light ground" below)
 
   CONTRAST (WCAG 2, computed from the oklch values; need 4.5 text, 3 large/UI)
-    bone on soot 15.44 | well 14.31 | panel 13.01 | blood 6.94 | oxblood 10.80 | abyss 10.21 | deep 13.58 | slate 7.56
-    dust on soot 8.79 | panel 7.41 | oxblood 6.15 | abyss 5.81 | slate 4.31 (large only)
+    bone on soot 15.44 | well 14.31 | panel 13.01 | blood 6.94 | indelible 12.02 | oxblood 10.80 | abyss 10.21 | deep 13.58 | slate 7.56
+    dust on soot 8.79 | panel 7.41 | indelible 6.85 | oxblood 6.15 | abyss 5.81 | slate 4.31 (large only)
     soot on ash 12.78 | soot on bone 15.44 | blood on ash 5.74 | ember on soot 4.90
-    rule-strong on soot 4.55 | panel 3.84
-    FAILS, do not use: blood on soot 2.23 (a red key on the dark needs its bone legend or edge), soot on oxblood 1.43 (the giant name only)
+    rule-strong on soot 4.55 | panel 3.84 | indelible 3.55
+    FAILS, do not use: blood on soot 2.23 (a red key on the dark needs its bone legend or edge), soot on oxblood 1.43 (the giant name only), soot on indelible 1.28
 */
 :root {
   color-scheme: dark;
@@ -42,9 +43,10 @@
   --shade:          oklch(5% 0.01 285);      /* a soft shadow's colour */
   --focus:          var(--ink);
 
-  /* ---- Colour: esc, and the four worlds. Flat fills; text on them is --on-accent, on --ash --soot ---- */
+  /* ---- Colour: esc, and the five worlds. Flat fills; text on them is --on-accent, on --ash --soot ---- */
   --blood:          oklch(43% 0.155 25);
   --ember:          oklch(62% 0.19 27);
+  --indelible:      oklch(27.5% 0.095 284);
   --oxblood:        oklch(31% 0.09 24);
   --abyss:          oklch(31% 0.04 190);
   --deep:           oklch(22% 0.03 215);
@@ -87,6 +89,7 @@
   --f-chunk: var(--font-sitrus-italic), var(--font-chunk), var(--font-sans), sans-serif;
   --f-soft:  var(--font-soft), Georgia, serif;
   --f-takar:  var(--font-dirty), var(--font-sans), sans-serif;   /* the products' names, with a blackletter capital */
+  --f-forma:  var(--f-takar);
   --f-arus:   var(--f-takar);
   --f-siteos: var(--f-takar);
   --f-pixy:   var(--f-takar);
@@ -153,14 +156,14 @@
   --laptop-screen-w: 16rem;                   /* the DOM block mapped onto the laptop's screen */
   --laptop-screen-h: 10rem;
   /* the laptop hero on the home page: shared by the text track (LaptopHero) and the stage (LaptopStage) */
-  --laptop-len: 900svh;                       /* scroll length of the pin: LENGTH in src/laptop/beats.ts; p runs 0..1 over it */
+  --laptop-len: 1022svh;                      /* scroll length of the pin: LENGTH in src/laptop/beats.ts; p runs 0..1 over it */
   --laptop-head: 4.75rem;                     /* the intro statement's top on a pinned stage: just under the header (4.25rem) */
-  --laptop-foot-leave: 0.0085;                /* the intro leaves in three turns (p from, p to): the row at the foot as the lid lifts, */
-  --laptop-foot-gone: 0.05;
-  --laptop-lead-leave: 0.045;                 /* the statement's lead as the lid comes up to it, */
-  --laptop-lead-gone: 0.08;
-  --laptop-last-leave: 0.0711;                /* and its last word from the open lid (BEATS.open) until the machine has booted (BEATS.booted) */
-  --laptop-last-gone: 0.1156;
+  --laptop-foot-leave: 0.0075;                /* the intro leaves in three turns (p from, p to): the row at the foot as the lid lifts, */
+  --laptop-foot-gone: 0.044;
+  --laptop-lead-leave: 0.0396;                /* the statement's lead as the lid comes up to it, */
+  --laptop-lead-gone: 0.0705;
+  --laptop-last-leave: 0.0626;                /* and its last word from the open lid (BEATS.open) until the machine has booted (BEATS.booted) */
+  --laptop-last-gone: 0.1018;
   --laptop-intro-lift: 20svh;                 /* how far the lead rises as it leaves */
   --laptop-outro-h: 9rem;                     /* the closing step's own height past its share: about its docked text, so that text leaves with the stage when the pin releases */
   --laptop-dock: max(5.5rem, 18svh);          /* where a step's text docks, from the stage's top, on a landscape stage; never under the header (4.25rem) */
@@ -168,9 +171,9 @@
   --laptop-dock-phone: 58svh;                 /* and on a phone (the compact card), where the held window ends near 44% */
   --laptop-bar: 3.5rem;                       /* the Touch Bar strip's height */
   --laptop-bar-gap: var(--s-4);               /* its distance from the stage's bottom edge */
-  --laptop-bar-w: 40rem;                      /* its widest; on a narrow stage it spans the gutters */
+  --laptop-bar-w: 46rem;                      /* its widest; on a narrow stage it spans the gutters */
   --laptop-bar-none: 0rem;                   /* the room kept for it on a phone, where it is not shown */
-  --laptop-land: 0.0689;                      /* where a link to a pinned step lands: this share of the film past the step's start, the middle of its hold (src/laptop/beats.ts) */
+  --laptop-land: 0.0607;                      /* where a link to a pinned step lands: this share of the film past the step's start, the middle of its hold (src/laptop/beats.ts) */
   --laptop-work-phone: 84svh;                 /* where the Work label's foot sits on a phone: under the scattered windows, which end near 60% */
   --laptop-key-r: 0.375rem;                   /* a Touch Bar key's corner, inside the bar's --r-soft */
   --dur-laptop-fade: 480ms;                   /* the live canvas or the stills coming in over the poster */
@@ -189,6 +192,7 @@
   --statement-hang: 9vw;                      /* how far the word swings down before it falls */
   --lh-statement-last: 0.86;                  /* its two rows, on a phone */
   --ease-hang:      cubic-bezier(0.3, 0, 0.6, 1);
+  --t-lead:    clamp(1.5rem, 7.5vw, 2rem);               /* what a project's card says first, in --f-tall: one line on every phone */
   --t-closing: clamp(2.25rem, min(5vw, 8.4svh), 8rem); /* the closing line, by night */
   --t-closing-tall: clamp(1.75rem, min(9vw, 5.6svh), 6rem);
   --t-step-no: clamp(2rem, 1.4rem + 1.8vw, 3rem); /* a project card's number, in --f-tall */
@@ -268,7 +272,8 @@
   --fluid-cell:     0.875rem;                   /* one character cell's height; its width is the mono face's advance */
   --fluid-tone:     0.38;                       /* how much of a ground's one flat ink shows: in what the cursor draws, */
   --fluid-tone-wall: 0.95;                      /* in the wall of the replaced word, */
-  --fluid-tone-takar: 0.68;                     /* and in the worlds' own shapes, behind the words and the machine */
+  --fluid-tone-forma: 0.68;                     /* and in the worlds' own shapes, behind the words and the machine */
+  --fluid-tone-takar: 0.68;
   --fluid-tone-arus:  0.85;
   --fluid-tone-pixy:  0.62;
   --fluid-stars:    0.012;                      /* the share of the cells that hold a star at night */
@@ -367,20 +372,24 @@
 :root {
   --pic-ratio:        1.7778;
   /* each world's ground: its number key, its sticker and its poster are the same colour */
+  --world-forma:      var(--indelible);
   --world-takar:      var(--oxblood);
   --world-arus:       var(--abyss);
   --world-siteos:     var(--slate);
   --world-pixy:       var(--ash);
   --world-sea:        var(--deep);              /* Arus's water */
   --world-sun:        var(--bone);              /* SiteOS's low sun and Pixy's flash */
-  --glyph-takar:      oklch(56% 0.05 25);       /* the shapes in characters where they stand still: steam, */
+  --glyph-forma:      oklch(56% 0.05 284);      /* the shapes in characters where they stand still: the crowd, */
+  --glyph-takar:      oklch(56% 0.05 25);       /* steam, */
   --glyph-arus:       oklch(41% 0.035 200);     /* water, */
   --glyph-pixy:       oklch(60% 0.006 90);      /* and a sun, a darker grey of the ash */
-  --legend-takar:     var(--bone);              /* what is written on that colour, on a key or a tag */
+  --legend-forma:     var(--bone);              /* what is written on that colour, on a key or a tag */
+  --legend-takar:     var(--bone);
   --legend-arus:      var(--bone);
   --legend-siteos:    var(--bone);
   --legend-pixy:      var(--soot);
-  --name-takar:       var(--soot);              /* the giant names */
+  --name-forma:       var(--bone);              /* the giant names */
+  --name-takar:       var(--soot);
   --name-arus:        oklch(58% 0.035 195);
   --name-arus-low:    oklch(42% 0.035 195);     /* on the calm page, where the card's links can lie over it: bone on it 6 */
   --name-siteos:      var(--bone);
@@ -389,6 +398,12 @@
   --star-w:           116;                      /* the burst behind the bang; its longest blades go past this box */
   --star-h:           88;
   /* the names: type size, place of the line's box (from the picture's left; from the edge or the middle it hangs on), tilt */
+  --forma-size:       16.4;
+  --forma-x:          48.6;
+  --forma-y:          1.65;
+  --forma-crowd:      -20.5;                    /* the heads of the hall's last row, under the middle */
+  --crowd-lift:       0.6;                      /* the still ones start this much over them, clear of the words */
+  --forma-pause:      -77% -32%;                /* on a tall stage: from the window's corner to the lid's */
   --takar-size:       27;                       /* the whole T: without its bar it reads as a C */
   --takar-x:          1.5;
   --takar-y:          0.5;
@@ -430,6 +445,9 @@
   --print-edge:       3.5%;
   --print-foot:       18.9%;
   /* the words: left edge and width in the stage, top in picture widths */
+  --forma-text-x:     70%;
+  --forma-text-y:     16.7;
+  --forma-text-w:     26%;
   --takar-text-x:     4%;
   --takar-text-y:     25.4;
   --takar-text-w:     26%;
@@ -444,14 +462,17 @@
   --pixy-text-w:      21.5%;
   --measure-lede:     22ch;                     /* the first screen's line beside the big laptop */
   --closing-w:        8.8em;                    /* the closing line breaks into four short ones */
-  --word-name:        2.8;                      /* a card's type on a wide stage, in picture widths: name, number, sentence, the rest */
+  --word-name:        2.8;                      /* a card's type on a wide stage, in picture widths: name, number, lead, sentence, the rest */
   --word-no:          3.3;
+  --word-lead:        2.2;
   --word-line:        1.3;
   --word-small:       1.12;
   --shadow-under:     0 0 0 var(--s-3);                   /* the flat colour round a project's opened facts, on a phone */
   --shadow-under-name: 0 var(--s-3) 0 0;                  /* ...and only below them, where the giant name stands right above */
   --t-step-no-phone:  1.5rem;                   /* a card's number on a phone */
   /* the flow layout on a portrait screen: where each poster is cut (its height), and where the machine's middle lies in it */
+  --forma-sheet:      135;
+  --forma-sheet-mid:  46.5;
   --takar-sheet:      106;
   --arus-sheet:       110;
   --siteos-sheet:     122;
@@ -467,6 +488,14 @@
     --world-key-r:    4;
     --star-w:         108;
     --star-h:         176;
+    --forma-size:     31.6;
+    --forma-x:        2.1;
+    --forma-y:        2.2;
+    --forma-crowd:    -96;
+    --forma-low-size: 23.5;                               /* smaller on a shorter screen */
+    --forma-low-x:    2;
+    --forma-low-y:    2;
+    --forma-low-text: 21.5;
     --takar-size:     30;
     --takar-x:        1;
     --takar-y:        1;
@@ -502,6 +531,7 @@
     --print-w:        68.8;
     --print-x:        -34.4;
     --print-y:        calc(7svh + 2.6vw);
+    --forma-text-y:   31.4;
     --takar-text-y:   14.8;
     --arus-text-y:    21.8;
     --siteos-text-y:  19.4;
@@ -518,6 +548,12 @@
   :root {
     --pixy-y:         -24;
     --arus-text-y:    20.6;
+  }
+}
+/* a shorter phone: Forma's first line stands right under its giant name */
+@media (aspect-ratio < 8/7) and (width < 37.5rem) {
+  :root {
+    --forma-low-size: 21.5;
   }
 }
 /* in the film nothing may lie over that name: on a phone it ends before the Sound key, on a tablet it stands on the Touch Bar */
@@ -539,6 +575,10 @@
     --takar-size:     var(--takar-low-size);
     --takar-x:        var(--takar-low-x);
     --takar-y:        var(--takar-low-y);
+    --forma-size:     var(--forma-low-size);
+    --forma-x:        var(--forma-low-x);
+    --forma-y:        var(--forma-low-y);
+    --forma-text-y:   var(--forma-low-text);
     --print-w:        50;
     --print-x:        -25;
   }
@@ -617,6 +657,7 @@
   --t-case-h2:       min(9.9cqw, clamp(2.25rem, 0.9rem + 6.2vw, 8rem)); /* ARCHITECTURE, the longest word, fits at 320px and beside the index */
   --lh-case-h2:      0.92;
   --t-case-h2-long:  clamp(1.75rem, 1.1rem + 2.5vw, 3.375rem); /* the hard problem's title is a sentence */
+  --case-opening:    0.22;                                /* the first line on a poster, of its name's size */
   --t-case-lead:     clamp(1.5rem, 1.15rem + 1.5vw, 2.375rem); /* a section's first sentence */
   --t-case-problem:  clamp(2rem, 0.9rem + 4.4vw, 5.5rem);     /* the problem in one sentence, the loudest text between the poster and the band */
   --t-case-head:     clamp(1.375rem, 1.1rem + 1.1vw, 2.125rem); /* a heading inside a section */
@@ -642,6 +683,7 @@
   --case-next-lift:  -1.5%;                               /* the next world's object, under the hand */
   /* the things that are made of something: black caps, a metal lunch box, white photo paper */
   --case-r:          0.75rem;                             /* a metal corner; what is set in it has half of it */
+  --case-phone:      70%;                                 /* a phone's recording on a narrow page: the whole of it is on the screen at once */
   --case-cap:        clamp(1.75rem, 10.6cqw, 4.5rem);     /* a loose keycap's side: a word and esc in one row at 320px */
   --case-cap-tray:   clamp(3rem, 6.2cqw, 6.5rem);         /* the same in Takar's tray, big enough to fill its row */
   --case-cap-r:      18%;
@@ -657,6 +699,7 @@
   --case-sun-em:     43.2;                                /* the sun's 72 columns, in its own font size; it is 43 rows high */
   --case-sea-type:   max(1.04cqw, 0.5625rem);             /* a character of the water: 160 of them across a wide page */
   --case-sea-rows:   9;                                   /* the rows drawn inside a page; the poster has more */
+  --case-crowd-rows: 12;                                  /* the same for the people of the hall's last row */
   --case-edge-rows:  10;                                  /* the band's edge has nine: they end short of the text beside it */
   --case-awning-em:  72;                                  /* 120 columns, twelve stripes; on a narrow page six of them show */
   --case-print-em:   28.8;                                /* a print's 48 columns; 18 rows */
@@ -678,6 +721,19 @@
     --case-mark:      150cqw;                             /* the band is narrow and tall there */
     --case-mark-x:    -22cqw;
   }
+}
+[data-case="forma"] {
+  --w-ground: var(--world-forma);
+  --w-deep:   var(--world-forma);                         /* bone on it 12.0 */
+  --w-name:   var(--name-forma);
+  --w-glyph:  var(--glyph-forma);
+  --w-size:   calc(16.4 * var(--u));
+  --w-name-x: 48.6;
+  --w-name-y: 0.2;
+  --w-mark:   var(--soot);
+  --w-text-x: 70%;                                        /* right of the guest's phone, as on the home page */
+  --w-text-y: 15.4;
+  --w-text-w: 28%;
 }
 [data-case="takar"] {
   --w-ground: var(--world-takar);
@@ -752,6 +808,14 @@
 }
 /* portrait: the still is cropped to the half its object stands in, and the words follow in the page */
 @media (aspect-ratio < 8/7) {
+  [data-case="forma"] {
+    --w-size:   calc(31.6 * var(--u));
+    --w-name-x: 2.1;
+    --w-crop:   810 / 880;
+    --w-crop-y: 100%;
+    --w-lap:    -6;                                       /* the screen stands close under the name */
+    --w-lift:   0;
+  }
   [data-case="takar"] {
     --w-size:   calc(36 * var(--u));
     --w-name-x: 1;
@@ -790,6 +854,10 @@
 }
 /* a tablet held upright: the landscape still, --w-zoom wide and moved by --w-shift, so its object fills the page */
 @media (aspect-ratio < 8/7) and (width >= 40rem) {
+  [data-case="forma"] {
+    --w-zoom:   146;                                      /* from the screen to the phone and esc */
+    --w-shift:  0;
+  }
   [data-case="takar"] {
     --w-zoom:   158;
     --w-shift:  -58;
@@ -874,9 +942,10 @@
   --about-title-y:    8.3%;                     /* the title on the bare wall left of the shelf, in picture widths */
   --about-title-w:    16.9%;
   --t-about:          clamp(2.25rem, 5.5vw, 6.5rem);
-  --about-title-lift: calc(var(--s-9) * -1);    /* narrow: the title stands on the picture's dark foot, and the talk begins there too */
+  --about-title-lift: calc(min(var(--s-9), 0.2 * var(--about-crop-h)) * -1); /* narrow: the title stands on the picture's dark foot, under the hand with the key, and the talk begins there too */
+  --about-foot:       linear-gradient(to right, #000 calc(var(--gutter) + max(2.8 * var(--t-about), 24vw)), transparent calc(var(--gutter) + max(4.4 * var(--t-about), 36vw))); /* that dark ends right of the title: beyond it lies the hand on the thigh */
   --about-talk-w:     clamp(26rem, 36%, 40rem); /* wide: the talk's column, gutter included */
-  --about-talk-h:     24rem;                    /* the box's least height: a line and four replies, so it keeps still as he talks */
+  --about-talk-h:     24.75rem;                 /* the box's least height: a line and five replies, so it keeps still as he talks */
   --about-talk-h-wide: 26.5rem;                 /* and where its type is larger */
   --about-name-w:     5rem;                     /* a product's name, in the lists the things open */
   --t-about-says:     clamp(1.25rem, 0.9rem + 1.25vw, 2.25rem);

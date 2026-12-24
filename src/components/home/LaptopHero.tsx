@@ -22,7 +22,7 @@ function span(id: StepId): CSSProperties {
 }
 
 /** A word with a hyphen in it never breaks there. */
-const whole = (text: string) => text.split(/(\S+-\S+)/).map((part, i) => (i % 2 ? <span key={i} className={styles.whole}>{part}</span> : part));
+export const whole = (text: string) => text.split(/(\S+-\S+)/).map((part, i) => (i % 2 ? <span key={i} className={styles.whole}>{part}</span> : part));
 
 /** A world's own colour, and where its words stand (tokens.css, "worlds"). */
 const look = (slug: string) =>
@@ -122,10 +122,11 @@ export function LaptopHero() {
                     {String(i + 1).padStart(2, "0")}
                     <span className={styles.sep}> ·</span>
                   </span>{" "}
-                  {/* each product's display face is a token: --f-takar, --f-arus, --f-siteos, --f-pixy */}
+                  {/* each product's display face is a token: --f-forma, --f-takar, --f-arus, --f-siteos, --f-pixy */}
                   {/* named for the view transition into the case study, whose title carries the same name */}
                   <span style={{ fontFamily: `var(--f-${project.slug})`, viewTransitionName: `name-${project.slug}` }}>{project.name}</span>
                 </h3>
+                {project.lead && <p className={styles.lead}>{project.lead}</p>}
                 <p className={styles.line}>{whole(project.line)}</p>
                 {/* what a reader skimming for a hire wants next: what kind of thing it is, who built it, and with what */}
                 <p className={styles.meta}>
@@ -138,14 +139,16 @@ export function LaptopHero() {
                       <span className="sr-only">Read the </span>case study<span className="sr-only"> of {project.name}</span>
                     </span>
                   </CaseLink>
-                  <ExternalLink href={project.href}>
-                    <span>
-                      <span className="sr-only">Open the </span>
-                      <span className={styles.live}>live </span>
-                      {project.gated ? <><span className={styles.app}>app (</span>sign-in<span className={styles.app}>)</span></> : "demo"}
-                      <span className="sr-only"> of {project.name}</span>
-                    </span>
-                  </ExternalLink>
+                  {project.href && (
+                    <ExternalLink href={project.href}>
+                      <span>
+                        <span className="sr-only">Open the </span>
+                        <span className={styles.live}>live </span>
+                        {project.gated ? <><span className={styles.app}>app (</span>sign-in<span className={styles.app}>)</span></> : "demo"}
+                        <span className="sr-only"> of {project.name}</span>
+                      </span>
+                    </ExternalLink>
+                  )}
                   {project.repository && (
                     <ExternalLink href={project.repository}>
                       <span>

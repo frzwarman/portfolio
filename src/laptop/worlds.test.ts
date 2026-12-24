@@ -6,7 +6,7 @@ import { arrived, dropped, grown, night, opened, star, sunk, textAt, WORD, world
 
 const steps = Array.from({ length: 1801 }, (_, i) => i / 1800);
 
-describe("the four worlds", () => {
+describe("the five worlds", () => {
   it("each opens from its key to its arrival, and covers the stage before its object is complete", () => {
     for (const w of WORLDS) {
       expect(opened(w, BEATS[`${w}.key`])).toBe(0);
@@ -54,7 +54,7 @@ describe("the words", () => {
   it("come in the order of the track, each once, with a cut between projects", () => {
     const seen = steps.map(textAt).filter((t, i, all) => t !== all[i - 1]);
     expect(seen.filter(Boolean)).toEqual(STEPS.map((s) => s.id));
-    expect(seen).toEqual(["intro", "", "work", "", "takar", "", "arus", "", "siteos", "", "pixy", "", "outro", ""]);
+    expect(seen).toEqual(["intro", "", "work", "", "forma", "", "takar", "", "arus", "", "siteos", "", "pixy", "", "outro", ""]);
   });
 
   it("signed on each object can be spelled with the laptop's own caps, every letter once", () => {

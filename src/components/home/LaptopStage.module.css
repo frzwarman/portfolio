@@ -212,19 +212,26 @@
   }
 }
 
-/* pause and play, in the held window's lower right corner: a small round sticker in a full-size target */
+/* pause and play, in the held window's lower right corner: a small sticker in a full-size target */
 .pause {
   display: grid;
   place-items: center;
   width: var(--hit);
   height: var(--hit);
   translate: -100% -100%;
+  z-index: 1; /* whole for the finger where the word in caps comes close */
   color: var(--ink);
   cursor: pointer;
   pointer-events: auto;
 }
 .pause:focus-visible {
   border-radius: var(--r-pill);
+}
+/* on a tall stage the last line of Forma's count runs into that corner: there it sticks to the corner of the lid */
+@media (aspect-ratio < 8/7) {
+  :global([data-world="forma"]) .pause {
+    translate: var(--forma-pause);
+  }
 }
 /* the card's own pause button has no look: this one shows its focus */
 :global([data-laptop-pin]):has(:global([data-pause]):focus-visible) .pause {
@@ -423,7 +430,7 @@
     overflow-x: clip;
   }
   /* the framing: the picture scales and slides as the script's --laptop-in, --laptop-boot, --laptop-out and --laptop-drop go
-     from 0 to 1 (LaptopStage.tsx). In the four worlds all of them are 0: there it is exactly the stage */
+     from 0 to 1 (LaptopStage.tsx). In the five worlds all of them are 0: there it is exactly the stage */
   .picture {
     transform: translate(
         calc(var(--laptop-out, 0) * var(--laptop-out-x)),
@@ -450,6 +457,12 @@
   }
 }
 
+/* a tablet held upright: room for esc and the five projects. About and Contact are in the header too */
+@media (width < 60rem) {
+  .keys li:nth-last-child(-n + 2) {
+    display: none;
+  }
+}
 /* phones, and any window too narrow for the whole Touch Bar: none; the header's links and the page's own scroll do the
    navigating. The sound key stands by itself in the lower right corner, the one that no step's small text or link reaches */
 @media (width < 48rem) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
-import { sea, SUN } from "@/components/projects/ascii";
+import { crowd, sea, SUN } from "@/components/projects/ascii";
 import { projects } from "@/config/portfolio";
 import { onFilm } from "@/laptop/film";
 import { arrived, KEY, night, opened, star, sunk, textAt, turned, worldAt, WORLDS, type World } from "@/laptop/worlds";
@@ -12,6 +12,7 @@ const NAME = Object.fromEntries(projects.map((p) => [p.slug, p.name])) as Record
 
 /** Where a letter is with `left` of its way to go (1 to 0), in its own type size: each name comes in its own way. */
 const COMING: Record<World, (left: number) => string> = {
+  forma: (left) => `translateX(${left * 4}em)`, // one after the other, like guests through a door
   takar: (left) => `translateX(${left * 4}em)`, // pushed along its slope, like plates along a counter
   arus: (left) => `translateY(${left * 0.95}em) rotate(${left * -14}deg)`, // up out of the water, and upright like a float
   siteos: (left) => `translateY(${left * -1.35}em)`, // set down by a crane
@@ -65,7 +66,7 @@ const STEAM = Array.from({ length: 28 }, (_, r) => {
     return ink > 0.5 ? letter : ink > 0.2 ? letter.toLowerCase() : ink > 0 ? "." : " ";
   }).join("").trimEnd();
 }).join("\n");
-const SHAPE: Record<World, string> = { takar: STEAM, arus: sea(240, 26), siteos: SUN, pixy: SUN };
+const SHAPE: Record<World, string> = { forma: crowd(192, 16), takar: STEAM, arus: sea(240, 26), siteos: SUN, pixy: SUN };
 
 /** One world as a poster: its ground, its one shape in characters and the project's name. Decoration: the card's heading says the name. */
 export function Poster({ slug }: { slug: World }) {
@@ -87,7 +88,7 @@ export function Poster({ slug }: { slug: World }) {
 }
 
 /**
- * The film's backdrop, behind the laptop: a burst as it comes apart, the four worlds, each opening out of its number
+ * The film's backdrop, behind the laptop: a burst as it comes apart, the five worlds, each opening out of its number
  * key over the one before, and the night that opens out of the camera's lens. HeroLiquid draws the shapes on them and
  * moves them; the still ones here show where it cannot. It follows the picture (film.ts), so it is not shown before the
  * first frame is told, without a script, or in the flow layout (where each project carries its own poster). It also

@@ -66,14 +66,14 @@ describe("Home page without JavaScript", () => {
   it("shows one article per product, in order, without its earlier name", () => {
     const { container } = renderHome();
     const ids = Array.from(container.querySelectorAll("#work article")).map((article) => article.id);
-    expect(ids).toEqual(["takar", "arus", "siteos", "pixy"]);
+    expect(ids).toEqual(["forma", "takar", "arus", "siteos", "pixy"]);
     const takar = container.querySelector<HTMLElement>("#takar")!;
     expect(takar).not.toHaveTextContent("Earlier name");
   });
 
   it("names each card's product for the view transition into its case study", () => {
     const { container } = renderHome();
-    for (const slug of ["takar", "arus", "siteos", "pixy"]) {
+    for (const slug of ["forma", "takar", "arus", "siteos", "pixy"]) {
       const name = container.querySelector<HTMLElement>(`#${slug}-name > span:last-child`)!;
       expect(name.style.getPropertyValue("view-transition-name")).toBe(`name-${slug}`);
     }
@@ -82,7 +82,7 @@ describe("Home page without JavaScript", () => {
   it("opens each article on a numbered heading row named by the product", () => {
     const { container } = renderHome();
     const headings = Array.from(container.querySelectorAll<HTMLElement>("#work article h3"));
-    expect(headings.map((heading) => heading.textContent)).toEqual(["01 · Takar", "02 · Arus", "03 · SiteOS", "04 · Pixy"]);
+    expect(headings.map((heading) => heading.textContent)).toEqual(["01 · Forma", "02 · Takar", "03 · Arus", "04 · SiteOS", "05 · Pixy"]);
     expect(screen.getByRole("article", { name: "Takar" })).toBeInTheDocument();
   });
 
@@ -95,10 +95,14 @@ describe("Home page without JavaScript", () => {
     expect(container.querySelector("#pixy #project-pixy")).toBeInTheDocument();
   });
 
-  it("links to four case studies and four live sites that open safely, and says which ones only show a sign-in", () => {
+  it("links to five case studies and four live sites that open safely, and says which ones only show a sign-in", () => {
     renderHome();
-    for (const name of ["Takar", "Arus", "SiteOS", "Pixy"]) {
+    for (const name of ["Forma", "Takar", "Arus", "SiteOS", "Pixy"]) {
       expect(screen.getByRole("link", { name: `Read the case study of ${name}` })).toHaveAttribute("href", `/projects/${name.toLowerCase()}`);
+      if (name === "Forma") { // its site is the guest book of its events: nothing here leads there
+        expect(screen.queryByRole("link", { name: /of Forma \(opens/ })).toHaveAttribute("href", "https://github.com/frzwarman/forma-attendance");
+        continue;
+      }
       const live = name === "Arus" || name === "SiteOS" ? "app \\( ?sign-in ?\\)" : "demo"; // the test's name puts a space round every span
       const demo = screen.getByRole("link", { name: new RegExp(`^Open the live ${live} of ${name} \\(opens in a new tab\\)$`) });
       expect(demo.getAttribute("rel")).toContain("noreferrer");
@@ -114,7 +118,7 @@ describe("Home page without JavaScript", () => {
 
   it("shows each link by a short name that is part of its full one, and folds nothing in the card but the facts", () => {
     const { container } = renderHome();
-    for (const slug of ["takar", "arus", "siteos", "pixy"]) {
+    for (const slug of ["forma", "takar", "arus", "siteos", "pixy"]) {
       const article = container.querySelector<HTMLElement>(`#${slug}`)!;
       const folds = article.querySelectorAll("details");
       expect(folds).toHaveLength(1);
@@ -126,7 +130,8 @@ describe("Home page without JavaScript", () => {
         copy.querySelectorAll(".sr-only").forEach((el) => el.remove());
         return copy.textContent!.trim();
       });
-      expect(shown).toEqual(["case study", projects.find((p) => p.slug === slug)!.gated ? "live app (sign-in)" : "live demo", "source"]);
+      const { href, gated } = projects.find((p) => p.slug === slug)!;
+      expect(shown).toEqual(["case study", ...(href ? [gated ? "live app (sign-in)" : "live demo"] : []), "source"]);
       links.forEach((link, i) => expect(link.textContent!.toLowerCase()).toContain(shown[i]));
     }
   });
@@ -180,9 +185,10 @@ describe("Home page without JavaScript", () => {
   it("shows each earlier piece as a tile with its name, its note and a named way to view it", () => {
     renderHome();
     const tiles = within(screen.getByRole("list", { name: "Earlier work" })).getAllByRole("listitem");
-    expect(tiles).toHaveLength(5);
+    expect(tiles).toHaveLength(4);
     expect(within(tiles[2]).getByRole("link", { name: /^Visit Orbit/ })).toHaveAttribute("href", "https://orbit-ai-virid-three.vercel.app");
-    for (const [i, name] of [[3, "Forma Attendance"], [4, "React Kit"]] as const) expect(within(tiles[i]).getByRole("link", { name: new RegExp(`^View the source of ${name}`) })).toBeInTheDocument();
+    expect(within(tiles[3]).getByRole("link", { name: /^View the source of React Kit/ })).toBeInTheDocument();
+    expect(within(tiles[3]).getByRole("link", { name: /^View on npm: React Kit/ })).toHaveAttribute("href", "https://www.npmjs.com/package/universe-react-kit");
     expect(within(tiles[0]).getByRole("heading", { level: 3 })).toHaveTextContent("3D Soda Can");
     expect(within(tiles[0]).getByRole("link", { name: /^Visit 3D Soda Can/ })).toBeInTheDocument();
     expect(within(tiles[1]).getByRole("link", { name: /^View the source of Pokédex/ })).toBeInTheDocument();
@@ -224,7 +230,7 @@ describe("Hero", () => {
 
   it("cues the scroll and keeps the first screen to the statement", () => {
     const top = hero();
-    expect(within(top).queryByText("Four products, built alone.")).toBeNull();
+    expect(within(top).queryByText("Five products, built alone.")).toBeNull();
     expect(within(top).getByRole("img", { name: "Scroll down" })).toBeInTheDocument();
     expect(top.querySelector("dl")).toBeNull();
   });
@@ -251,15 +257,15 @@ describe("Laptop hero", () => {
     expect(poster).toHaveAttribute("fetchpriority", "high");
     expect(poster).not.toHaveAttribute("loading");
     expect(stage.querySelector("source")).toHaveAttribute("srcset", stillSrc("tall", "shut"));
-    // the Touch Bar indexes the four products in order
-    expect(within(screen.getByRole("navigation", { name: "On this page" })).getAllByRole("link").slice(1, 5).map((a) => a.getAttribute("href"))).toEqual(["/#takar", "/#arus", "/#siteos", "/#pixy"]);
+    // the Touch Bar indexes the five products in order
+    expect(within(screen.getByRole("navigation", { name: "On this page" })).getAllByRole("link").slice(1, 6).map((a) => a.getAttribute("href"))).toEqual(["/#forma", "/#takar", "/#arus", "/#siteos", "/#pixy"]);
   });
 
   it("lays the text out as steps over the stage, in the order of the show", () => {
     const { container } = renderHome();
     const pin = container.querySelector<HTMLElement>("[data-laptop-pin]")!;
     const steps = Array.from(pin.querySelectorAll<HTMLElement>("[data-step]"));
-    expect(steps.map((step) => step.dataset.step)).toEqual(["intro", "work", "takar", "arus", "siteos", "pixy", "outro"]);
+    expect(steps.map((step) => step.dataset.step)).toEqual(["intro", "work", "forma", "takar", "arus", "siteos", "pixy", "outro"]);
     // every step is as long as its share of the show, up to where the next one starts
     steps.forEach((step, i) => expect(Number(step.style.getPropertyValue("--span")), step.dataset.step).toBeCloseTo((STEPS[i + 1]?.from ?? 1) - STEPS[i].from, 4));
   });
@@ -281,14 +287,14 @@ describe("Laptop hero", () => {
     const { container } = renderHome();
     expect(container.querySelector("#top")).toHaveAttribute("data-step", "intro");
     expect(container.querySelector("#work [data-step='work'] #work-heading")).toHaveTextContent("Work");
-    for (const slug of ["takar", "arus", "siteos", "pixy"]) {
+    for (const slug of ["forma", "takar", "arus", "siteos", "pixy"]) {
       expect(container.querySelector(`#${slug}`)).toHaveAttribute("data-step", slug);
     }
   });
 
   it("gives each product a still of its window for the calm layout, decorative and lazy", () => {
     const { container } = renderHome();
-    for (const slug of ["takar", "arus", "siteos", "pixy"] as const) {
+    for (const slug of ["forma", "takar", "arus", "siteos", "pixy"] as const) {
       const still = container.querySelector<HTMLElement>(`#${slug} img`)!;
       expect(still).toHaveAttribute("src", stillSrc("wide", slug));
       expect(still).toHaveAttribute("alt", "");
@@ -336,9 +342,9 @@ describe("Laptop hero layout", () => {
     expect(css).toContain("scroll-margin-top: calc(var(--dock) - var(--laptop-len) * var(--laptop-land));");
     const tokens = readFileSync(path.join(process.cwd(), "src/styles/tokens.css"), "utf8");
     const land = Number(tokens.match(/--laptop-land:\s*([\d.]+);/)![1]);
-    for (const slug of ["takar", "arus", "siteos", "pixy"] as const) {
+    for (const slug of ["forma", "takar", "arus", "siteos", "pixy"] as const) {
       const from = STEPS.find((step) => step.id === slug)!.from;
-      expect(from + land, slug).toBeCloseTo((BEATS[slug] + BEATS[`${slug}.hold`]) / 2, 4);
+      expect(from + land, slug).toBeCloseTo((BEATS[slug] + BEATS[`${slug}.hold`]) / 2, 3); // the beats are rounded: within half a hundredth of a screen
     }
   });
 
@@ -446,11 +452,11 @@ describe("the recruiter layer", () => {
     const { LaptopHero } = await import("./LaptopHero");
     render(<LaptopHero />);
     fireEvent.keyDown(window, { key: "2" });
-    await waitFor(() => expect(location.hash).toBe("#arus")); // jsdom follows a link on a later task
+    await waitFor(() => expect(location.hash).toBe("#takar")); // jsdom follows a link on a later task
     const field = document.body.appendChild(document.createElement("input"));
     fireEvent.keyDown(field, { key: "3" });
     await new Promise((done) => setTimeout(done));
-    expect(location.hash).toBe("#arus");
+    expect(location.hash).toBe("#takar");
     field.remove();
   });
   // setting the same hash twice does nothing, and a hash set by script leaves the bar's own link out of it
@@ -458,9 +464,9 @@ describe("the recruiter layer", () => {
     const { LaptopHero } = await import("./LaptopHero");
     render(<LaptopHero />);
     const click = vi.fn();
-    document.querySelector('a[aria-keyshortcuts="4"]')!.addEventListener("click", click);
-    fireEvent.keyDown(window, { key: "4" });
-    fireEvent.keyDown(window, { key: "4" });
+    document.querySelector('a[aria-keyshortcuts="5"]')!.addEventListener("click", click);
+    fireEvent.keyDown(window, { key: "5" });
+    fireEvent.keyDown(window, { key: "5" });
     expect(click).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(location.hash).toBe("#pixy"));
   });

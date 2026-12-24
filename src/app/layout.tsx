@@ -8,7 +8,7 @@ import "./globals.css";
 
 const title = "Muhamad Fariz Warman, front-end engineer";
 const description =
-  "Front-end engineer in Jakarta. I build the software that replaces the paperwork: a restaurant system that works offline, a household finance app, a site builder for small shops, and a photo editor that runs on the GPU.";
+  "Front-end engineer in Jakarta. I build the software that replaces the paperwork: an event guest book with a live vote, a restaurant system that works offline, a household finance app, a site builder for small shops, and a photo editor that runs on the GPU.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

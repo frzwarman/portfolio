@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Draws the four lid stickers and puts them on the laptop.
+// Draws the five lid stickers and puts them on the laptop.
 //
 //   node tools/stickers/make.mjs public/models/mbp13.glb [--sheet look.png] [--url http://localhost:3000/lab]
 //
@@ -18,7 +18,7 @@ import { openPage } from "../capture-stills.mjs";
 import { dropAccessors, readAccessor, readGlb, writeGlb } from "../glb-io.mjs";
 
 /** From the lowest on the lid to the highest: where two overlap, the later one lies over the earlier. */
-const SLUGS = ["siteos", "arus", "takar", "pixy"];
+const SLUGS = ["siteos", "arus", "forma", "takar", "pixy"];
 /** The black field round a drawing, the bone line round that and the black rim, in mm on the lid. */
 const FIELD = 2.2, LINE = 1, RIM = 1.5;
 /** How wide the plate's "works on my machine" is, in mm. */

@@ -23,9 +23,9 @@ export function AtlasRecording() {
         <img className={s.frame} src={`${src}.jpg`} alt="" width={1280} height={800} loading="lazy" decoding="async" />
       </picture>
       <video {...video} className={s.frame}>
-        <source media={PHONE} src={`${src}-phone.av1.mp4`} type='video/mp4; codecs="av01.0.05M.08"' />
+        <source media={PHONE} src={`${src}-phone.av1.mp4`} type='video/mp4; codecs="av01.0.09M.08"' />
         <source media={PHONE} src={`${src}-phone.h264.mp4`} type="video/mp4" />
-        <source src={`${src}.av1.mp4`} type='video/mp4; codecs="av01.0.05M.08"' />
+        <source src={`${src}.av1.mp4`} type='video/mp4; codecs="av01.0.09M.08"' />
         <source src={`${src}.h264.mp4`} type="video/mp4" />
       </video>
       <LoopToggle playing={playing} toggle={toggle} name={landing.name} className={s.toggle} />

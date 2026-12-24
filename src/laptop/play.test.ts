@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { multiply, nodeIndex, parseGlb, restLocals, TRS, worldMatrices } from "@/paper-gl/glb";
 import { lookAt, perspective, projectToCss } from "@/paper-gl/math3d";
 import type { Scene } from "@/paper-gl/scene";
-import { newCamera, prepareShow, sampleCamera, sampleShow } from "@/paper-gl/show";
+import { newCamera, prepareShow, sampleCamera, sampleShow, TALL_BELOW } from "@/paper-gl/show";
 import { BEATS } from "./beats";
 import { PART, type PartEvent } from "./film";
 import { BREATH, createPlay, kick, swing } from "./play";
@@ -48,7 +48,7 @@ function laptop(at: number, width = 1440, height = 900) {
   let v = at;
   const frame = (dt = FRAME) => {
     const moved = play.step(dt, v);
-    sampleShow(show, v, posed);
+    sampleShow(show, v, posed, width / height < TALL_BELOW);
     locals.set(posed);
     sampleCamera(show, v, width / height, cam);
     lookAt(view, cam.eye, cam.target, cam.up);
@@ -74,8 +74,8 @@ function laptop(at: number, width = 1440, height = 900) {
   const hand = (x: number, y: number, free = true) => play.hand(x, y, (t += 16), free);
   /** How far a part is from where the show has it, in metres. */
   const off = (i: number) => Math.hypot(...[0, 1, 2].map((k) => locals[i * TRS + k] - posed[i * TRS + k]));
-  /** The parts that are not where the show has them. The fan may stop at another of its blades. */
-  const astray = () => model.nodes.filter((_, i) => i !== blades && Array.from({ length: TRS }, (_, k) => i * TRS + k).some((k) => locals[k] !== posed[k])).map(({ name }) => name);
+  /** The parts that are not where the show has them. The fan may stop at another of its blades, and the ink on esc stays. */
+  const astray = () => model.nodes.filter(({ name }, i) => i !== blades && name !== "Lp_Ink" && Array.from({ length: TRS }, (_, k) => i * TRS + k).some((k) => locals[k] !== posed[k])).map(({ name }) => name);
   frame();
   return { play, frame, run, spot, hand, off, project, locals, astray, go: (to: number) => ((v = to), frame()) };
 }
@@ -113,6 +113,14 @@ describe("at rest", () => {
     expect(heard).toEqual([]);
   });
 
+  it("in the hall some jump up by themselves while the count goes up, but not esc and not the word's keys", () => {
+    const l = laptop(held("forma")), up = new Set<string>();
+    const keys = model.nodes.flatMap(({ name }, i) => (/^Lp_Key_/.test(name) ? [[name, i] as const] : []));
+    for (let t = 0; t < BREATH; t += FRAME) (l.frame(), keys.forEach(([name, i]) => l.off(i) > 0.01 && up.add(name)));
+    expect(up.size).toBeGreaterThan(20);
+    for (const i of [esc, ...word("forma")]) expect(up).not.toContain(model.nodes[i].name);
+  });
+
   it("the breath waits while the pointer is on the app's window, and starts again only with the next visit", () => {
     const l = laptop(held("arus"));
     l.run(1);
@@ -123,6 +131,14 @@ describe("at rest", () => {
     l.go(held("takar"));
     l.go(held("arus"));
     expect(l.run()).toBeGreaterThan(4);
+  });
+
+  it("the hall votes on under a resting pointer: no cap is left hanging in the air", () => {
+    const l = laptop(held("forma"));
+    l.run(1);
+    l.play.watch(true);
+    expect(l.run()).toBeCloseTo(BREATH - 1, 0);
+    expect(l.astray()).toEqual([]);
   });
 
   it("holds in the exploded view too, with the pointer resting in the middle of it", () => {
@@ -174,7 +190,7 @@ describe("a hand on the caps", () => {
   it("a finger finds the small cap it nearly hit, a mouse does not, and it goes on from there", () => {
     const l = laptop(held("takar"), 375, 812);
     l.run();
-    const rice = [cap("R"), cap("T"), cap("Y")].map(l.spot); // the lowest row of the rice
+    const rice = [cap("T"), cap("Y"), cap("I")].map(l.spot); // the lowest row of the rice
     const beside = [rice[0][0] - (rice[1][0] - rice[0][0]) * 0.6, rice[0][1]] as const; // off its left edge
     l.play.tap(...beside, false);
     expect(heard).toEqual([]);
@@ -184,7 +200,7 @@ describe("a hand on the caps", () => {
     expect(heard).toHaveLength(1); // still the same press
     l.hand(...rice[1]);
     l.hand(...rice[2]);
-    expect(notes()).toEqual([4, 5, 6]);
+    expect(notes()).toEqual([5, 6, 8]);
   });
 
   it("sounds a loose cap's place in its row", () => {
@@ -237,6 +253,27 @@ describe("a world's trick", () => {
     expect(last).toBeLessThan(1.9); // its last note
     expect(l.run()).toBeLessThan(4); // the boat is the last to lie still
     expect(l.astray()).toEqual([]);
+  });
+
+  it("Forma's goes through the hall from the right, esc is the last one up, and its end stays in the ink", () => {
+    const l = laptop(held("forma"));
+    l.run();
+    const ink = node("Lp_Ink") * TRS + 7;
+    const seats = word("takar").concat(cap("Q"), cap("G")).map((i) => [i, l.spot(i)[0]] as const).filter(([, x]) => x > 0 && x < 1440).sort((a, b) => b[1] - a[1]);
+    typeIn(l, WORD.forma);
+    const up = new Map<number, number>();
+    for (let t = 0; t < 2; t += FRAME) {
+      l.frame();
+      for (const i of [...seats.map(([i]) => i), esc]) if (!up.has(i) && l.off(i) > 0.01) up.set(i, t);
+    }
+    const order = seats.map(([i]) => up.get(i)!);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(up.get(esc)).toBeGreaterThan(Math.max(...order));
+    expect(l.locals[ink]).toBe(1);
+    l.go(held("arus"));
+    l.run();
+    expect(l.locals[ink]).toBe(1);
+    expect(laptop(held("forma")).locals[ink]).toBeLessThan(0.01); // clean until somebody has voted
   });
 
   it.each(WORLDS)("%s: plays again at once, from any moment of itself, without a jump", (w) => {

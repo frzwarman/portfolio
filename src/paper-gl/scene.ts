@@ -31,7 +31,7 @@
  */
 import { multiply, restLocals, worldMatrices, type Material, type Model } from "./glb";
 import { lookAt, perspective, projectToCss } from "./math3d";
-import { newCamera, sampleCamera, sampleShow, type Show } from "./show";
+import { newCamera, sampleCamera, sampleShow, TALL_BELOW, type Show } from "./show";
 
 /** Exposure on top of show.env.exposure, picked by eye against the path-traced stills. A calibration knob. */
 export const EXPOSURE = 1.0;
@@ -672,7 +672,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
   const base = byName.get("Lp_BottomCase") ?? -1;
   let floorY = 0;
   if (base >= 0 && hasBox[base]) {
-    sampleShow(show, 0, locals);
+    sampleShow(show, 0, locals, false);
     worldMatrices(model, locals, world);
     const b = base * 6, m = base * 16;
     floorY = world[m + 1] * (boxes[b] + boxes[b + 3]) * 0.5 + world[m + 5] * boxes[b + 1] + world[m + 9] * (boxes[b + 2] + boxes[b + 5]) * 0.5 + world[m + 13];
@@ -890,7 +890,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
       orbit(cam.eye, cam.target, cam.up, yaw, pitch);
       lookAt(view, cam.eye, cam.target, cam.up);
     }
-    sampleShow(show, p, locals);
+    sampleShow(show, p, locals, cssW / Math.max(cssH, 1) < TALL_BELOW);
     nudge?.(locals, view, cam.fovY);
     worldMatrices(model, locals, world);
     // near and far round the posed parts: every corner of every node's box, measured along the view direction

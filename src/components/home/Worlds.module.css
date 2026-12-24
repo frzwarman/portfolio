@@ -1,5 +1,5 @@
 /*
-  The four worlds as posters (Worlds.tsx): behind the laptop on a pinned stage, one per project in the flow layout.
+  The five worlds as posters (Worlds.tsx): behind the laptop on a pinned stage, one per project in the flow layout.
 
   Everything is placed in --u, a hundredth of the width the renderer keeps in frame, from the middle of the stage or
   from the edge that cuts it, so a waterline, a sun or a name stays with the machine on every screen. The numbers are
@@ -83,6 +83,30 @@
 [data-field] .star,
 [data-field] .shape {
   display: none;
+}
+
+/* the event in the morning: the hall in the dark, its last row in front of us, along the foot */
+.forma {
+  background: var(--world-forma);
+}
+.forma .shape {
+  top: calc(var(--mid) - (var(--forma-crowd) + var(--crowd-lift)) * var(--u));
+  left: var(--left);
+  color: var(--glyph-forma);
+  font-size: calc(100 * var(--u) / 192 / 0.6); /* its columns, each 0.6em */
+}
+/* in a narrower window the words reach down to them */
+@media (aspect-ratio >= 8/7) and (width < 90rem) {
+  .forma .shape {
+    display: none;
+  }
+}
+.forma .name {
+  top: calc(var(--forma-y) * var(--u));
+  left: calc(var(--left) + var(--forma-x) * var(--u));
+  color: var(--name-forma);
+  font-family: var(--f-forma);
+  font-size: calc(var(--forma-size) * var(--u));
 }
 
 /* lunch: the name climbs to the right with the tray, cut by the top edge */

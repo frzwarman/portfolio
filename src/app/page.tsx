@@ -1,7 +1,7 @@
 import { About } from "@/components/home/About";
 import { Atlas } from "@/components/home/Atlas";
 import { Contact } from "@/components/home/Contact";
-import { LaptopHero } from "@/components/home/LaptopHero";
+import { LaptopHero, whole } from "@/components/home/LaptopHero";
 import { archive } from "@/config/portfolio";
 import { SoundKey } from "@/sound/SoundKey";
 import { EarlierLoop } from "./EarlierLoop";
@@ -9,10 +9,12 @@ import styles from "./page.module.css";
 
 /** A link that leaves the site. Its visible word is the action; the piece's name follows for screen readers only, so the tile prints the name once. `whole` stretches it over its tile. */
 function Out({ href, verb, rest, whole }: { href: string; verb: string; rest: string; whole?: boolean }) {
+  const more = `${rest} (opens in a new tab)`;
   return (
-    <a className={whole ? `${styles.view} ${styles.whole}` : styles.view} href={href} target="_blank" rel="noreferrer">
+    // named whole: between its parts a browser reads a space, and there is none before a colon
+    <a className={whole ? `${styles.view} ${styles.whole}` : styles.view} href={href} target="_blank" rel="noreferrer" aria-label={verb + more}>
       {verb}
-      <span className="sr-only">{` ${rest} (opens in a new tab)`}</span>
+      <span className="sr-only">{more}</span>
       <svg viewBox="0 0 20 20" aria-hidden="true">
         <path d="M6 14 14 6M8 6h6v6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -34,7 +36,7 @@ function EarlierWork() {
           <h2 id="earlier-heading" className={styles.heading}>
             Earlier work
           </h2>
-          <p className={styles.earlierLead}>Smaller pieces outside the four products, each credited as what it is.</p>
+          <p className={styles.earlierLead}>Smaller pieces outside the five products, each credited as what it is.</p>
         </header>
         <ul className={styles.tiles} aria-labelledby="earlier-heading">
           {archive.map((entry) => (
@@ -57,10 +59,10 @@ function EarlierWork() {
                       ),
                     )}
                   </h3>
-                  <p className={styles.note}>{entry.note}</p>
+                  <p className={styles.note}>{whole(entry.note)}</p>
                   <p className={styles.links}>
-                    {entry.href && <Out whole href={entry.href} verb="Visit" rest={entry.name} />}
-                    {entry.repository && <Out whole={!entry.href} href={entry.repository} verb="View the source" rest={`of ${entry.name}`} />}
+                    {entry.href && <Out whole href={entry.href} verb={entry.verb ?? "Visit"} rest={`${entry.verb ? ":" : ""} ${entry.name}`} />}
+                    {entry.repository && <Out whole={!entry.href} href={entry.repository} verb="View the source" rest={` of ${entry.name}`} />}
                   </p>
                 </div>
               </div>

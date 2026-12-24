@@ -943,8 +943,8 @@ describe("mountStage, the laptop as a toy", () => {
       expect(picture(m)).toBeCloseTo(ARUS, 12); // and lands where the scroll is
       expect(m.onProgress.mock.calls.every(([p], i) => i === 0 || Math.abs(p - ARUS) < 1e-9 || p === 0)).toBe(true); // the page itself was there all along
       expect(frames(60_000)).toBe(0);
-      expect(heard).toEqual([2]);
-      expect(m.plays[0].calls).toContainEqual(["number", 2]);
+      expect(heard).toEqual([3]);
+      expect(m.plays[0].calls).toContainEqual(["number", 3]);
     });
 
     it("plays it from further down the page too, where the browser says last that the stage is back on the screen", async () => {
@@ -956,7 +956,7 @@ describe("mountStage, the laptop as a toy", () => {
       go(m, ARUS);
       sees(true);
       expect(film(m, 1000)[0][1]).toBeLessThan(middle(BEATS["arus.key"], BEATS.arus));
-      expect(heard).toEqual([2]);
+      expect(heard).toEqual([3]);
     });
 
     it("goes on from where the picture is when it is already on its way through that world", async () => {
@@ -1002,12 +1002,12 @@ describe("mountStage, the laptop as a toy", () => {
       step(key - 0.02); // a cut
       expect(heard).toEqual([]);
       step(key + 0.01);
-      expect(heard).toEqual([3]);
+      expect(heard).toEqual([4]);
       step(key - 0.01);
-      expect(heard).toEqual([3]);
+      expect(heard).toEqual([4]);
       step(key);
-      expect(heard).toEqual([3, 3]);
-      expect(m.plays[0].calls.filter(([name]) => name === "number")).toEqual([["number", 3], ["number", 3]]);
+      expect(heard).toEqual([4, 4]);
+      expect(m.plays[0].calls.filter(([name]) => name === "number")).toEqual([["number", 4], ["number", 4]]);
     });
   });
 

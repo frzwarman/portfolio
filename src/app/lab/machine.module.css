@@ -38,18 +38,22 @@
 }
 .grounds i,
 .colours label {
-  background: var(--world-takar);
+  background: var(--world-forma);
 }
 .grounds [data-c="2"],
 .colours [data-c="2"] {
-  background: var(--world-arus);
+  background: var(--world-takar);
 }
 .grounds [data-c="3"],
 .colours [data-c="3"] {
-  background: var(--world-siteos);
+  background: var(--world-arus);
 }
 .grounds [data-c="4"],
 .colours [data-c="4"] {
+  background: var(--world-siteos);
+}
+.grounds [data-c="5"],
+.colours [data-c="5"] {
   background: var(--world-pixy);
 }
 .grounds [data-opens] {
@@ -224,7 +228,7 @@
   font: 500 var(--t-mono)/1 var(--f-mono);
   cursor: pointer;
 }
-.colours [data-c="4"] {
+.colours [data-c="5"] {
   color: var(--soot);
 }
 .colours input {

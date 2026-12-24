@@ -23,6 +23,7 @@ describe("the address", () => {
   it("gives back the word and the colour it was made from", () => {
     expect(toAddress("hi there ", 2)).toBe("/lab?word=HI+THERE&c=2");
     expect(fromAddress(Object.fromEntries(new URL(toAddress("HI THERE", 2), "https://x.test").searchParams))).toEqual({ word: "HI THERE", c: 2 });
+    expect(fromAddress({ c: "5" }).c).toBe(5); // the last of the five
   });
 
   it("lets nothing else through", () => {

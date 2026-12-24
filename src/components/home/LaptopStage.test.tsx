@@ -54,20 +54,21 @@ afterEach(() => {
 });
 
 describe("LaptopStage", () => {
-  it("indexes the page in a Touch Bar: esc, the four products in order, About, and Contact last", () => {
+  it("indexes the page in a Touch Bar: esc, the five products in order, About, and Contact last", () => {
     renderStage();
     const nav = screen.getByRole("navigation", { name: "On this page" });
     const links = within(within(nav).getByRole("list")).getAllByRole("link");
     expect(links.map((a) => [a.getAttribute("aria-label") ?? a.textContent, a.getAttribute("href")])).toEqual([
       ["esc, back to top", "/#top"],
-      ["1 Takar", "/#takar"],
-      ["2 Arus", "/#arus"],
-      ["3 SiteOS", "/#siteos"],
-      ["4 Pixy", "/#pixy"],
+      ["1 Forma", "/#forma"],
+      ["2 Takar", "/#takar"],
+      ["3 Arus", "/#arus"],
+      ["4 SiteOS", "/#siteos"],
+      ["5 Pixy", "/#pixy"],
       ["About", "/#about"],
       ["Contact", "/#contact"],
     ]);
-    expect(links.map((a) => a.getAttribute("aria-keyshortcuts"))).toEqual([null, "1", "2", "3", "4", null, null]);
+    expect(links.map((a) => a.getAttribute("aria-keyshortcuts"))).toEqual([null, "1", "2", "3", "4", "5", null, null]);
   });
 
   it("marks the key of the docked step as the current location, and none between projects", () => {
@@ -76,9 +77,9 @@ describe("LaptopStage", () => {
     const current = () => within(nav).queryAllByRole("link").filter((a) => a.getAttribute("aria-current") === "location");
     expect(current()).toHaveLength(0);
     at(BEATS.takar);
-    expect(current().map((a) => a.textContent)).toEqual(["1 Takar"]);
+    expect(current().map((a) => a.textContent)).toEqual(["2 Takar"]);
     at(BEATS["pixy.hold"]);
-    expect(current().map((a) => a.textContent)).toEqual(["4 Pixy"]);
+    expect(current().map((a) => a.textContent)).toEqual(["5 Pixy"]);
     at(BEATS.tongue);
     expect(current().map((a) => a.getAttribute("aria-label"))).toEqual(["esc, back to top"]);
     at(BEATS.bang);
@@ -98,7 +99,7 @@ describe("LaptopStage", () => {
       </>,
     );
     const pressed = vi.fn((e: Event) => e.preventDefault());
-    screen.getByRole("link", { name: "2 Arus" }).addEventListener("click", pressed);
+    screen.getByRole("link", { name: "2 Takar" }).addEventListener("click", pressed);
     const next = vi.spyOn(screen.getByTestId("next"), "getBoundingClientRect");
     for (const [top, times] of [[600, 1], [0.4, 1], [-2000, 1], [1, 2]]) {
       next.mockReturnValue({ top } as DOMRect);
@@ -191,14 +192,14 @@ describe("LaptopStage", () => {
 
   // big and shut under the statement, small and shut beside the closing words, and in between exactly the stage, which the
   // worlds behind it are drawn to
-  it("frames the picture by the show, and leaves it alone in the four worlds", () => {
+  it("frames the picture by the show, and leaves it alone in the five worlds", () => {
     const still = { in: 0, boot: 0, out: 0, drop: 0 };
     expect(framing(0)).toEqual({ ...still, in: 1, drop: 1 });
     expect(framing(BEATS.tongue)).toEqual({ ...still, in: 1, drop: 1 });
     for (const v of [BEATS.open, BEATS.booted, BEATS.login]) expect(framing(v)).toEqual({ ...still, boot: 1, drop: 1 }); // alone on the stage
     expect(framing(BEATS.desk)).toEqual({ ...still, drop: 1 });
     expect(framing(BEATS["bang.hold"])).toEqual({ ...still, drop: 1 });
-    for (let v = BEATS["takar.key"]; v <= BEATS["pixy.hold"]; v += 0.01) expect(framing(v), String(v)).toEqual(still);
+    for (let v = BEATS["forma.key"]; v <= BEATS["pixy.hold"]; v += 0.01) expect(framing(v), String(v)).toEqual(still);
     expect(framing(BEATS.shutter)).toEqual(still);
     expect(framing(BEATS.fold)).toEqual({ ...still, out: 1 });
     expect(framing(1)).toEqual({ ...still, out: 1 });
@@ -225,7 +226,7 @@ describe("LaptopStage", () => {
         const lower = aspect < TALL_BELOW && (drop > 0 || boot > 0); // only a phone's or a tablet's picture sits lower: its top edge shows
         if (!out && !lower) continue;
         const locals = restLocals(model);
-        sampleShow(film, v, locals);
+        sampleShow(film, v, locals, aspect < TALL_BELOW);
         const world = worldMatrices(model, locals, new Float32Array(model.nodes.length * 16));
         const c = sampleCamera(film, v, aspect, newCamera());
         const vp = multiply(perspective(new Float32Array(16), c.fovY, aspect, 0.01, 10), lookAt(new Float32Array(16), c.eye, c.target, c.up), new Float32Array(16));
@@ -352,7 +353,7 @@ describe("the film (src/laptop/film.ts)", () => {
 
 describe("what lies over the picture", () => {
   // each thing a 100 x 60 box, one per row of the stage, square to the camera
-  const ROW: Record<string, number> = { takar: 0, arus: 1, siteos: 2, pixy: 3 };
+  const ROW: Record<string, number> = { forma: 0, takar: 1, arus: 2, siteos: 3, pixy: 4 };
   const AT: Record<string, [number, number]> = { tl: [0, 0], tr: [100, 0], br: [100, 60], bl: [0, 60] };
   const there: AnchorFn = (name, out) => {
     const [, slug, c] = name.split(".");
@@ -371,7 +372,7 @@ describe("what lies over the picture", () => {
     act(() => engine().onMode!("live"));
     await vi.waitFor(() => {
       at(BEATS.bang, there);
-      expect(goTo().length).toBe(4);
+      expect(goTo().length).toBe(5);
     });
     at(v, there);
     return view;
@@ -380,6 +381,7 @@ describe("what lies over the picture", () => {
   it("lays one real link over each window from bang through its hold, to the project's section", async () => {
     await liveAt(BEATS.bang);
     expect(goTo().map((a) => [a.getAttribute("aria-label"), a.getAttribute("href")])).toEqual([
+      ["Go to Forma", "/#forma"],
       ["Go to Takar", "/#takar"],
       ["Go to Arus", "/#arus"],
       ["Go to SiteOS", "/#siteos"],
@@ -388,11 +390,11 @@ describe("what lies over the picture", () => {
     // a 256 x 160 box mapped onto a 100 x 60 window, as the window's own size
     const m = matrix(goTo()[1]);
     expect(m[0] * 256).toBeCloseTo(100, 6);
-    expect(m[13]).toBeCloseTo(110, 6); // Arus is the second row
+    expect(m[13]).toBeCloseTo(110, 6); // Takar is the second row
 
     at(BEATS["bang.hold"], there);
-    expect(goTo()).toHaveLength(4);
-    for (const v of [BEATS.desk, BEATS["takar.key"], BEATS.takar]) {
+    expect(goTo()).toHaveLength(5);
+    for (const v of [BEATS.desk, BEATS["forma.key"], BEATS.forma]) {
       at(v, there);
       expect(goTo(), String(v)).toHaveLength(0);
     }
@@ -438,7 +440,7 @@ describe("what lies over the picture", () => {
 
   it("lays the stickers' links on the shut lid, while it faces the camera and the statement is on show", async () => {
     await liveAt(0);
-    expect(goTo().map((a) => a.getAttribute("href"))).toEqual(["/#takar", "/#arus", "/#siteos", "/#pixy"]);
+    expect(goTo().map((a) => a.getAttribute("href"))).toEqual(["/#forma", "/#takar", "/#arus", "/#siteos", "/#pixy"]);
     at(0, turned);
     expect(goTo()).toHaveLength(0);
     at(BEATS.boot, there);
@@ -484,15 +486,15 @@ describe("what lies over the picture", () => {
   });
 
   it("says once that the word can be typed: in the first world, until it is played, typed or left", async () => {
-    const { container } = await liveAt(BEATS.takar);
+    const { container } = await liveAt(BEATS.forma);
     const hint = container.querySelector("[data-word]")!.parentElement!.lastElementChild!;
     expect(hint).toHaveAttribute("data-on");
-    fireEvent.keyDown(window, { key: "l" });
+    fireEvent.keyDown(window, { key: "v" });
     expect(hint).toHaveAttribute("data-on");
-    fireEvent.keyDown(window, { key: "h" }); // LUNCH is out
+    fireEvent.keyDown(window, { key: "e" }); // VOTE is out
     expect(hint).not.toHaveAttribute("data-on");
-    at(BEATS.takar + BEAT_SLACK, there);
-    at(BEATS.arus, there);
+    at(BEATS.forma + BEAT_SLACK, there);
+    at(BEATS.takar, there);
     expect(hint).not.toHaveAttribute("data-on");
   });
 
@@ -509,36 +511,36 @@ describe("what lies over the picture", () => {
 
   it("has a real href on the window from the first paint", () => {
     const { container } = renderStage();
-    expect(container.querySelector("[data-window-link]")).toHaveAttribute("href", "/projects/takar");
+    expect(container.querySelector("[data-window-link]")).toHaveAttribute("href", "/projects/forma");
   });
 
   it("plays the held window's recording, fetches no more than the next one, and stops them all at the visitor's word", async () => {
     const card = document.body.appendChild(Object.assign(document.createElement("button"), { textContent: "the card's own" }));
     card.dataset.pause = "";
-    const { container } = await liveAt(BEATS.takar);
+    const { container } = await liveAt(BEATS.forma);
     const clip = (slug: string) => container.querySelector<HTMLVideoElement>(`[data-clip="${slug}"]`)!;
     const armed = () => WORLDS.filter((w) => clip(w).dataset.armed !== undefined);
-    expect(armed()).toEqual(["takar", "arus"]);
-    expect(play.mock.contexts).toEqual([clip("takar")]);
-    fireEvent(clip("takar"), new Event("playing"));
-    expect(clip("takar")).toHaveAttribute("data-on");
+    expect(armed()).toEqual(["forma", "takar"]);
+    expect(play.mock.contexts).toEqual([clip("forma")]);
+    fireEvent(clip("forma"), new Event("playing"));
+    expect(clip("forma")).toHaveAttribute("data-on");
 
     const button = screen.getByRole("button", { name: "Pause the recording" });
     fireEvent.click(button);
-    expect(pause.mock.contexts).toEqual([clip("takar")]);
-    expect(clip("takar")).toHaveAttribute("data-on"); // it stands on its frame
+    expect(pause.mock.contexts).toEqual([clip("forma")]);
+    expect(clip("forma")).toHaveAttribute("data-on"); // it stands on its frame
     expect(button).toHaveAccessibleName("Play the recording");
     expect(card).toHaveAccessibleName("Play the recording");
 
-    at(BEATS.arus, there);
+    at(BEATS.takar, there);
     expect(play).toHaveBeenCalledTimes(1); // and the next one waits too
     fireEvent.click(card); // the keyboard's way: the one on the window comes before every card
-    expect(play.mock.contexts.at(-1)).toBe(clip("arus"));
+    expect(play.mock.contexts.at(-1)).toBe(clip("takar"));
     expect(button).toHaveAccessibleName("Pause the recording");
     card.remove();
-    at(BEATS["siteos.key"], there);
+    at(BEATS["arus.key"], there);
     expect(screen.queryByRole("button", { name: /the recording$/ })).toBeNull();
-    expect(pause.mock.contexts.at(-1)).toBe(clip("arus"));
+    expect(pause.mock.contexts.at(-1)).toBe(clip("takar"));
   });
 
   it("offers to play a recording the browser refused to start, and one press starts it", async () => {

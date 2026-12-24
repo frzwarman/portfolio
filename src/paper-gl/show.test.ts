@@ -5,7 +5,7 @@ import { BEATS, type BeatId } from "@/laptop/beats";
 import { KEY, WORD, WORLDS, type World } from "@/laptop/worlds";
 import { multiply, parseGlb, restLocals, worldMatrices, type Model } from "./glb";
 import { fitFovY, lookAt, perspective, projectToCss } from "./math3d";
-import { beatAt, newCamera, prepareShow, sampleCamera, sampleShow, type ShowCamera, type ShowFile } from "./show";
+import { beatAt, newCamera, prepareShow, sampleCamera, sampleShow, TALL_BELOW, type ShowCamera, type ShowFile } from "./show";
 
 /** A model with just named nodes: enough for name lookup. */
 const fakeModel = (names: string[]) =>
@@ -34,7 +34,7 @@ const clone = (): any => structuredClone(synthetic());
 /** Sample and read node n's translation x, y (row order of the model, 10 floats per node). */
 function at(file: ShowFile, p: number) {
   const locals = new Float32Array(3 * 10).fill(7);
-  sampleShow(prepareShow(file, model), p, locals);
+  sampleShow(prepareShow(file, model), p, locals, false);
   return locals;
 }
 const ax = (l: Float32Array) => l[10];
@@ -55,6 +55,18 @@ describe("prepareShow", () => {
     const show = prepareShow(f, model);
     expect(Array.from(show.stagger)).toEqual([0, 0]);
     expect(show.cameras.tall).toBeNull();
+  });
+
+  it("lays the tall rows over the wide ones: a part sets out from where it stood, and the beat's other starts still count", () => {
+    const f = clone();
+    f.starts = { end: { A: row(5, 0) } };
+    const wide = prepareShow(structuredClone(f), model);
+    f.tall = { poses: { mid: { B: row(0, 9) } } };
+    const show = prepareShow(f, model), B = 10 + 1; // B's height in a beat's rows
+    expect([show.poses, show.starts]).toEqual([wide.poses, wide.starts]);
+    expect([show.tall.poses[1][B], show.tall.starts[2][B], show.tall.starts[2][0]]).toEqual([9, 9, 5]);
+    f.tall = { poses: { nowhere: {} } };
+    expect(() => prepareShow(f, model)).toThrow(/tall\.nowhere is not a beat/);
   });
 
   const broken: [string, (f: any) => void, RegExp][] = [
@@ -254,7 +266,7 @@ describe("the real show file", () => {
     expect(show.nodes).toHaveLength(file.nodes.length);
     const locals = restLocals(real);
     file.beats.forEach((b: { id: string; at: number }) => {
-      sampleShow(show, b.at, locals);
+      sampleShow(show, b.at, locals, false);
       file.nodes.forEach((_: string, r: number) => {
         const [tx, ty, tz, qx, qy, qz, qw, s] = file.poses[b.id][r];
         const o = show.nodes[r] * 10;
@@ -268,7 +280,7 @@ describe("the real show file", () => {
   });
 
   it("has every project window 16:10, the shape of the recordings, with its corner anchors on the picture's corners", () => {
-    for (const slug of ["takar", "arus", "siteos", "pixy"]) {
+    for (const slug of ["forma", "takar", "arus", "siteos", "pixy"]) {
       const node = real.nodes.findIndex((n) => n.name === `Lp_Win_${slug}`);
       const picture = real.prims.find((p) => p.node === node && p.material.emissiveImage !== null)!;
       const at = Array.from(picture.position);
@@ -297,7 +309,7 @@ describe("the real show file", () => {
   it("puts the screen corners top-left, top-right, bottom-right, bottom-left on screen with the lid open", () => {
     const open = file.beats.find((b: { id: string }) => b.id === "open").at;
     const locals = restLocals(real);
-    sampleShow(show, open, locals);
+    sampleShow(show, open, locals, false);
     const world = worldMatrices(real, locals, new Float32Array(real.nodes.length * 16));
     const c = sampleCamera(show, open, 16 / 9, newCamera());
     const vp = multiply(perspective(new Float32Array(16), c.fovY, 16 / 9, 0.01, 10), lookAt(new Float32Array(16), c.eye, c.target, c.up), new Float32Array(16));
@@ -341,7 +353,7 @@ describe("the film", () => {
   /** The film at p in a stage of this shape: where a point of a part falls, in % of the stage, and how far from the lens. */
   function shot(p: number, aspect: number, change?: (locals: Float32Array) => void) {
     const locals = restLocals(real);
-    sampleShow(show, p, locals);
+    sampleShow(show, p, locals, aspect < TALL_BELOW);
     change?.(locals);
     const world = worldMatrices(real, locals, new Float32Array(real.nodes.length * 16));
     const c = sampleCamera(show, p, aspect, newCamera());
@@ -382,7 +394,7 @@ describe("the film", () => {
     for (const [from, to] of lids)
       for (let i = 0; i <= 200; i++) {
         const locals = restLocals(real), p = from + ((to - from) * i) / 200;
-        sampleShow(show, p, locals);
+        sampleShow(show, p, locals, false);
         const world = worldMatrices(real, locals, new Float32Array(real.nodes.length * 16)), m = world.subarray(lid * 16);
         for (const b of caps) {
           if (b.name === "Lp_Key_esc" && from === BEATS.shut) continue; // it is the tongue, outside the lid
@@ -395,7 +407,7 @@ describe("the film", () => {
       }
     expect(Array.from(touching)).toEqual([]);
     const locals = restLocals(real);
-    sampleShow(show, BEATS.desk, locals);
+    sampleShow(show, BEATS.desk, locals, false);
     for (const { node, hi } of caps) expect(locals[node * 10 + 1] + hi[1]).toBeGreaterThan(0.0143); // the deck is at 12.1 mm
   });
 
@@ -460,7 +472,16 @@ describe("the film", () => {
         }
   });
 
-  it("keeps the four windows in the frame while the machine comes apart", () => {
+  it("stands Forma's phone and its esc beside the card, never under it", () => {
+    const card = Number(readFileSync("src/styles/tokens.css", "utf8").match(/--forma-text-x: +([\d.]+)%/)![1]);
+    for (const p of [BEATS.forma, BEATS["forma.hold"]])
+      for (const aspect of ASPECTS.filter((a) => a >= TALL_BELOW)) {
+        const s = shot(p, aspect);
+        for (const name of ["Lp_Trackpad", "Lp_Key_esc"]) for (const c of corners(boxOf(name))) expect(s.see(boxOf(name).node, c)[0], `${name} at ${aspect.toFixed(2)}`).toBeLessThan(card - 1);
+      }
+  });
+
+  it("keeps the five windows in the frame while the machine comes apart", () => {
     for (let p = BEATS.desk; p <= BEATS["bang.hold"]; p += 0.002)
       for (const aspect of [PHONE, 1.6, 16 / 9]) {
         const s = shot(p, aspect);
@@ -477,7 +498,7 @@ describe("the film", () => {
   });
 
   it("frames the held windows on a phone where the direction puts them: left, top and width in % of the stage, before the tilt", () => {
-    const want: Record<World, number[]> = { takar: [3.5, 17.8, 88], arus: [5.2, 11.2, 88], siteos: [6, 59.6, 88], pixy: [6, 21.3, 88] };
+    const want: Record<World, number[]> = { forma: [4, 41.9, 92], takar: [3.5, 17.8, 88], arus: [5.2, 11.2, 88], siteos: [6, 59.6, 88], pixy: [6, 21.3, 88] };
     for (const w of WORLDS)
       for (const p of [BEATS[w], BEATS[`${w}.hold`]]) {
         const s = shot(p, PHONE), [tl, tr, br, bl] = ["tl", "tr", "br", "bl"].map((c) => { const [x, y] = s.anchor(`win.${w}.${c}`); return [x, y / PHONE]; }); // both in % of the width

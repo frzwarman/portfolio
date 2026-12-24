@@ -25,7 +25,7 @@ export type Layer = (typeof LAYERS)[number];
 /** The sounds the engine makes. A layer may use several, and two layers may share one. */
 export type Voice = "kick" | "snare" | "hat" | "bass" | "wall" | "breath" | "swell" | "pick" | "string" | "pulse" | "glass" | "cap" | "click";
 /** What each world is played on. */
-export const PLAYER: Record<World, Voice> = { takar: "pick", arus: "string", siteos: "pulse", pixy: "glass" };
+export const PLAYER: Record<World, Voice> = { forma: "cap", takar: "pick", arus: "string", siteos: "pulse", pixy: "glass" };
 
 /** pitch is a MIDI number; at (from the tick it belongs to) and len are in ticks; vel is 0 to 1. */
 export type Note = { layer: Layer; voice: Voice; pitch: number; at: number; len: number; vel: number };
@@ -79,7 +79,7 @@ export function noteFor(index: number, count: number, tick = 0): number {
 }
 
 /** How far up each player holds a chord, in semitones: where the rest of its part lies. */
-const UP: Record<World, number> = { takar: 0, arus: 0, siteos: 12, pixy: 24 };
+const UP: Record<World, number> = { forma: 12, takar: 0, arus: 0, siteos: 12, pixy: 24 };
 /** What a world's number key plays when it is pressed: the chord at a tick, lowest first, in that world's register and in notes that fit. */
 export function chordFor(world: World, tick: number): number[] {
   const { chord } = chordAt(tick);
@@ -133,6 +133,12 @@ const DRUMS: readonly (readonly [Layer, Voice, number, number, string])[] = [
 ];
 /** The players' own figures, two bars each: [tick, pitch, length, loudness, voice if it is not the player's own]. snap() bends a pitch to each chord. */
 const FIGURES: Partial<Record<World, readonly (readonly [number, number, number, number, Voice?])[]>> = {
+  // the caps themselves, as guests come in: first one here and one there, then from all over the hall at once. Off the bar
+  // line, where everybody else is: a phone only has so many notes (engine.test.ts)
+  forma: [
+    [2, 61, 4, 1], [7, 68, 3, 0.6], [11, 73, 3, 0.7],
+    [18, 66, 3, 0.9], [20, 75, 2, 0.5], [21, 71, 2, 0.65], [23, 80, 2, 0.55], [24, 68, 2, 0.9], [25, 78, 2, 0.6], [26, 73, 2, 0.75], [27, 83, 2, 0.8], [28, 85, 2, 1],
+  ],
   // a bass guitar high up its neck, in even eighths
   takar: [
     [0, 56, 2, 1], [2, 56, 2, 0.7], [4, 61, 2, 0.8], [6, 63, 2, 0.8], [8, 66, 4, 1], [12, 63, 2, 0.7], [14, 61, 2, 0.8],
@@ -182,7 +188,7 @@ export type Place = "film" | "about" | "rest";
 /** cutoff and low: the highest and lowest frequency let through, in Hz. room: how much reverb. level: overall. gain: each player, 1 being its usual loudness. */
 export type Mix = { cutoff: number; low: number; room: number; level: number; gain: Record<Layer, number> };
 
-//             cutoff  low  room  level drums bass  wall  tune  swell air   the four players together
+//             cutoff  low  room  level drums bass  wall  tune  swell air   the five players together
 type Row = readonly [number, number, number, number, number, number, number, number, number, number, number];
 /** The small amplifier on the shelf, in a room at night. */
 const ABOUT: Row = [3400, 280, 1.08, 0.72, 0.6, 0.9, 1, 0.8, 0.6, 1, 0];
@@ -196,9 +202,10 @@ const FILM: readonly (readonly [BeatId, BeatId, Row])[] = [
   ["shut", "shut", [640, 20, 0.41, 0.48, 0.9, 1, 1, 0.6, 0.4, 0.5, 0]], // behind a closed lid, but not so far that a phone, which has nothing under 450 Hz, seems silent at the first press
   ["open", "open", [2600, 20, 0.47, 0.76, 0.9, 1, 1, 0.7, 0.5, 0.5, 0]],
   ["booted", "booted", [9000, 20, 0.54, 1, 1, 1, 0.9, 0.8, 0.5, 0.5, 0]],
-  ["desk", "desk", [16000, 20, 0.54, 1, 1, 1, 0.9, 0.9, 0.5, 0.5, 0.25]], // the four windows are on the screen: their players tune up
+  ["desk", "desk", [16000, 20, 0.54, 1, 1, 1, 0.9, 0.9, 0.5, 0.5, 0.25]], // the five windows are on the screen: their players tune up
   ["bang", "bang.hold", [16000, 20, 1.22, 0.95, 0, 0, 0.5, 0.4, 1, 0.5, 0.35]], // apart: no drums, no bass, nothing holds it down
-  ["takar", "takar.hold", [16000, 20, 0.27, 1, 0.5, 0.6, 0.15, 0, 0.2, 0.5, 0]], // from here one player at a time (presence). Lunch: close and dry
+  ["forma", "forma.hold", [16000, 20, 1, 1, 0, 0.3, 0.15, 0, 0.4, 0.5, 0]], // from here one player at a time (presence). The event: a hall that fills up, and no drummer yet
+  ["takar", "takar.hold", [16000, 20, 0.27, 1, 0.5, 0.6, 0.15, 0, 0.2, 0.5, 0]], // lunch: close and dry
   ["arus", "arus.hold", [16000, 20, 0.81, 1, 0, 0.25, 0.2, 0, 0.6, 0.5, 0]], // on the water: wide, and nothing keeps time but the waves
   ["siteos", "siteos.hold", [16000, 20, 0.2, 1, 0, 0.45, 0.1, 0, 0, 0.5, 0]], // in the shop: the smallest room, and a machine for a drummer
   ["pixy", "shutter", [16000, 20, 1.22, 1, 0, 0.3, 0.25, 0.3, 0.7, 0.5, 0]], // sunset: slow and far
@@ -226,6 +233,6 @@ export function mixAt(p: number, place: Place): Mix {
     row = a.map((v, i) => (i < 2 ? v * (b[i] / v) ** x : v + (b[i] - v) * x));
   }
   const [cutoff, low, room, level, drums, bass, wall, tune, swell, air, together] = row;
-  const [takar, arus, siteos, pixy] = WORLDS.map((_, i) => (place === "film" ? Math.max(together, presence(i, q)) : together));
-  return { cutoff, low, room, level, gain: { drums, bass, wall, tune, swell, air, takar, arus, siteos, pixy } };
+  const worlds = Object.fromEntries(WORLDS.map((w, i) => [w, place === "film" ? Math.max(together, presence(i, q)) : together])) as Record<World, number>;
+  return { cutoff, low, room, level, gain: { drums, bass, wall, tune, swell, air, ...worlds } };
 }

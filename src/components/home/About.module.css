@@ -156,6 +156,7 @@
     z-index: -1;
     inset: calc(var(--s-7) * -1) 0 0;
     background: linear-gradient(to top, var(--screen) var(--s-6), transparent);
+    mask-image: var(--about-foot);
   }
   .about[data-talking] .lead {
     display: none;
