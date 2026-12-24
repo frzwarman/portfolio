@@ -176,7 +176,7 @@
   }
 }
 
-/* landscape: the machine stands where it stands on the home page, its frame on the poster's foot (Pixy's hangs from the top edge) */
+/* landscape: the machine stands where its still has it, the still's frame on the poster's foot (Pixy's hangs from the top edge) */
 @media (aspect-ratio >= 8/7) and (width >= 60rem) {
   .world {
     display: block;

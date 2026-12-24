@@ -54,7 +54,7 @@
 .figure .spot:active {
   cursor: grabbing;
 }
-/* "!": he has noticed */
+/* "!": the hi was heard */
 .notice {
   position: absolute;
   left: var(--about-notice-x);
@@ -200,7 +200,7 @@
 .talk {
   position: relative;
   z-index: 2;
-  min-height: var(--about-talk-h); /* the room is kept: nothing under it moves as the talk opens */
+  min-height: var(--about-talk-h); /* the room is kept through the whole talk. At work the box is small (data-over): the hi alone makes it grow */
 }
 /* always the same size or larger, like the text box of a game: the line on top, the keys at the foot */
 .box {
@@ -216,10 +216,10 @@
   color: var(--screen-ink);
   font: 400 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
 }
-/* said goodbye: only a line and a way back, so the room is seen */
+/* they are at work: only a line and the way to say hi, so the room is seen */
 .talk[data-over],
 .talk[data-over] .box {
-  min-height: 0;
+  min-height: var(--about-desk-h);
 }
 .box:focus {
   outline: none;
@@ -381,6 +381,18 @@
   .reply[data-asked]:hover .cap {
     border-color: currentColor;
     color: inherit;
+  }
+}
+/* the one thing to do while they work: a filled key, like the page's own */
+.talk[data-over] .reply {
+  background: var(--bone);
+  color: var(--soot);
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .talk[data-over] .reply:hover {
+    background: var(--soot-panel);
+    color: var(--ink);
   }
 }
 .reply:active .cap {
@@ -599,7 +611,7 @@
     transition-delay: var(--about-leave);
   }
   .notice {
-    animation: notice var(--about-notice-dur) var(--ease-bounce) var(--about-notice-wait) both;
+    animation: notice var(--about-notice-dur) var(--ease-bounce) both;
   }
   .spots .spot::before,
   .label {
@@ -610,13 +622,14 @@
   .spots[data-live] .beacon::after {
     animation: ping var(--about-ping) var(--ease-paper) infinite;
   }
-  .talk:not([data-still]) .box {
+  /* not while the film's print still stands in for the room: they make their entrance as it is shown */
+  :global(#about:not([data-waiting])) .talk:not([data-still]) .box {
     animation: open var(--dur-pop) var(--ease-out-soft) both;
   }
-  .talk:not([data-still]) .word {
+  :global(#about:not([data-waiting])) .talk:not([data-still]) .word {
     animation: word var(--dur-software-l) var(--ease-out-soft) calc(var(--i) / var(--n) * var(--about-words)) both;
   }
-  .talk:not([data-still]) .replies > li {
+  :global(#about:not([data-waiting])) .talk:not([data-still]) .replies > li {
     animation: word var(--dur-software-l) var(--ease-out-soft) calc(var(--about-words) / 2 + var(--i) * var(--about-reply-step)) both;
   }
   .cap {
@@ -652,8 +665,12 @@
     transform: translateY(40%) scale(0.4);
   }
   30%,
-  to {
+  65% {
     opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
     transform: none;
   }
 }

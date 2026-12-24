@@ -15,7 +15,7 @@
  * and snaps straight to p on the first frame, after ?p=, on every relayout (resize) and when the tab or the stage
  * comes back into view, and on a jump (JUMP). Only the picture follows; onProgress reports the raw p for the text and the Touch Bar.
  *
- * One jump is not a cut: a click on an in-page link (keys 1 to 5 click the Touch Bar's) that lands in a project. The
+ * One jump is not a cut: a click on an in-page link (keys 1 to 4 click the Touch Bar's) that lands in a project. The
  * picture starts at that project's number key and plays forward to the scroll, slower than it follows (its world
  * stands after --laptop-replay), so the visitor always sees the world open. The next scroll takes over.
  * Whenever the picture passes a number key's beat forwards, the window gets the CHORD event (film.ts).
@@ -57,8 +57,7 @@ export type StageMode = "poster" | "live" | "stills";
  * Projects a named anchor of the show file ("win.takar.tl", "chip", ...) for the frame just drawn into
  * out = [xCss, yCss, ndcDepth, clipW], in CSS px from the canvas's top-left. True when there is a live scene, the
  * anchor exists and the point is in front of the eye. An anchor goes where its part goes, play included, but for the
- * words' ("word.takar.tl"): those stay put while the caps hop. False too while another part covers it. It does nothing
- * until it is called.
+ * words' ("word.takar.tl"): those stay put while the caps hop. It does nothing until it is called.
  */
 export type AnchorFn = (name: string, out: Float32Array) => boolean;
 
@@ -107,9 +106,11 @@ export const SLOW_GAP_MS = 2 * (1000 / 60);
  * A scroll that moves p this far in one event is a jump (a Touch Bar key, an anchor, Home or End), not a scrub: the
  * picture cuts instead of rushing through every beat on the way. A hard flick moves far less per event.
  */
-export const JUMP = 0.044;
+export const JUMP = 0.05;
 /** Devices that report this much memory or less get the stills. */
 export const LOW_MEMORY_GB = 2;
+/** What is read after the film: its sections, and the prints in Earlier work. */
+const BELOW = "#about, #earlier, #earlier li, #contact";
 /** The film has ended this many px of scroll before its end: a link to the next section lands a hair short of it. */
 const END_PX = 0.5;
 /** The most a canvas of w x h CSS pixels may be sharpened: to 2880 x 1800 in all, so that a bigger window gets a softer picture, not a slower one. Never under 1. */
@@ -234,6 +235,7 @@ export function mountStage(o: StageOptions): () => void {
   let p = 0;
   let across = 0; // the page's width when the layout was last read
   let part: StepId | null = null; // in flow: the step in the middle of the screen
+  let below: { el: Element; top: number } | null = null; // after the film: the one of BELOW in the middle of the screen, and where its top edge is
   let drawnP = NaN; // p of the last frame handled; NaN forces the next one
   let tau = 0; // --laptop-follow in seconds; 0 snaps
   const spring = new Float64Array(2); // the picture's progress and its speed
@@ -312,7 +314,7 @@ export function mountStage(o: StageOptions): () => void {
 
   const anchor: AnchorFn = (name, out) => {
     const a = mode === "live" && scene ? anchors[name] : undefined;
-    if (!a || !scene || play?.hidden(name)) return false;
+    if (!a || !scene) return false;
     if (play && name.startsWith("word.")) {
       play.home(a.node, a.at, out);
       scene.project(null, out[0], out[1], out[2], out);
@@ -463,6 +465,15 @@ export function mountStage(o: StageOptions): () => void {
     return moved;
   };
 
+  const mark = () => {
+    const el = Array.from(document.querySelectorAll(BELOW)).findLast((e) => e.getBoundingClientRect().top <= window.innerHeight / 2);
+    below = el ? { el, top: el.getBoundingClientRect().top } : null;
+  };
+  /** The film above it is now longer or shorter: what is read stays where it is on the screen. */
+  const stay = () => {
+    if (below) window.scrollBy({ top: below.el.getBoundingClientRect().top - Math.min(below.top, window.innerHeight / 2), behavior: "instant" });
+  };
+
   // on mount and whenever the viewport or a preference changes: the layout may have flipped
   const relayout = () => {
     if (dead) return;
@@ -481,8 +492,9 @@ export function mountStage(o: StageOptions): () => void {
       if (held !== null) {
         window.scrollTo({ top: scrollForProgress(held, pinTop, pinH, stageH), behavior: "instant" });
         held = null;
-      }
+      } else if (was !== layout || pinH !== length) stay(); // and not when a phone's bars come and go: that would stop a flick
       p = progress();
+      if (p >= 1) mark();
       // a new size or a jump: show where the page is, do not travel there. A resize that moved no box (a phone's URL
       // bar showing or hiding: the pin and the stage are sized in svh) leaves the follow alone, mid-flick included.
       if (changed) snap();
@@ -492,7 +504,11 @@ export function mountStage(o: StageOptions): () => void {
     } else {
       cancelAnimationFrame(raf);
       raf = 0;
+      const { height } = pin.getBoundingClientRect();
       if (was !== "flow" && p > 0 && p < 1) steps.find((el) => el.dataset.step === stepAt(p))?.scrollIntoView({ behavior: "instant" });
+      else if (height !== pinH) stay();
+      pinH = height;
+      if (!part) mark();
     }
     report();
   };
@@ -503,17 +519,21 @@ export function mountStage(o: StageOptions): () => void {
       const middle = window.innerHeight / 2;
       const here = steps.map((el) => el.getBoundingClientRect()).findIndex((r) => r.top <= middle && r.bottom > middle);
       part = here < 0 ? null : (steps[here].dataset.step as StepId);
+      if (part) below = null;
+      else mark();
       return;
     }
     const was = p;
     p = progress();
+    if (p < 1) below = null;
+    else mark();
     if (Math.abs(p - was) > JUMP) jump();
     else if (p >= 1) snap(); // nobody sees the picture travel the rest of the way
     else replaying = false; // the visitor scrolls: the picture is theirs again
     linked = false;
     if (p !== drawnP) kick();
   };
-  // the click that a jump comes from. Keys 1 to 5 click the bar's links, so they come this way too
+  // the click that a jump comes from. Keys 1 to 4 click the bar's links, so they come this way too
   const onClick = (e: MouseEvent) => {
     linked = e.target instanceof Element && e.target.closest("a[href*='#']") !== null;
   };
@@ -556,7 +576,7 @@ export function mountStage(o: StageOptions): () => void {
     play.tap(at[0], at[1], e.pointerType === "touch");
     kick();
   };
-  // the visitor's own keyboard: letters only (1 to 5 are the page's), never with a browser shortcut or into a field, and nothing is prevented
+  // the visitor's own keyboard: letters only (1 to 4 are the page's), never with a browser shortcut or into a field, and nothing is prevented
   const onType = (e: KeyboardEvent) => {
     if (layout === "flow" || !play || !liveScene() || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !/^[a-z]$/i.test(e.key)) return;
     if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]")) return;

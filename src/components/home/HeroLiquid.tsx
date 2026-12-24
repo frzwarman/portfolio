@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { BEATS, LENGTH } from "@/laptop/beats";
 import { onFilm, type Frame } from "@/laptop/film";
 import { sharpest } from "@/laptop/stage";
-import { arrived, blown, KEY, night, opened, shock, star, sunk, textAt, turned, walled, WORLDS, type World } from "@/laptop/worlds";
+import { arrived, blown, KEY, night, opened, shock, star, textAt, turned, walled, WORLDS, type World } from "@/laptop/worlds";
+import { HOME, LAND, LEAN, SUN } from "./globe";
 import styles from "./HeroLiquid.module.css";
 import { BLADES } from "./Worlds";
 
@@ -13,6 +15,7 @@ const PRESSURE_STEPS = 8;
 const IDLE = 3000; // ms after the last stir: the ink has thinned below the lightest glyph by then, and what it pushed is back
 const COAST = 4500; // ms the characters go on moving once the film stands still, slower and slower: under five seconds
 const PICTURES = 12; // a second, while they do: character animation goes in steps
+const LINES = 32; // the most boxes of words that the characters keep clear of: a card with more lines gets one round them all
 const WEIGHTS = [200, 400, 700, 900]; // the atlas has a row of each: a shape is shaded by the weight of its letters
 const ASCII = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join("");
 
@@ -26,16 +29,13 @@ type Look = {
   ramp: string;
   /** What its shape is set in. */
   word?: string;
-  /** The characters thin lines are drawn with; without them its shapes are solid, and any character may be on their edge. */
-  line?: string;
 };
 const LOOKS: Record<Ground, Look> = {
   page: { ink: "--bone", ramp: " .:-=+*#%@", word: "PAPERWORK." }, // the word the statement sees replaced: a wall of it, and the burst that tears through
   forma: { ink: "--bone", ramp: " .':iHA", word: "HADIR." }, // the rest of the hall in the dark: "present", which is what a guest book says
   takar: { ink: "--bone", ramp: " .':~*%", word: "LUNCH." }, // steam off the lunch box
   arus: { ink: "--name-arus", ramp: " .-~=+$", word: "_.-~'\"" }, // the water: a wave from its trough to its crest
-  siteos: { ink: "--bone", ramp: " ./<>[]{}#", word: "OPEN." }, // a low sun behind the shop
-  pixy: { ink: "--soot", ramp: " .:oO0@", line: " .'`,-_|/\\!:;" }, // the camera's flash
+  atlas: { ink: "--bone", ramp: " .:-+*oO@", word: "ESCAPE." }, // the Earth: land in letters, and the sea in dots
   night: { ink: "--screen-soft", ramp: " .'+*" }, // stars
 };
 
@@ -142,12 +142,12 @@ void main() {
 const FIELD = {
   // One pixel for each cell of the character grid: which glyph stands in it, how much of the ink shows, the weight, and
   // whether it is a dark letter on a filled cell. Places (q) are in Worlds.module.css's units, from the middle of the stage, y up.
-  cells: `uniform sampler2D uGlyphs, uDye, uStrips;
+  cells: `uniform sampler2D uDye, uStrips, uLand;
 const int ${GROUNDS.map((ground, i) => `${ground.toUpperCase()} = ${i}`).join(", ")};
-uniform int look, count, letters, steps, word[10], ramp[10];
-uniform vec2 cell, res, mid, burstHalf, lens; uniform vec3 sun; uniform vec4 words;
+uniform int look, letters, steps, word[10], ramp[10], lines;
+uniform vec2 cell, res, mid, burstHalf; uniform vec3 earth; uniform vec4 words[${LINES}], edge[16];
 uniform vec4 shard[${SHARDS * 2}]; uniform vec2 spin;
-uniform float u, tall, v, time, pop, front, gone, come, crowded, sea, steam, tone, pale, stars, wall, wallTone;
+uniform float u, tall, svh, time, pop, front, gone, come, crowded, sea, steam, turn, tone, pale, stars, wall, wallTone;
 const float TAU = 6.2831853;
 float hash(float n) { return fract(sin(n * 127.1 + 11.7) * 43758.5453); }
 float hash2(vec2 p) { vec3 a = fract(p.xyx * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
@@ -155,9 +155,6 @@ float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), f.x), f.y);
 }
-// how much of a sixth of a cell a line covers that runs d from its middle; half is half its width
-float line(float d, float halfWide) { return clamp((halfWide - d) / (cell.y / 3. / u) + .5, 0., 1.); }
-
 // the burst at a cell's six samples: each shard is asked once for the whole cell, and only the few that are near it six times
 void burst(vec2 q[6], inout float s[6]) {
   vec2 e[6], m = vec2(0.); float reach = 0.;
@@ -184,26 +181,16 @@ float water(vec2 at) {
   float n = floor((mid.y - sea * u) / cell.y - at.y - .5);
   for (float k = 0.; k < 15. * come; k++) if (k + floor(k * k / 9.) == n) {
     float len = 9. + 2.5 * k, way = mod(k, 2.) * 2. - 1.; // one row runs against the next
-    float x = at.x + floor(way * (v * (1022. + 182. * k) + time * (2. + .4 * k))) + floor(hash(k) * 90.);
+    float x = at.x + floor(way * (svh * (1. + .178082 * k) + time * (2. + .4 * k))) + floor(hash(k) * 90.);
     return noise(vec2(x / len * .8 + k * 3., k * 5.)) < .3 ? 0. : .01 + .99 * (.5 + .5 * sin(x / len * TAU));
   }
   return 0.;
-}
-float disc(vec2 q) { // the sun, heavy at its head; it comes up with its world
-  q = (q - sun.xy) / sun.z; q.y += (1. - come) * 1.5;
-  return length(q) > 1. ? 0. : mix(.26, .84, smoothstep(-.8, .8, q.y));
-}
-float flash(vec2 q) { // fine rays of uneven length out of the lens
-  q -= lens;
-  float r = length(q), n = 44., s = (atan(q.y, q.x) / TAU + .5) * n + v * 9., j = mod(floor(s), n), big = tall > .5 ? 2.1 : 1.;
-  if (r < big * (17. * mix(.9, 1.35, hash(j)) * come + gone * 90.) || r > big * (80. * mix(.35, 1., hash(j + 5.)) * come + gone * 90.)) return 0.;
-  return line(abs(fract(s) - .5) / n * TAU * r, tall > .5 ? .34 : .11);
 }
 float crowd(vec2 q) { // the back of the hall in the dark, lit from the stage: big heads and shoulders, and in the gaps the smaller ones of the row before them; they come in one by one
   q = (q - vec2(0., crowded)) / (tall > .5 ? 2.6 : 1.22);
   for (float k = 0.; k < 2.; k++) {
     float i = floor(q.x / 16.5 + .5 * k), n = i * 7.3 + k * 31., late = clamp(come * 1.7 - hash(n) * .7, 0., 1.);
-    vec2 e = (q - vec2((i + .5 - .5 * k) * 16.5 + 1.2 * (hash(n + 3.) - .5), 2.6 * k - 20. * (1. - late) - 1.4 * hash(n + 9.) - .25 * sin(time * 1.6 + v * 68. + n))) / (1. - .36 * k);
+    vec2 e = (q - vec2((i + .5 - .5 * k) * 16.5 + 1.2 * (hash(n + 3.) - .5), 2.6 * k - 20. * (1. - late) - 1.4 * hash(n + 9.) - .25 * sin(time * 1.6 + svh * .0665362 + n))) / (1. - .36 * k);
     vec2 chest = e + vec2(0., 13.2);
     float head = length(e / vec2(3.5, 4.3)), body = min(length(chest / vec2(7.9, 7.6)), length((e + vec2(0., 5.)) / vec2(1.7, 2.6)));
     if (min(head, body) < 1.) return mix(.4 + .5 * smoothstep(-.5, .9, head < 1. ? dot(e, vec2(-.23, .1)) : dot(chest, vec2(-.1, .07))), .24, k);
@@ -215,21 +202,32 @@ float vapour(vec2 q) { // thick plumes that waver as they climb, and wash out
   float ink = 0., big = tall > .5 ? 1.5 : 1., n = tall > .5 ? 3. : 4., h = (q.y - steam) / (tall > .5 ? 44. : 24.);
   if (h < 0. || h > 1.05 * come) return 0.;
   for (float k = 0.; k < n; k++) {
-    float climb = h * 8. - v * 68. - time * 1.1 + k * 2.4;
+    float climb = h * 8. - svh * .0665362 - time * 1.1 + k * 2.4;
     float x = q.x - mix(-9., 49., (k + .5 + .5 * (hash(k) - .5)) / n) - big * (sin(climb) * (.7 + 2. * h) + sin(climb * .43 + k) * 3. * h);
     float across = abs(x) / (big * (1.6 + 1.2 * hash(k + 2.) + 2.5 * h) * (.45 + 1.1 * noise(vec2(climb * .9, k * 9.))));
     if (across < 1.) ink = max(ink, (1.05 - .9 * h) * (1. - .5 * across * across));
   }
   return ink;
 }
+float day = 0.; // the light on the Earth in this cell, 0 off it
+float ground(vec2 q) { // its land, as globe.ts has it, brighter towards the sun
+  vec2 p = (q - earth.xy) / earth.z; float r = dot(p, p);
+  if (r >= 1.) return 0.;
+  vec3 n = vec3(p, sqrt(1. - r));
+  float east = n.x * ${Math.cos(LEAN).toFixed(4)} + n.y * ${Math.sin(LEAN).toFixed(4)}, north = n.y * ${Math.cos(LEAN).toFixed(4)} - n.x * ${Math.sin(LEAN).toFixed(4)};
+  day = max(0., dot(n, vec3(${SUN.join(", ")})));
+  return step(.5, texture(uLand, vec2(atan(east, n.z) / TAU + .5 + turn, .5 - asin(north) / TAU * 2.)).r) * 1.05 * smoothstep(0., .7, day);
+}
 
 void main() {
   vec2 at = floor(gl_FragCoord.xy), here = (at + .5) * cell;
-  vec2 off = max(words.xy - here, here - words.zw); // small text keeps its ground clear, and a few cells round it
-  float clear = smoothstep(1., 4., max(off.x, off.y) / cell.y);
+  float clear = 1.;
+  for (int i = 0; i < lines; i++) { // small text keeps its ground clear, and a few cells round it
+    vec2 off = max(words[i].xy - here, here - words[i].zw);
+    clear = min(clear, smoothstep(1., look == ATLAS ? 2.5 : 4., max(off.x, off.y) / cell.y));
+  }
   vec3 ink = texture(uDye, here / res).xyz;
   vec2 from = at + floor(ink.yz * res / cell + .5); // the cell whose content the cursor has pushed here
-  bool solid = look == PAGE || look == FORMA || look == TAKAR || look == SITEOS;
 
   float s[6] = float[6](0., 0., 0., 0., 0., 0.), sum = 0., low = 9., top = 0., torn[6]; vec2 q[6];
   for (int i = 0; i < 6; i++) { // two samples across, three down: enough to tell a slash from a corner
@@ -239,12 +237,8 @@ void main() {
   }
   if (look == PAGE && pop > 0.) burst(q, s);
   for (int i = 0; i < 6; i++) {
-    s[i] = torn[i] * (look == PAGE ? s[i] : look == FORMA ? crowd(q[i]) : look == TAKAR ? vapour(q[i]) : look == SITEOS ? disc(q[i]) : look == PIXY ? flash(q[i]) : 0.);
+    s[i] = torn[i] * (look == PAGE ? s[i] : look == FORMA ? crowd(q[i]) : look == TAKAR ? vapour(q[i]) : look == ATLAS ? ground(q[i]) : 0.);
     sum += s[i] / 6.; low = min(low, s[i]); top = max(top, s[i]);
-  }
-  if (look == SITEOS) { // the sun is cut by slats, whole blank rows, more of them towards its foot
-    float row = floor((mid.y + (sun.y + sun.z) * u) / cell.y) - at.y, down = row * cell.y / (2. * sun.z * u);
-    if (down > .34 && mod(row, 4.) < 1. + step(.62, down) + step(.84, down)) sum = 0.;
   }
   if (look == PAGE && sum < .6) {
     float strip = texelFetch(uStrips, ivec2(from), 0).r;
@@ -254,37 +248,29 @@ void main() {
   int glyph = 0, weight = 1; float shows = tone, dark = 0.;
   if (wall > 0. && sum <= 0.) { // the wall of the word, where the burst has not been
     vec2 e = (here - mid) / u / burstHalf;
-    float mist = noise(vec2(at.x / 30. + time * .15, at.y / 11. - time * .08 + v * 34.)), scrap = noise(at / vec2(5., 1.6));
+    float mist = noise(vec2(at.x / 30. + time * .15, at.y / 11. - time * .08 + svh * .0332681)), scrap = noise(at / vec2(5., 1.6));
     float up = smoothstep(0., .22, wall * 1.22 - here.y / res.y); // it rises from the foot, faint at its upper edge
     float whole = smoothstep(0., .3, length(e) + .5 * scrap - pop * .55 - gone * 2.6) * (1. - gone);
     float d = clear * up * whole * (1. - smoothstep(.12, .4, ink.x));
     if (d > .04) { sum = .22; low = 1.; shows = wallTone * d * mix(.2, 1.15, mist) * mix(1.2, .8, here.y / res.y); }
   }
-  if (solid && sum > 0. && low > 0.) { // all of the cell is covered: a letter, as heavy as the shape is bright here
-    glyph = word[int(mod(from.x + (look == SITEOS ? at.y * 2. : floor(hash(at.y) * 10.)), float(letters)))];
+  if (sum > 0. && low > 0.) { // all of the cell is covered: a letter, as heavy as the shape is bright here
+    glyph = word[int(mod(from.x + floor(hash(at.y) * 10.), float(letters)))];
     sum += (hash2(at) - .5) * .16;
     weight = sum > .7 ? 3 : sum > .48 ? 2 : sum > .3 ? 1 : 0;
     shows *= sum > .48 ? 1. : sum > .3 ? .7 : .45;
     if (sum < .14) glyph = 14; // a dot
     if (look == PAGE && sum > .92) dark = 1.;
-  } else if (sum > 0. && (solid || top > .3)) { // an edge or a line: the glyph whose own ink lies most like it
-    if (solid) { // it is covered in six places or not: the answer for each way that can be is ready
-      int covered = 0;
-      for (int k = 0; k < 6; k++) if (s[k] > .001) covered |= 1 << k;
-      glyph = int(texelFetch(uGlyphs, ivec2(covered, look), 0).r); weight = top > .6 || (look != FORMA && look != TAKAR) ? 3 : 1; shows *= top > .5 ? 1. : .55;
-    } else {
-      vec4 a = vec4(s[0], s[1], s[2], s[3]) / top; vec2 b = vec2(s[4], s[5]) / top;
-      float best = 1e9;
-      for (int g = 0; g < count; g++) {
-        vec4 has = texelFetch(uGlyphs, ivec2(g * 2, look), 0) - a, rest = texelFetch(uGlyphs, ivec2(g * 2 + 1, look), 0);
-        vec2 more = rest.xy - b;
-        float miss = dot(has, has) + dot(more, more);
-        if (miss < best) { best = miss; glyph = int(rest.z); }
-      }
-    }
+  } else if (sum > 0.) { // an edge: the glyph whose own ink lies most like it, for the way its six places are covered
+    int covered = 0;
+    for (int k = 0; k < 6; k++) if (s[k] > .001) covered |= 1 << k;
+    glyph = int(edge[covered >> 2][covered & 3]); weight = top > .6 || look == PAGE ? 3 : 1; shows *= top > .5 ? 1. : .55;
   } else if (look == ARUS) {
     float h = water(from) * step(.5, clear);
     if (h > 0.) glyph = word[int(h * float(letters) * .999)];
+  } else if (look == ATLAS) { // the sea
+    float d = torn[0] * smoothstep(0., .6, day);
+    if (d > .02) { glyph = 14; shows *= .8 * d; }
   }
   if (glyph == 0) { // nothing stands here but what the cursor has drawn; at night it lights more stars
     float d = clear * (1. - exp(-3. * ink.x)), h = hash2(at);
@@ -293,7 +279,7 @@ void main() {
   }
   o = vec4(float(glyph) / 255., shows, float(weight) / 255., dark);
 }`,
-  // the glyphs themselves. The ground that opens over another is cut to the pixel as its poster is: a box with round corners, or the lens's circle
+  // the glyphs themselves. The ground that opens over another is cut to the pixel as its poster is: a box with round corners, or the night's circle
   show: `uniform sampler2D uAtlas, uUnder, uOver; uniform vec2 cell; uniform vec4 opening; uniform float corner; uniform vec3 inkUnder, inkOver;
 void main() {
   ivec2 size = ivec2(cell), p = ivec2(gl_FragCoord.xy), at = p / size, px = p - at * size;
@@ -305,11 +291,28 @@ void main() {
 }`,
 };
 
+/**
+ * The Earth at v, in the posters' units from the middle of the stage: its middle, y up, and its radius; and the meridian in
+ * its middle, in whole turns. The world opens on its horizon, and from there it falls away to its place behind the machine.
+ * It turns under a plane that flies west: half way through the hold Jakarta is in the middle.
+ */
+export function earthAt(v: number, [x, y, r]: number[]) {
+  const left = 1 - opened("atlas", v);
+  const far = r * (1 + 2 * left);
+  return {
+    earth: [x * (1 - left), (y + r) * (1 - left) + 5 * left - far, far],
+    turn: HOME + ((BEATS.atlas + BEATS["atlas.hold"]) / 2 - v) * LENGTH * 0.0012 + 0.35 * left,
+  };
+}
+
+/** How far the Earth has come in over the ground of Atlas's words once they are gone (textAt), in lines of characters: one for each hundredth of a screen. */
+export const risen = (v: number) => Math.max(0, v - BEATS["atlas.hold"] - (BEATS.takeoff - BEATS["atlas.hold"]) * 0.3) * LENGTH;
+
 type Pass = keyof typeof FLUID | keyof typeof FIELD;
 type Values = Record<string, number | number[] | WebGLTexture>;
 type Target = { tex: WebGLTexture; fbo: WebGLFramebuffer; w: number; h: number };
 type Pair = { read: Target; write: Target };
-const NOWHERE = [-1e5, -1e5, -1e5, -1e5];
+const NOWHERE = [[-1e5, -1e5, -1e5, -1e5]];
 const codes = (text = " ") => Array.from(text, (x) => x.charCodeAt(0) - 32);
 
 /** Draws the field on c for as long as show(true) stands. Null where the browser cannot: the posters keep their still ones. */
@@ -322,7 +325,7 @@ function mountField(c: HTMLCanvasElement, pin: HTMLElement) {
 
   // ---- GL plumbing (init runs again after a lost context comes back) -----------------------------------------------
   let programs: Partial<Record<Pass, { program: WebGLProgram; put: Record<string, (x: number[]) => void> }>>;
-  let atlas: WebGLTexture, glyphs: WebGLTexture, torn: WebGLTexture, dry: Target;
+  let atlas: WebGLTexture, map: WebGLTexture, torn: WebGLTexture, dry: Target;
   let grid: Target[] = [];
   let vel: Pair | undefined, dye: Pair, prs: Pair, div: Target, crl: Target;
   const texture = () => {
@@ -387,8 +390,10 @@ function mountField(c: HTMLCanvasElement, pin: HTMLElement) {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(0);
     atlas = texture();
-    glyphs = texture();
     torn = texture();
+    map = texture(); // smooth between two places, so a coast is no staircase, and round the Earth without an end
+    for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, name, value);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, LAND.cols, LAND.rows, 0, gl.RED, gl.UNSIGNED_BYTE, LAND.map);
     dry = target(1, 1, false);
     grid = [];
     vel = undefined;
@@ -441,14 +446,13 @@ function mountField(c: HTMLCanvasElement, pin: HTMLElement) {
     const g = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
     g.font = font(400);
     const cw = Math.max(2, Math.round(g.measureText("M").width));
-    const rows = GROUNDS.map((ground) => {
+    for (const ground of GROUNDS) {
       // paint each token colour into a pixel and read it back: works for oklch too
       g.fillStyle = cs.getPropertyValue(LOOKS[ground].ink).trim();
       g.fillRect(0, 0, 1, 1);
       inks[ground] = Array.from(g.getImageData(0, 0, 1, 1).data.slice(0, 3), (x) => x / 255);
       tones[ground] = num(`--fluid-tone-${ground}`) || 1;
-      return Array.from(LOOKS[ground].line ?? ASCII);
-    });
+    }
     g.canvas.width = cw * ASCII.length;
     g.canvas.height = ch * WEIGHTS.length;
     g.fillStyle = "#fff";
@@ -467,45 +471,35 @@ function mountField(c: HTMLCanvasElement, pin: HTMLElement) {
     gl.bindTexture(gl.TEXTURE_2D, atlas);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, g.canvas);
 
-    // and where in its cell each glyph has its ink, in two parts across and three down: what an edge or a line is matched with
-    const { data } = g.getImageData(0, 0, g.canvas.width, g.canvas.height);
-    const part = (i: number, row: number, k: number) => {
+    // and which glyph stands best on the edge of a shape: the heaviest row's, by where in its cell its ink is, in two parts
+    // across and three down, for each way that those six can be covered
+    const { data } = g.getImageData(0, (WEIGHTS.length - 1) * ch, g.canvas.width, ch);
+    const part = (i: number, k: number) => {
       let sum = 0;
       let n = 0;
       for (let y = Math.floor((Math.floor(k / 2) * ch) / 3); y < Math.floor(((Math.floor(k / 2) + 1) * ch) / 3); y++)
-        for (let x = Math.floor(((k % 2) * cw) / 2); x < Math.floor((((k % 2) + 1) * cw) / 2); x++, n++) sum += data[((row * ch + y) * g.canvas.width + i * cw + x) * 4 + 3];
+        for (let x = Math.floor(((k % 2) * cw) / 2); x < Math.floor((((k % 2) + 1) * cw) / 2); x++, n++) sum += data[(y * g.canvas.width + i * cw + x) * 4 + 3];
       return sum / n / 255;
     };
-    const has = new Float32Array(rows.length * ASCII.length * 8);
-    rows.forEach((row, r) => {
-      const thin = Boolean(LOOKS[GROUNDS[r]].line);
-      const inked = row.map((glyph) => Array.from({ length: 6 }, (_, k) => part(ASCII.indexOf(glyph), thin ? 1 : 3, k)));
-      const at = r * ASCII.length * 8;
-      // a line is matched in the shader, by where it runs
-      if (thin) return inked.forEach((ink, i) => has.set([...ink.map((x) => x / Math.max(...ink, 1e-6)), ASCII.indexOf(row[i])], at + i * 8));
-      // a solid edge here, by how much it covers too: the best glyph for each way the six parts can be covered
-      const most = Math.max(...inked.flat());
-      for (let covered = 0; covered < 64; covered++) {
-        const miss = inked.map((ink) => ink.reduce((sum, x, k) => sum + (x / most - ((covered >> k) & 1)) ** 2, 0));
-        has[at + covered * 4] = miss.indexOf(Math.min(...miss));
-      }
+    const inked = Array.from(ASCII, (_, i) => Array.from({ length: 6 }, (_, k) => part(i, k)));
+    const most = Math.max(...inked.flat());
+    const edge = Array.from({ length: 64 }, (_, covered) => {
+      const miss = inked.map((ink) => ink.reduce((sum, x, k) => sum + (x / most - ((covered >> k) & 1)) ** 2, 0));
+      return miss.indexOf(Math.min(...miss));
     });
-    gl.bindTexture(gl.TEXTURE_2D, glyphs);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, ASCII.length * 2, rows.length, 0, gl.RGBA, gl.FLOAT, has);
 
     // where the shapes are, in the posters' own numbers (Worlds.module.css), y up
     const u = Math.min(w, stage * num("--pic-ratio")) / 100;
     const tall = matchMedia("(aspect-ratio < 8/7)").matches;
-    const r = num("--siteos-sun") / 2;
     place = {
+      edge,
       cell: [cw, ch],
       res: [c.width, c.height],
       mid: [c.width / 2, (h - stage / 2) * dpr],
       u: u * dpr,
       tall: Number(tall),
       burstHalf: [num("--star-w") / 2, num("--star-h") / 2],
-      sun: [num("--siteos-sun-x") - 50 + r, -num("--siteos-sun-y") - r, r],
-      lens: [num("--lens-x"), -num("--lens-y")],
+      earth: [num("--atlas-earth-x"), -num("--atlas-earth-y"), num("--atlas-earth") / 2],
       crowded: num("--forma-crowd"),
       sea: num("--arus-sea"),
       steam: num("--takar-steam"),
@@ -515,8 +509,9 @@ function mountField(c: HTMLCanvasElement, pin: HTMLElement) {
     };
     hole = (over) => {
       if (over === "night") {
-        const r = (night(v) * num("--lens-full") * Math.hypot(w, h)) / Math.SQRT2 / 100;
-        return { opening: [w / 2 + num("--night-x") * u, h - stage / 2 - num("--night-y") * u, r, r].map((x) => x * dpr), corner: r * dpr };
+        const r = (night(v) * num("--night-full") * Math.hypot(w, h)) / Math.SQRT2 / 100;
+        const own = Math.min(w, stage * num("--night-ratio")) / 100;
+        return { opening: [w / 2 + num("--night-x") * own, h - stage / 2 - num("--night-y") * own, r, r].map((x) => x * dpr), corner: r * dpr };
       }
       const k = 1 - opened(over as World, v);
       const half = (tall ? KEY.tall : KEY.wide) * 50 * u;
@@ -572,8 +567,8 @@ function mountField(c: HTMLCanvasElement, pin: HTMLElement) {
   let time = 0; // what moves without it, in seconds
   let wet = false; // there is ink on the ground
   let blank = true; // nothing is on the canvas
-  /** The box round a step's small text, out to the side of the stage it stands at, in the canvas's own pixels from its lower left. The docks do not move, so it is read once. */
-  const words = new Map<string, number[]>();
+  /** The ground a step's small text keeps clear: a box round it, out to the side of the stage it stands at, in the canvas's own pixels from its lower left. The docks do not move, so it is read once. */
+  const words = new Map<string, number[][]>();
   const wordsOf = (step: string) => {
     let at = words.get(step);
     if (at) return at;
@@ -581,7 +576,15 @@ function mountField(c: HTMLCanvasElement, pin: HTMLElement) {
     // asked for while the words are still to come: put for a moment where they will show (LaptopHero.module.css)
     const dock = lines[0]?.closest<HTMLElement>("[data-step] > div");
     if (dock) Object.assign(dock.style, { transition: "none", position: "fixed", marginTop: "0" });
-    const boxes = lines.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 1);
+    const range = document.createRange();
+    /** An element's text, line by line, without what is only there to be heard. */
+    const each = (node: Node): DOMRect[] => {
+      if (node instanceof Element) return node.getBoundingClientRect().width > 1 ? Array.from(node.childNodes).flatMap(each) : [];
+      range.selectNode(node);
+      return Array.from(range.getClientRects());
+    };
+    const own = step === "atlas"; // its Earth comes up close beside the words: every line has its own box, open to the left and upwards
+    const boxes = (own ? lines.flatMap(each) : lines.map((el) => el.getBoundingClientRect())).filter((r) => r.width > 1);
     if (dock) Object.assign(dock.style, { transition: "", position: "", marginTop: "" });
     at = NOWHERE;
     if (boxes.length) {
@@ -590,13 +593,15 @@ function mountField(c: HTMLCanvasElement, pin: HTMLElement) {
       const left = (Math.min(...boxes.map((r) => r.left)) - all.left) * k;
       const right = (Math.max(...boxes.map((r) => r.right)) - all.left) * k;
       const atLeft = left < c.width - right;
-      at = [atLeft ? -1e5 : left, (all.bottom - Math.max(...boxes.map((r) => r.bottom))) * k, atLeft ? right : 1e5, (all.bottom - Math.min(...boxes.map((r) => r.top))) * k];
+      at = own && boxes.length <= LINES
+        ? boxes.map((r) => [-1e5, (all.bottom - r.bottom) * k, (r.right - all.left) * k, 1e5])
+        : [[atLeft ? -1e5 : left, (all.bottom - Math.max(...boxes.map((r) => r.bottom))) * k, atLeft ? right : 1e5, (all.bottom - Math.min(...boxes.map((r) => r.top))) * k]];
     }
     words.set(step, at);
     return at;
   };
   const cells = (ground: Ground, to: Target) => {
-    const { word, line, ramp } = LOOKS[ground];
+    const { word, ramp } = LOOKS[ground];
     const gone = blown(v);
     if (ground === "page") {
       gl.bindTexture(gl.TEXTURE_2D, torn);
@@ -605,14 +610,17 @@ function mountField(c: HTMLCanvasElement, pin: HTMLElement) {
     }
     const world = ground === "page" || ground === "night" ? null : ground;
     const come = world ? 1 - (1 - arrived(world, v)) ** 3 : 1;
+    // the Earth is where Atlas's words are not: whole before they come, and when they are gone it comes up from the lower right
+    const free = ground === "page" ? (textAt(v) === "intro" && walled(v) <= 0 ? wordsOf("intro") : NOWHERE) : ground === "atlas" && v < BEATS.atlas && textAt(v) !== ground ? NOWHERE : wordsOf(world ?? "outro");
+    const rise = ground === "atlas" ? risen(v) * place.cell[1] : 0;
     pass("cells", to, {
       ...place,
-      uGlyphs: glyphs, uDye: wet ? dye.read.tex : dry.tex, uStrips: torn, ...(ground === "page" && { shard: shards(gone, time) }),
-      look: GROUNDS.indexOf(ground), count: (line ?? ASCII).length, word: codes(word), letters: word?.length ?? 1, ramp: codes(ramp), steps: ramp.length,
-      v, time, pop: star(v), spin: [Math.cos(turned(v)), Math.sin(turned(v))], front: shock(v), come,
-      gone: world === "pixy" ? sunk(v) - 1 + come : gone,
+      uDye: wet ? dye.read.tex : dry.tex, uStrips: torn, uLand: map, ...(ground === "page" && { shard: shards(gone, time) }),
+      look: GROUNDS.indexOf(ground), word: codes(word), letters: word?.length ?? 1, ramp: codes(ramp), steps: ramp.length,
+      svh: v * LENGTH, time, pop: star(v), spin: [Math.cos(turned(v)), Math.sin(turned(v))], front: shock(v), come, gone,
+      ...(ground === "atlas" && earthAt(v, place.earth as number[])),
       wall: ground === "page" ? walled(v) : 0,
-      tone: tones[ground], words: ground === "page" ? (textAt(v) === "intro" && walled(v) <= 0 ? wordsOf("intro") : NOWHERE) : wordsOf(world ?? "outro"),
+      tone: tones[ground], words: free.flatMap(([l, b, r, t]) => [l, b + rise, r - rise, t]), lines: free.length,
     });
   };
   const draw = () => {
@@ -626,7 +634,7 @@ function mountField(c: HTMLCanvasElement, pin: HTMLElement) {
     if (over) cells(over, grid[1]);
     pass("show", null, {
       uAtlas: atlas, uUnder: grid[0].tex, uOver: grid[1].tex, cell: place.cell, inkUnder: inks[under], inkOver: inks[over ?? under],
-      ...(over ? hole(over) : { opening: NOWHERE, corner: 0 }),
+      ...(over ? hole(over) : { opening: NOWHERE[0], corner: 0 }),
     });
   };
 

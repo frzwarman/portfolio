@@ -60,7 +60,7 @@ function fakeScene(canvas: HTMLCanvasElement, opts: SceneOptions): FakeScene {
 }
 
 /** A play that writes down what the stage tells it. `moving` is how many steps from now it has something to draw. */
-type FakePlay = Play & { calls: unknown[][]; steps: number[]; moving: number; covered: string };
+type FakePlay = Play & { calls: unknown[][]; steps: number[]; moving: number };
 function fakePlay(): FakePlay {
   const calls: unknown[][] = [];
   const note = (name: string) => (...args: unknown[]) => void calls.push([name, ...args]);
@@ -68,12 +68,10 @@ function fakePlay(): FakePlay {
     calls,
     steps: [],
     moving: 0,
-    covered: "",
     size: note("size"), hand: note("hand"), tap: note("tap"), leave: note("leave"), watch: note("watch"),
     type: note("type"), trick: note("trick"), number: note("number"), nudge: () => {},
     step: (dt) => (play.steps.push(dt), play.moving-- > 0),
     home: (node, at, out) => out.set([node, at[0], at[1]]),
-    hidden: (anchor) => anchor === play.covered,
   };
   return play;
 }
@@ -372,6 +370,36 @@ describe("mountStage, pinned", () => {
       resize(500 + (y ? 100 : 200));
     }
     expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("keeps the room where it stands when the window changes: each px of height makes the film above it nine px longer", async () => {
+    let film = RANGE;
+    const about = document.body.appendChild(document.createElement("section"));
+    about.id = "about";
+    about.getBoundingClientRect = () => ({ top: film - window.scrollY }) as DOMRect;
+    Object.defineProperty(window, "scrollY", { value: film, configurable: true, writable: true }); // the address led to it: no scroll to hear of
+    const m = await live();
+    const by = vi.fn((to: ScrollToOptions) => scrollTo(window.scrollY + to.top!));
+    vi.stubGlobal("scrollBy", by);
+    const resize = (height: number, layout: string) => {
+      film = (layout === "flow" ? 4 : LENGTH / 100) * height;
+      m.pin.style.setProperty("--laptop-layout", layout);
+      m.stage.getBoundingClientRect = () => ({ top: 0, height, width: STAGE_W }) as DOMRect;
+      m.pin.getBoundingClientRect = () => ({ top: -window.scrollY, height: film + height, width: STAGE_W }) as DOMRect;
+      window.dispatchEvent(new Event("resize"));
+    };
+    for (const into of [0, 40]) {
+      if (into) scrollTo(film + into);
+      for (const [height, layout] of [[1000, "wide"], [500, "wide"], [500, "flow"], [700, "flow"], [900, "wide"]] as const) {
+        resize(height, layout);
+        expect(about.getBoundingClientRect().top, `${height} ${layout}`).toBeCloseTo(-into, 6);
+      }
+    }
+    // a phone's bars come and go in the middle of a flick, and change no length: the page is the finger's
+    by.mockClear();
+    Object.defineProperty(window, "scrollY", { value: film + 90, configurable: true, writable: true });
+    window.dispatchEvent(new Event("resize"));
+    expect(by).not.toHaveBeenCalled();
   });
 
   it("draws no more than 2880 x 1800 pixels, and never fewer than the window has", async () => {
@@ -998,7 +1026,7 @@ describe("mountStage, the laptop as a toy", () => {
     it("sounds a number key's chord, and presses it, whenever the picture passes it forwards", async () => {
       const m = await tokens(); // no smoothing: the picture is the scroll
       const step = (p: number) => (scrollTo(RANGE * p), frames(1000));
-      const key = BEATS["siteos.key"];
+      const key = BEATS["atlas.key"];
       step(key - 0.02); // a cut
       expect(heard).toEqual([]);
       step(key + 0.01);
@@ -1089,14 +1117,12 @@ describe("mountStage, the laptop as a toy", () => {
     expect(calls.at(-1)).toEqual(["trick", "arus"]);
   });
 
-  it("keeps a word's button on the caps' own places, and hides what a part covers", async () => {
+  it("keeps a word's button on the caps' own places", async () => {
     const m = await tokens();
     const anchor = m.onProgress.mock.lastCall![2];
     const out = new Float32Array(4);
     expect(anchor("word.takar.tl", out)).toBe(true);
     expect(Array.from(out)).toEqual([-1, 9 + 1 + 2, 0.5, 1]); // home's answer, projected from the world
-    m.plays[0].covered = "win.takar.tl";
-    expect(anchor("win.takar.tl", out)).toBe(false);
   });
 
   it(`switches the toy off, and not the film, after ${SLOW_RUN} slow frames in a row in which it moved`, async () => {

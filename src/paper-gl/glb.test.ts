@@ -297,36 +297,37 @@ describe("worldMatrices", () => {
 describe("mbp13.glb", () => {
   it("has what the laptop scene relies on", () => {
     const m = load("mbp13");
-    expect(m.nodes).toHaveLength(151);
-    expect(m.nodes[nodeIndex(m, "Lp_LidPivot")].children).toHaveLength(21);
+    expect(m.nodes).toHaveLength(149);
+    expect(m.nodes[nodeIndex(m, "Lp_LidPivot")].children).toHaveLength(20);
     expect(nodeIndex(m, "Lp_TopCase")).toBeGreaterThanOrEqual(0);
     // the boot screen rides the lid: a cover over the windows, the mark, and the progress bar's track and fill
     const lid = nodeIndex(m, "Lp_LidPivot");
     for (const name of ["Lp_BootCover", "Lp_BootMark", "Lp_BootTrack", "Lp_BootFill"]) expect(m.nodes[nodeIndex(m, name)]?.parent, name).toBe(lid);
-    expect(m.prims).toHaveLength(299);
-    expect(m.materials).toHaveLength(65);
+    expect(m.prims).toHaveLength(295);
+    expect(m.materials).toHaveLength(62);
+    expect(new Set(m.prims.map((p) => p.material)).size).toBe(62);
     for (const p of m.prims) {
       expect(p.normal).not.toBeNull();
       expect(Math.max(...Array.from(p.index))).toBeLessThan(p.position.length / 3);
     }
     expect(m.materials.some((x) => x.metallic > 0.5)).toBe(true);
     expect(m.materials.some((x) => x.emissive.some((v) => v > 0))).toBe(true);
-    // Twelve WebP images: the five lid stickers and the print sheet are base colours, the five app windows and the ballot are emissive.
-    expect(m.images.map((x) => x.mime)).toEqual(Array(12).fill("image/webp"));
+    // Ten WebP images: the four lid stickers and the print sheet are base colours, the four app windows and the ballot are emissive.
+    expect(m.images.map((x) => x.mime)).toEqual(Array(10).fill("image/webp"));
     const names = (k: "image" | "emissiveImage") => m.materials.filter((x) => x[k] !== null).map((x) => x.name).sort();
-    expect(names("image").filter((n) => /^Lp_Stk/.test(n))).toEqual(["Lp_StkMat_arus", "Lp_StkMat_forma", "Lp_StkMat_pixy", "Lp_StkMat_siteos", "Lp_StkMat_takar"]);
-    expect(names("emissiveImage")).toEqual(["Lp_BallotMat", "Lp_WinMat_arus", "Lp_WinMat_forma", "Lp_WinMat_pixy", "Lp_WinMat_siteos", "Lp_WinMat_takar"]);
+    expect(names("image").filter((n) => /^Lp_Stk/.test(n))).toEqual(["Lp_StkMat_arus", "Lp_StkMat_atlas", "Lp_StkMat_forma", "Lp_StkMat_takar"]);
+    expect(names("emissiveImage")).toEqual(["Lp_BallotMat", "Lp_WinMat_arus", "Lp_WinMat_atlas", "Lp_WinMat_forma", "Lp_WinMat_takar"]);
     const used = m.materials.flatMap((x) => [x.image, x.emissiveImage]).filter((i) => i !== null);
-    expect(new Set(used).size).toBe(12);
+    expect(new Set(used).size).toBe(10);
   });
 
   it("has each project's sticker cut out on the lid: a plate and a smaller picture on it, whole and face up", () => {
     const m = load("mbp13");
     const flat = (v: ArrayLike<number>, i: number) => [v[i * 3], v[i * 3 + 2]];
     const turn = (a: number[], b: number[]) => (a[1] * b[0] - a[0] * b[1]) / 2; // positive when it faces up
-    const lid = m.prims.filter((p) => p.node === nodeIndex(m, "Lp_LidShell"));
-    const across = Math.max(...lid.flatMap((p) => Array.from(p.position).filter((_, i) => i % 3 === 0)));
-    for (const slug of ["forma", "takar", "arus", "siteos", "pixy"]) {
+    const shell = nodeIndex(m, "Lp_LidShell"), lid = m.prims.filter((p) => p.node === shell);
+    const [across, , deep] = [0, 1, 2].map((k) => Math.max(...lid.flatMap((p) => Array.from(p.position).filter((_, i) => i % 3 === k))));
+    for (const slug of ["forma", "takar", "arus", "atlas"]) {
       const at = nodeIndex(m, `Lp_Stk_${slug}`);
       const [plate, picture] = ["Lp_StkEdge", `Lp_StkMat_${slug}`].map((name) => {
         const { position, index } = m.prims.find((p) => p.node === at && p.material.name === name)!;
@@ -342,7 +343,10 @@ describe("mbp13.glb", () => {
           filled += area;
         }
         expect(filled / Math.abs(outline), slug).toBeCloseTo(1, 4);
-        for (let i = 0; i < n; i++) expect(Math.abs(m.nodes[at].t[0] + position[i * 3]), slug).toBeLessThan(across);
+        for (let i = 0; i < n; i++) {
+          expect(Math.abs(m.nodes[at].t[0] + position[i * 3]), slug).toBeLessThan(across);
+          expect(Math.abs(m.nodes[at].t[2] + position[i * 3 + 2] - m.nodes[shell].t[2]), slug).toBeLessThan(deep);
+        }
         return { filled, y: position[1] };
       });
       expect(plate.filled, slug).toBeGreaterThan(picture.filled);
@@ -378,9 +382,9 @@ describe("mbp13.glb", () => {
     expect(Array.from(one.position)).toEqual(Array.from(other.position));
   });
 
-  it("has esc and 1 to 5 in the tokens' colours, black or bone caps for the rest, and a legend on each that can be read", () => {
+  it("has esc and 1 to 4 in the tokens' colours, black or bone caps for the rest, and a legend on each that can be read", () => {
     const m = load("mbp13");
-    const worlds: Record<string, string> = { esc: "blood", r0_01: "indelible", r0_02: "oxblood", r0_03: "abyss", r0_04: "slate", r0_05: "ash" };
+    const worlds: Record<string, string> = { esc: "blood", r0_01: "indelible", r0_02: "oxblood", r0_03: "abyss", r0_04: "slate" };
     const light = ([r, g, b]: number[]) => 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
     const keys = m.nodes.flatMap((n, node) => (n.name.startsWith("Lp_Key_") ? [{ key: n.name.slice(7), mats: m.prims.filter((p) => p.node === node).map((p) => p.material) }] : []));
     for (const { key, mats: [cap, legend] } of keys) {
@@ -390,7 +394,7 @@ describe("mbp13.glb", () => {
       const [a, b] = [light(cap.color), light(legend.color)];
       expect(Math.max(a, b) / Math.min(a, b), key).toBeGreaterThan(4.5);
     }
-    expect(keys.filter(({ key }) => worlds[key])).toHaveLength(6);
+    expect(keys.filter(({ key }) => worlds[key])).toHaveLength(5);
     const ink = m.materials.find(({ name }) => name === "Lp_Ink")!; // the voter's ink on the end of esc
     linear("indelible", 18).forEach((v, i) => expect(ink.color[i]).toBeCloseTo(v, 4));
     expect(keys.filter(({ mats }) => !mats[1])).toHaveLength(1);

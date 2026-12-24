@@ -7,7 +7,7 @@ import NotFound, { metadata as notFoundMetadata } from "@/app/not-found";
 import sitemap from "@/app/sitemap";
 import { Header } from "@/components/site/Header";
 import { caseStudies } from "@/config/case-studies";
-import { contacts, projects, siteUrl } from "@/config/portfolio";
+import { contacts, siteUrl, studies } from "@/config/portfolio";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
 
 const sectionIds = ["overview", "problem", "constraints", "architecture", "hard-problem", "decisions", "failure-states", "performance", "result"];
 
-describe.each(projects.map((project) => [project.slug, project] as const))("case study %s", (slug, project) => {
+describe.each(studies.map((project) => [project.slug, project] as const))("case study %s", (slug, project) => {
   it("renders one h1 with the product name and the nine sections, and a tenth where a study has more recordings", () => {
     const { container } = render(<ProjectPage params={{ slug }} />);
     const h1s = screen.getAllByRole("heading", { level: 1 });
@@ -40,6 +40,13 @@ describe.each(projects.map((project) => [project.slug, project] as const))("case
     for (const id of sectionIds) expect(container.querySelector(`main section#${id}`)).toBeInTheDocument();
   });
 
+  it("marks what the product says in Indonesian, so that it is not read out as English", () => {
+    const { container } = render(<ProjectPage params={{ slug }} />);
+    const said = Array.from(container.querySelectorAll('main [lang="id"]'), (el) => el.textContent);
+    expect(said).toHaveLength(slug === "forma" || slug === "takar" ? 5 : 0);
+    if (slug === "takar") expect(said).toContain("3 belum tersinkron");
+  });
+
   it("links at least three sources inside the product repository", () => {
     const { container } = render(<ProjectPage params={{ slug }} />);
     const sources = Array.from(container.querySelectorAll<HTMLAnchorElement>(".case-sources a"));
@@ -49,7 +56,7 @@ describe.each(projects.map((project) => [project.slug, project] as const))("case
 
   it("ends on the next study, in its own face, and an email link", () => {
     render(<ProjectPage params={{ slug }} />);
-    const next = projects[(projects.indexOf(project) + 1) % projects.length];
+    const next = studies[(studies.indexOf(project) + 1) % studies.length];
     const ending = screen.getByRole("navigation", { name: "Case study" });
     const nextLink = within(ending).getByRole("link", { name: `Next case study ${next.name}` });
     expect(nextLink).toHaveAttribute("href", `/projects/${next.slug}`);
@@ -66,7 +73,8 @@ describe.each(projects.map((project) => [project.slug, project] as const))("case
     const { container } = render(<ProjectPage params={{ slug }} />);
     expect((container.querySelector(".case-study") as HTMLElement).style.getPropertyValue("--case-face")).toBe(`var(--f-${slug})`);
     expect(screen.getByRole("heading", { level: 1 }).style.getPropertyValue("view-transition-name")).toBe(`name-${slug}`);
-    expect(container.querySelector(".case-hero img")).toHaveAccessibleName(expect.stringContaining(project.name));
+    expect(container.querySelector(".case-hero img")).toHaveAccessibleName(expect.stringMatching(new RegExp(`^${project.name} on the screen of an? `)));
+    expect(container.querySelector(".case-caps")!.textContent).toMatch(/^[A-Z]{4,5}esc$/); // its word, a world of the film or not
   });
 
   it("ends on a band of its own tone: the name's first letter behind the result, for the eye only", () => {
@@ -250,7 +258,7 @@ describe("Takar case study", () => {
   it("plays the kitchen recording in the hard-problem section", () => {
     const { container } = render(<ProjectPage params={{ slug: "takar" }} />);
     const video = container.querySelector("#hard-problem video")!;
-    const { clip } = projects.find((p) => p.slug === "takar")!;
+    const { clip } = studies.find((p) => p.slug === "takar")!;
     expect(video).toHaveAttribute("poster", `${clip!.src}.jpg`);
     expect(video).not.toHaveAttribute("autoplay");
     expect((video as HTMLVideoElement).muted).toBe(true);
@@ -310,15 +318,14 @@ describe("Takar case study", () => {
     expect(generateMetadata({ params: { slug: "takar" } }).title).toBe("Takar: Local-first restaurant system");
   });
 
-  it.each(["meja", "unknown-project", "constructor"])("returns not-found for unpublished slug %s", (slug) => {
+  it.each(["atlas", "meja", "unknown-project", "constructor"])("returns not-found for unpublished slug %s", (slug) => {
     expect(() => ProjectPage({ params: { slug } })).toThrow("NEXT_NOT_FOUND");
     expect(generateMetadata({ params: { slug } }).robots).toEqual({ index: false });
   });
 
-  it("sets the canonical URL and lists the five case studies, not Meja, in the sitemap", () => {
+  it("sets the canonical URL and lists the five case studies, not Meja or Atlas, in the sitemap", () => {
     expect(generateMetadata({ params: { slug: "takar" } }).alternates?.canonical).toBe(`${siteUrl}/projects/takar`);
     const urls = sitemap().map(({ url }) => url);
     expect(urls).toEqual([siteUrl, `${siteUrl}/lab`, ...["forma", "takar", "arus", "siteos", "pixy"].map((slug) => `${siteUrl}/projects/${slug}`)]);
-    expect(urls).not.toContain(`${siteUrl}/projects/meja`);
   });
 });

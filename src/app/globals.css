@@ -108,7 +108,7 @@ a:not([class]):active {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important; /* a short one would still be a frame late: what is measured after a change must be its end */
     scroll-behavior: auto !important;
   }
 }

@@ -41,7 +41,7 @@ const studies = [
   {
     id: "fold",
     title: "Fold",
-    line: "A shop banner modelled and rigged in Blender, read from a 19 KB glTF file by its own loader and folded on its crease by the same WebGL2 code, with no 3D library.",
+    line: "A shop banner modeled and rigged in Blender, read from a 19 KB glTF file by its own loader and folded on its crease by the same WebGL2 code, with no 3D library.",
     body: <Fold />,
   },
   {
@@ -74,8 +74,8 @@ export default function LabPage({ searchParams }: Props) {
         <header className={s.head}>
           <h2 id="laptop-title">The whole film, one slider</h2>
           <p>
-            The home page&apos;s laptop, without the scroll: begun in Blender, most of its parts rebuilt by script, merged from 299 primitives into 13 draw calls (15 with its shadows),
-            lit by a baked studio panorama and one lamp, in raw WebGL2.
+            The home page&apos;s laptop, without the scroll: begun in Blender, most of its parts rebuilt by script, merged from 295 primitives into 11 draw calls (13 with its shadows),
+            lit by a baked studio panorama and one lamp, in raw WebGL2. The Earth behind Atlas has its credit <a href="/#atlas">on Atlas&apos;s card</a>.
           </p>
         </header>
         <Laptop />

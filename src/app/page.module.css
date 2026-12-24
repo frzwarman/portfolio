@@ -1,66 +1,82 @@
 /*
   Earlier work: the wall at night, straight after the room. The pieces with a recording hang there as large instant
-  prints, like the film's last one; the ones with only a repository are their names, set big. Under them the Earth comes up
-  (Atlas.module.css).
+  prints, like the film's last one; a piece without one is its name, set big.
 */
 .earlier {
   position: relative;
+  isolation: isolate; /* the prints' order is their own: the sound's switch goes over all of them */
   overflow: clip;
   background: var(--screen);
   color: var(--screen-ink);
 }
 .earlierInner {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); /* the heading stands in what the first print leaves free */
   margin-inline: var(--gutter);
-  padding-block: var(--s-10) calc(var(--atlas-sky) + var(--s-8)); /* the Earth of the next scene comes up here */
+  padding-block: var(--s-10);
 }
 .earlierHead {
-  grid-area: 1 / 1 / 2 / 6;
+  grid-area: 1 / 1;
 }
 .heading {
-  font: 400 var(--t-display)/var(--lh-display) var(--f-chunk);
+  font: 400 var(--earlier-name)/var(--lh-display) var(--f-chunk);
   letter-spacing: var(--tr-h1);
 }
 .earlierLead {
   max-width: var(--measure-cap);
-  margin-top: var(--s-4);
+  margin: var(--s-4) var(--s-5) 0 0;
   font: 400 var(--t-body)/var(--lh-body) var(--f-sans);
+  text-wrap: balance;
   color: var(--screen-soft);
 }
 
-/* one list: the prints overlap down the wall, first right, then left, then right again; then one row for each name.
-   Each print lies over the next one's picture, never over a foot, which has the words */
+/* one list, hung right, left, right down the wall. Each print lies over the next one's picture and never over a foot, which
+   has the words. The two products hang near: big, the second under the first. The others hang further back, each beside
+   the one before, with its foot starting where that one ends */
 .tiles {
   grid-area: 1 / 1 / 2 / -1;
   display: grid;
-  grid-template-columns: subgrid;
 }
 .tile {
-  position: relative;
-}
-.reel {
   --tilt: var(--sticker-tilt-alt);
-  z-index: 3;
-  grid-column: 6 / -1;
-  transform: rotate(var(--tilt));
+  justify-self: end;
+  width: var(--earlier-w);
+  margin-top: var(--earlier-lap-right);
 }
-.reel:nth-child(2) {
+.tile:nth-child(even) {
   --tilt: var(--sticker-tilt);
-  z-index: 2;
-  grid-column: 1 / 8;
+  justify-self: start;
+  margin-top: var(--earlier-lap-left);
+}
+.tile.near {
+  width: var(--earlier-w-near);
   margin-top: var(--earlier-lap);
 }
-.reel:nth-child(3) {
-  z-index: 1;
-  grid-column: 6 / -1;
-  margin-top: var(--earlier-lap);
+.tile.type {
+  margin-top: var(--earlier-lap-name);
+}
+.tile:first-child {
+  margin-top: 0;
+}
+.tile,
+.anchor {
+  scroll-margin-top: var(--s-7);
+}
+.anchor {
+  position: absolute;
+}
+/* the tile hangs straight and still, for the links that lead to it and the hand over it; its card is what tilts and falls */
+.card {
+  position: relative;
+  z-index: var(--over);
 }
 .reel .card {
+  container-type: inline-size;
   padding: var(--earlier-frame) var(--earlier-frame) 0;
   background: var(--bone);
   box-shadow: var(--earlier-drop);
   color: var(--soot);
+  transform: rotate(var(--tilt));
 }
 /* the picture is black and white, as from a copier, until it plays: colour is for what is alive. The filter keeps the
    loop's button inside, so all of it goes over the print's link and lets the hand through to it */
@@ -69,7 +85,6 @@
   z-index: 1;
   overflow: hidden;
   pointer-events: none;
-  background: var(--soot);
   filter: var(--earlier-grey);
 }
 .screen:has([data-playing]),
@@ -88,11 +103,15 @@
   aspect-ratio: var(--work-shot-ratio);
   object-fit: cover;
 }
-/* the recording lies over its poster picture, transparent until it has a frame */
+/* the recording lies over its poster picture, transparent until it has a frame. The picture is a hair smaller: on a tilted
+   print its edge would look out from under a frame of another colour, as a line */
 .loopVideo {
   position: absolute;
   inset: 0;
   height: 100%;
+}
+.loop:not(.loopVideo) {
+  clip-path: inset(var(--hair));
 }
 /* on a touch screen the loop starts on its own, so it can be paused: the film window's small round sticker in a
    full-size target, in the picture's corner and above the print's link. With a pointer it only plays under the hand or
@@ -137,20 +156,29 @@
   }
 }
 
-/* the print's foot: its name and note on the left, its links on the right */
+/* the print's foot: its name, its note and its links; on a wide print the links stand on the right */
 .reel .body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 var(--s-6);
-  align-items: end;
   padding: var(--s-4) var(--s-2) var(--s-5);
 }
-.reel .links {
-  grid-area: 1 / 2 / 3 / 3;
+@container (width >= 44rem) {
+  .reel .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--s-6);
+    align-items: end;
+  }
+  .reel .links {
+    grid-area: 1 / 2 / 3 / 3;
+  }
 }
 .name {
+  width: fit-content; /* a product's flies to its study's title as large as it is written */
   font: 400 var(--t-h2)/var(--lh-head) var(--f-chunk);
   letter-spacing: var(--tr-h3);
+}
+/* only the pressed print sends its name: a study ends on the next product's name, and the other one would fly there */
+.near:not(:hover, :focus-within) .name {
+  view-transition-name: none !important;
 }
 /* the display face has no é, only an e and an accent: they stand in for the real letter, which stays in the text at no size */
 @supports (content: "e" / "") {
@@ -171,22 +199,9 @@
 }
 .note {
   font: 400 var(--t-body-sm)/var(--lh-body) var(--f-sans);
-}
-.type {
-  grid-column: 1 / -1;
-}
-.type:nth-child(4) {
-  margin-top: var(--s-9);
-}
-.type .body {
-  display: grid;
-  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
-  gap: 0 var(--s-6);
-  align-items: end;
-  padding-block: var(--s-4);
+  text-wrap: balance;
 }
 .type .name {
-  grid-row: 1 / 3;
   font-size: var(--earlier-name);
   line-height: var(--lh-display);
 }
@@ -219,7 +234,7 @@
   width: var(--icon);
   height: var(--icon);
 }
-/* the first link (the live site, else the source) covers the whole piece; a second link and the loop's button sit above it */
+/* the first link covers the whole piece; the others and the loop's button sit above it */
 .whole::after {
   content: "";
   position: absolute;
@@ -232,6 +247,7 @@
 .whole:focus-visible::after {
   outline: var(--stroke-3) solid var(--bone);
   outline-offset: var(--stroke-3);
+  box-shadow: 0 0 0 calc(var(--stroke-3) * 3) var(--soot); /* dark on both sides of it: it may lie over another print */
 }
 .type:focus-within .name {
   text-shadow: var(--echo);
@@ -244,28 +260,35 @@
 
 /* a print straightens under the hand or the keyboard. Only the keyboard brings it to the front, for its whole ring: under
    the hand it would lie over the links of the one before, and stay there */
-.tile:has(:focus-visible) {
-  z-index: 4;
+.card:has(:focus-visible) {
+  z-index: 9;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .reel {
+  .reel .card {
     transition: transform var(--dur-pop) var(--ease-bounce);
   }
   .screen {
     transition: filter var(--dur-software-l) var(--ease-software-ui);
   }
-  .reel:hover,
-  .reel:focus-within {
+  .reel:hover .card,
+  .reel:focus-within .card {
     transform: rotate(0deg) scale(var(--earlier-near));
+  }
+  /* straight, a print has left the hand that lies on one of its corners: its link reaches further meanwhile, or it would
+     tilt back, straighten again and so on for as long as the hand rests there */
+  @media (hover: hover) {
+    .reel:hover .whole:not(:focus-visible)::after {
+      inset: calc(-1 * var(--s-6));
+    }
   }
   /* they fall into place turning, like the film's last print */
   @supports (animation-timeline: view()) {
-    .reel {
+    .reel .card {
       animation: hang linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 90%;
     }
-    .reel:nth-child(2) {
+    .reel:nth-child(even) .card {
       animation-name: hang-left;
     }
   }
@@ -283,10 +306,9 @@
   }
 }
 
-/* narrower: the heading, then the prints one over the other, each as wide as the screen */
-@media (width < 64rem) {
-  .earlierInner,
-  .tiles {
+/* a phone: the heading, then the prints one over the other */
+@media (width < 45rem) {
+  .earlierInner {
     grid-template-columns: minmax(0, 1fr);
   }
   .earlierHead,
@@ -294,28 +316,7 @@
     grid-area: auto;
   }
   .tiles {
-    margin-top: var(--s-8);
-  }
-  .reel,
-  .reel:nth-child(2),
-  .reel:nth-child(3) {
-    grid-column: 1;
-  }
-  .reel:nth-child(n + 2) {
-    margin-top: var(--s-6);
-  }
-}
-@media (width < 40rem) {
-  .reel .body,
-  .type .body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .reel .links,
-  .type .name {
-    grid-area: auto;
-  }
-  .reel .body {
-    padding-bottom: var(--s-3);
+    margin-top: var(--s-7);
   }
 }
 

@@ -152,6 +152,14 @@
   }
 }
 
+/* narrower than any phone: the visitor has larger letters or zooms in, and one row would stick out of the page */
+@media (width < 20rem) {
+  .header,
+  .list {
+    flex-wrap: wrap;
+  }
+}
+
 /* the owner's display face on everything that is a name, a button or a label; running text stays in the sans */
 .name {
   font-family: var(--f-chunk); /* the italic cut */

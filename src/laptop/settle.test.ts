@@ -5,9 +5,9 @@ import { BEATS } from "./beats";
 import { goal, grey, mountSettle } from "./settle";
 import { textAt } from "./worlds";
 
-const LEAD = 0.0396; // --laptop-lead-leave
-const stops = [BEATS.bang, BEATS.forma, BEATS.takar, BEATS.arus, BEATS.siteos, BEATS.pixy, BEATS.fold, BEATS.room];
-const lasts = [LEAD, BEATS["bang.hold"], BEATS["forma.hold"], BEATS["takar.hold"], BEATS["arus.hold"], BEATS["siteos.hold"], BEATS["pixy.hold"], BEATS.end];
+const LEAD = 0.045; // --laptop-lead-leave
+const stops = [BEATS.bang, BEATS.forma, BEATS.takar, BEATS.arus, BEATS.atlas, BEATS.fold, BEATS.room];
+const lasts = [LEAD, BEATS["bang.hold"], BEATS["forma.hold"], BEATS["takar.hold"], BEATS["arus.hold"], BEATS["atlas.hold"], BEATS.end];
 
 describe("goal", () => {
   it("leaves every place with words alone, and gives every other place one to go to", () => {

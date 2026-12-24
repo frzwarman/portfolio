@@ -2,8 +2,9 @@ import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BEATS } from "@/laptop/beats";
 import { tellFilm } from "@/laptop/film";
-import { night, opened, star, walled, WORLDS } from "@/laptop/worlds";
-import { groundsAt, HeroLiquid, keep, shards, strips } from "./HeroLiquid";
+import { night, opened, star, textAt, walled, WORLDS } from "@/laptop/worlds";
+import { HOME, LAND, LEAN, SUN } from "./globe";
+import { earthAt, groundsAt, HeroLiquid, keep, risen, shards, strips } from "./HeroLiquid";
 
 const ASKED = [["word[0]", "INT"], ["ramp[0]", "INT"], ["wall", "FLOAT"]];
 /** A WebGL2 that draws nothing: its constants are their own names, and it keeps what it was told. */
@@ -11,11 +12,13 @@ function fakeGl() {
   const shaders: string[] = [];
   const drawArrays = vi.fn();
   const getExtension = vi.fn(() => ({}));
+  const texImage2D = vi.fn();
   const told: Record<string, number[][]> = {};
   const tell = (name: string, x: number[]) => void (told[name] ??= []).push(x);
   const known: Record<string, unknown> = {
     drawArrays,
     getExtension,
+    texImage2D,
     shaderSource: (_: unknown, source: string) => shaders.push(source),
     getProgramParameter: (_: unknown, what: string) => (what === "ACTIVE_UNIFORMS" ? ASKED.length : true),
     getActiveUniform: (_: unknown, i: number) => ({ name: ASKED[i][0], type: ASKED[i][1] }),
@@ -24,7 +27,7 @@ function fakeGl() {
     uniform1fv: tell,
   };
   const gl = new Proxy({}, { get: (_, key: string) => known[key] ?? (key === key.toUpperCase() ? key : () => ({})) });
-  return { gl, shaders, drawArrays, getExtension, told };
+  return { gl, shaders, drawArrays, getExtension, texImage2D, told };
 }
 const pen = new Proxy({} as Record<string, unknown>, {
   get: (own, key: string) =>
@@ -145,10 +148,33 @@ describe("HeroLiquid", () => {
       expect(groundsAt(BEATS[`${w}.hold`])).toEqual([w, null]);
       under = w;
     }
-    const falling = BEATS.shutter + (BEATS.fold - BEATS.shutter) / 4;
+    const falling = BEATS.takeoff + (BEATS.fold - BEATS.takeoff) / 4;
     expect(night(falling)).toBeLessThan(1);
-    expect(groundsAt(falling)).toEqual(["pixy", "night"]);
+    expect(groundsAt(falling)).toEqual(["atlas", "night"]);
     expect(groundsAt(1)).toEqual(["night", null]);
+  });
+
+  it("draws the Earth from the still globe's own map, tilt and light", async () => {
+    const { gl, shaders, texImage2D } = fakeGl();
+    await stage(gl);
+    expect(texImage2D).toHaveBeenCalledWith("TEXTURE_2D", 0, "R8", LAND.cols, LAND.rows, 0, "RED", "UNSIGNED_BYTE", LAND.map);
+    const cells = shaders.find((source) => source.includes("uLand"));
+    for (const x of [Math.cos(LEAN).toFixed(4), Math.sin(LEAN).toFixed(4), SUN.join(", ")]) expect(cells).toContain(x);
+  });
+
+  it("opens Atlas on the Earth's horizon and turns it one way, with Jakarta in the middle half way through the hold", () => {
+    const place = [23.5, -2, 36]; // where the tokens put it: its middle, y up, and its radius
+    expect(earthAt((BEATS.atlas + BEATS["atlas.hold"]) / 2, place)).toEqual({ earth: place, turn: HOME });
+    const { earth: [x, y, r] } = earthAt(BEATS["atlas.key"], place);
+    expect(x).toBe(0);
+    expect(r).toBeGreaterThan(place[2] * 2);
+    expect(y + r).toBeCloseTo(5); // its top, just over the key that the world opens out of
+    const turns = Array.from({ length: 60 }, (_, i) => earthAt(BEATS["atlas.key"] + ((BEATS.fold - BEATS["atlas.key"]) * i) / 59, place).turn);
+    for (let i = 1; i < turns.length; i++) expect(turns[i]).toBeLessThan(turns[i - 1]);
+  });
+
+  it("brings the Earth in over the ground of Atlas's words only once they are gone", () => {
+    for (let v = BEATS.atlas; v < BEATS.takeoff; v += 0.0003) expect(risen(v) > 0, `${v}`).toBe(textAt(v) !== "atlas");
   });
 
   it("throws the burst's shards and strips outwards, and keeps the strips on the grid", () => {

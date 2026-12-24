@@ -89,11 +89,11 @@
    so the page has its height from the start and nothing further down moves as they arrive. An iPhone from before iOS 17
    cannot tell whether scripts run, and it is one of those that jump: only a page known to have none gives the room up */
 .panel:empty {
-  min-height: var(--about-talk-h);
+  min-height: var(--about-desk-h);
 }
 @media (width < 40rem), (width < 80rem) and (aspect-ratio < 1) {
   .panel:empty {
-    min-height: calc(var(--about-talk-h) + var(--about-things-h));
+    min-height: calc(var(--about-desk-h) + var(--about-things-h));
   }
 }
 @media (scripting: none) {
@@ -138,14 +138,13 @@
     pointer-events: auto;
   }
 }
-/* narrower: the title and the talk share the column under the picture, the title's line until they speak */
+/* narrower: the title and the talk share the column under the picture, the title's line until they turn round and speak */
 @media (width < 64rem), (aspect-ratio < 1) {
   .title {
     position: relative;
     left: auto;
     grid-row: 2;
     width: auto;
-    height: calc(var(--about-title-lift) * -1);
     margin-top: var(--about-title-lift);
     padding-inline: var(--gutter);
   }
@@ -157,6 +156,12 @@
     inset: calc(var(--s-7) * -1) 0 0;
     background: linear-gradient(to top, var(--screen) var(--s-6), transparent);
     mask-image: var(--about-foot);
+  }
+  .heading {
+    height: calc(var(--about-title-lift) * -1);
+  }
+  .lead {
+    margin-bottom: var(--s-6); /* the name stands up from the talk's edge */
   }
   .about[data-talking] .lead {
     display: none;

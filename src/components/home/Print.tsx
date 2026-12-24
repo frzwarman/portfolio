@@ -53,7 +53,7 @@ export function Print() {
 
     const off = onFilm(({ p, v }) => {
       // the picture is fetched on the way to the last world, not with the first screen
-      if (v > BEATS.siteos && !picture.hasAttribute("src")) {
+      if (v > BEATS.arus && !picture.hasAttribute("src")) {
         picture.setAttribute("srcset", `${ROOM.small} 960w, ${ROOM.src} ${ROOM.width}w`);
         picture.setAttribute("src", ROOM.src);
       }

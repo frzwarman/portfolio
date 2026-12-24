@@ -2,11 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BEATS, LENGTH, STEPS } from "./beats";
-import { arrived, dropped, grown, night, opened, star, sunk, textAt, WORD, worldAt, WORLDS } from "./worlds";
+import { arrived, dropped, grown, night, opened, star, textAt, WORD, worldAt, WORLDS } from "./worlds";
 
 const steps = Array.from({ length: 1801 }, (_, i) => i / 1800);
 
-describe("the five worlds", () => {
+describe("the four worlds", () => {
   it("each opens from its key to its arrival, and covers the stage before its object is complete", () => {
     for (const w of WORLDS) {
       expect(opened(w, BEATS[`${w}.key`])).toBe(0);
@@ -22,15 +22,10 @@ describe("the five worlds", () => {
       steps.slice(1).forEach((v, i) => expect(f(v)).toBeGreaterThanOrEqual(f(steps[i])));
   });
 
-  it("Pixy's key opens in its own pink: the sun comes up after that, stands through the hold and sets", () => {
-    for (const v of steps) if (opened("pixy", v) < 0.8) expect(sunk(v), String(v)).toBe(1);
-    expect([BEATS.pixy, BEATS["pixy.hold"], BEATS.fold].map(sunk)).toEqual([0, 0, 1]);
-  });
-
   it("are held one at a time, and the night comes after the last", () => {
     expect(worldAt(BEATS.bang)).toBeNull();
     for (const w of WORLDS) for (const v of [BEATS[w], BEATS[`${w}.hold`]]) expect(worldAt(v)).toBe(w);
-    expect(night(BEATS["pixy.hold"])).toBe(0);
+    expect(night(BEATS.takeoff)).toBe(0); // the plane is a point by then: night opens out of it
     expect(night(BEATS.fold)).toBe(1);
     expect(worldAt(BEATS.fold)).toBeNull();
     expect(grown(1)).toBe(1);
@@ -54,7 +49,7 @@ describe("the words", () => {
   it("come in the order of the track, each once, with a cut between projects", () => {
     const seen = steps.map(textAt).filter((t, i, all) => t !== all[i - 1]);
     expect(seen.filter(Boolean)).toEqual(STEPS.map((s) => s.id));
-    expect(seen).toEqual(["intro", "", "work", "", "forma", "", "takar", "", "arus", "", "siteos", "", "pixy", "", "outro", ""]);
+    expect(seen).toEqual(["intro", "", "work", "", "forma", "", "takar", "", "arus", "", "atlas", "", "outro", ""]);
   });
 
   it("signed on each object can be spelled with the laptop's own caps, every letter once", () => {
@@ -62,6 +57,9 @@ describe("the words", () => {
   });
 });
 
-it("the pin's length in CSS is the film's", () => {
-  expect(readFileSync(join(process.cwd(), "src/styles/tokens.css"), "utf8")).toContain(`--laptop-len: ${LENGTH}svh`);
+it("the pin's length in CSS is the film's, and the statement's last word falls while the machine boots", () => {
+  const css = readFileSync(join(process.cwd(), "src/styles/tokens.css"), "utf8");
+  expect(css).toContain(`--laptop-len: ${LENGTH}svh`);
+  expect(css).toContain(`--laptop-last-leave: ${BEATS.open.toFixed(4)};`);
+  expect(css).toContain(`--laptop-last-gone: ${BEATS.booted.toFixed(4)};`);
 });

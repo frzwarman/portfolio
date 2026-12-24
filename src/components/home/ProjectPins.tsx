@@ -8,7 +8,8 @@ import s from "./LaptopStage.module.css";
 /**
  * A link to each project, laid over something of its own in the picture: its scattered window (`win`) or its sticker on
  * the shut lid (`stk`). Its name tag, in the project's face and colour, stays square to the screen beside it. The
- * links are there, and in the tab order, only while `when` says so and the scene is live.
+ * links are there, and in the tab order, only while `when` says so and the scene is live. An earlier one lies over a later
+ * one: Atlas's plane lies aslant on the lid, and the empty corners of its box reach over its neighbours.
  */
 export function ProjectPins({ of, when, on }: { of: "win" | "stk"; when: (v: number) => boolean; on: Overlays }) {
   const layer = useRef<HTMLDivElement>(null);
@@ -38,8 +39,8 @@ export function ProjectPins({ of, when, on }: { of: "win" | "stk"; when: (v: num
 
   return (
     <div ref={layer} className={`${s.pins} ${s[of]}`} data-pins={of}>
-      {projects.map((project) => [
-        <a key={project.slug} className={s.pin} href={`/#${project.slug}`} data-pin={project.slug} aria-label={`Go to ${project.name}`} style={{ visibility: "hidden" }}>
+      {projects.map((project, i) => [
+        <a key={project.slug} className={s.pin} href={`/#${project.slug}`} data-pin={project.slug} aria-label={`Go to ${project.name}`} style={{ visibility: "hidden", zIndex: -i }}>
           <span className={s.plate} />
         </a>,
         // a big tag looks like something to press, so it is: it presses the link it names

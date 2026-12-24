@@ -4,7 +4,7 @@ import { multiply, nodeIndex, parseGlb, restLocals, TRS, worldMatrices } from "@
 import { lookAt, perspective, projectToCss } from "@/paper-gl/math3d";
 import type { Scene } from "@/paper-gl/scene";
 import { newCamera, prepareShow, sampleCamera, sampleShow, TALL_BELOW } from "@/paper-gl/show";
-import { BEATS } from "./beats";
+import { BEATS, LENGTH } from "./beats";
 import { PART, type PartEvent } from "./film";
 import { BREATH, createPlay, kick, swing } from "./play";
 import { WORD, WORLDS, type World } from "./worlds";
@@ -229,7 +229,7 @@ describe("the pointer in the loose parts", () => {
   });
 
   it("has no hold on a part that is home", () => {
-    const l = laptop(held("siteos"));
+    const l = laptop(held("atlas"));
     l.run();
     l.hand(5, 5);
     l.run();
@@ -323,32 +323,73 @@ describe("a world's trick", () => {
     }
   });
 
-  it("SiteOS: the awning goes up and the app's window under it does not move", () => {
-    const l = laptop(held("siteos"));
+  it("Atlas: the plane goes up in one piece, turns right over, and nothing of it goes into the deck", () => {
+    const l = laptop(held("atlas"));
     l.run();
-    const corners = ["tl", "br"].map((c) => show.anchors[`win.siteos.${c}`]);
-    const corner = () => corners.flatMap(({ node, at }) => Array.from(l.project(node, at[0], at[1], at[2], new Float32Array(4)).subarray(0, 2)));
-    const edge = () => l.project(lid, 0, 0, 0.2, new Float32Array(4))[1]; // the awning's front
-    const [window0, edge0] = [corner(), edge()];
-    l.play.trick("siteos");
-    let most = 0;
-    for (let i = 0; i < 90; i++) {
+    const plane = model.nodes.flatMap(({ name }, i) => (/^Lp_Key_/.test(name) && l.locals[i * TRS + 7] > 0.01 ? [i] : []));
+    expect(plane).toHaveLength(13); // esc A P E, two wings, the keel, two fins, four engines
+    const place = (i: number) => Array.from(l.locals.subarray(i * TRS, i * TRS + 3));
+    const wings = model.prims.filter(({ node }) => plane.includes(node) && node !== esc && !word("atlas").includes(node)); // the others are pressed into the deck on purpose
+    /** How high a point of a cap lies: its place turned by the cap's quaternion. */
+    const height = (i: number, [x, y, z]: number[]) => {
+      const [ty, qx, qy, qz, qw, k] = [1, 3, 4, 5, 6, 7].map((n) => l.locals[i * TRS + n]);
+      return ty + k * (2 * (qx * qy + qw * qz) * x + (1 - 2 * (qx * qx + qz * qz)) * y + 2 * (qy * qz - qw * qx) * z);
+    };
+    const apart = (i: number) => Math.hypot(...place(i).map((q, k) => q - place(esc)[k]));
+    const [apart0, high0] = [plane.map(apart), l.locals[esc * TRS + 1]];
+    l.play.trick("atlas");
+    const low = () => Math.min(...wings.flatMap(({ node, position }) => Array.from({ length: position.length / 3 }, (_, q) => height(node, Array.from(position.subarray(q * 3, q * 3 + 3))))));
+    const rest = low();
+    let most = 0, over = false, lowest = 9;
+    for (let i = 0; i < 180; i++) {
       l.frame();
-      most = Math.max(most, Math.abs(edge() - edge0));
-      corner().forEach((q, k) => expect(q).toBeCloseTo(window0[k], 1));
+      plane.forEach((node, k) => expect(apart(node)).toBeCloseTo(apart0[k], 2)); // a cap dips when it is pressed, no more
+      lowest = Math.min(lowest, low());
+      most = Math.max(most, l.locals[esc * TRS + 1] - high0);
+      over ||= Math.abs(l.locals[esc * TRS + 6]) < 0.2; // half a turn: upside down
     }
-    expect(most).toBeGreaterThan(20);
+    expect(most).toBeGreaterThan(0.09);
+    expect(over).toBe(true);
+    expect(lowest).toBeGreaterThan(rest - 0.0005); // it lies on the deck to begin with
   });
 
-  it("Pixy: what lies over the print hides while it is inside the camera", () => {
-    const l = laptop(held("pixy"));
+  it("Atlas: the plane rolls on, and never flips over in one frame, when the scroll leaves it in the middle of its roll", () => {
+    const upright = (l: ReturnType<typeof laptop>) => Array.from(l.locals.subarray(esc * TRS + 3, esc * TRS + 7));
+    for (const speed of [25, 50, 100]) {
+      const l = laptop(BEATS["atlas.hold"]);
+      l.run();
+      l.play.trick("atlas");
+      l.run(0.3);
+      let most = 0;
+      for (let v = BEATS["atlas.hold"], was = upright(l); v < BEATS.takeoff; ) {
+        l.go((v += speed / LENGTH / 60)); // hundredths of a screen a second
+        const now = upright(l);
+        most = Math.max(most, 2 * Math.acos(Math.min(1, Math.abs(was.reduce((n, q, k) => n + q * now[k], 0)))));
+        was = now;
+      }
+      expect((most * 180) / Math.PI, `${speed}`).toBeLessThan(60);
+    }
+  });
+
+  // the page lays the recording over the picture: a plane that rose in front of the window went behind it
+  it.each([[1440, 810], [1440, 900], [390, 844], [820, 1180]])("Atlas: the plane stays below its window all the way round, at %i x %i", (w, h) => {
+    const l = laptop(held("atlas"), w, h);
     l.run();
-    expect(l.play.hidden("win.pixy.tl")).toBe(false);
-    l.play.trick("pixy");
-    l.run(0.6);
-    expect(l.play.hidden("win.pixy.tl")).toBe(true);
-    l.run();
-    expect(l.play.hidden("win.pixy.tl")).toBe(false);
+    const out = new Float32Array(4);
+    const [bl, br] = ["bl", "br"].map((c) => show.anchors[`win.atlas.${c}`]).map(({ node, at }) => Array.from(l.project(node, at[0], at[1], at[2], out)));
+    const parts = model.prims.filter(({ node }) => model.nodes[node].name.startsWith("Lp_Key_") && l.locals[node * TRS + 7] > 0.01);
+    l.play.trick("atlas");
+    let above = 0;
+    for (let i = 0; i < 150; i++) {
+      l.frame();
+      for (const { node, position } of parts)
+        for (let q = 0; q < position.length; q += 3) {
+          l.project(node, position[q], position[q + 1], position[q + 2], out);
+          const x = out[0], y = out[1];
+          if (x > bl[0] && x < br[0]) above = Math.max(above, bl[1] + ((br[1] - bl[1]) * (x - bl[0])) / (br[0] - bl[0]) - y);
+        }
+    }
+    expect(above).toBeLessThan(1); // px
   });
 });
 

@@ -61,7 +61,7 @@ export function WordKeys({ on }: { on: Overlays }) {
   return (
     <div ref={layer} className={s.words}>
       {WORLDS.map((slug) => (
-        <button key={slug} type="button" className={s.word} data-word={slug} aria-label={`Play the keys: ${WORD[slug]}`} style={{ visibility: "hidden" }} onClick={press(slug)} />
+        <button key={slug} type="button" className={s.word} data-word={slug} aria-label={`Play the keys: ${slug === "atlas" ? "ESC" : ""}${WORD[slug]}`} style={{ visibility: "hidden" }} onClick={press(slug)} />
       ))}
       <span className={s.hint} aria-hidden="true">
         <span>type it</span>

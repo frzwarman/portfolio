@@ -19,13 +19,20 @@ export type ProjectSummary = {
    * gets a new name, and its first frame goes into the laptop's window of that project (tools/glb-set-image.mjs).
    */
   clip?: { src: string; label: string };
+  /** Whose work the recording shows besides the project's own, words and links in turn: the licence asks for it where the recording is. */
+  credit?: readonly (string | { label: string; href: string })[];
+  /** Whether it has a page of its own; without one its card and its window lead to the source. */
   caseStudy: boolean;
 };
 
 export type ArchiveEntry = {
+  /** A product with a case study: its print leads there. */
+  slug?: string;
   name: string;
   note: string;
   href?: string;
+  /** As in ProjectSummary: the live site shows a visitor nothing but its sign-in. */
+  gated?: true;
   /** What its link says when "Visit" does not fit. */
   verb?: string;
   repository?: string;

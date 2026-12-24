@@ -17,14 +17,11 @@
   "arus.key": 476,
   "arus": 510,
   "arus.hold": 566,
-  "siteos.key": 598,
-  "siteos": 632,
-  "siteos.hold": 688,
-  "pixy.key": 720,
-  "pixy": 754,
-  "pixy.hold": 810,
-  "shutter": 834,
-  "fold": 900,
-  "end": 952,
-  "room": 1022
+  "atlas.key": 598,
+  "atlas": 632,
+  "atlas.hold": 688,
+  "takeoff": 722,
+  "fold": 784,
+  "end": 834,
+  "room": 900
 }

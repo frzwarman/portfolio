@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { createElement } from "react";
+import { describe, expect, it, vi } from "vitest";
 import { parseGlb } from "@/paper-gl/glb";
 import { mergePrims } from "@/paper-gl/scene";
 import { takarClip } from "@/turn/clips/takar";
+import { Laptop } from "./Laptop";
 import { EMPTY, KEEP_SENT, sendOldest, take } from "./queue";
 import { LANE_H, LANE_W, lane, lanes } from "./timeline";
 
@@ -71,5 +74,19 @@ describe("the laptop study's line", () => {
     // the scene draws each opaque batch in one call and each blended part on its own, back to front
     const draws = mergePrims(model).batches.reduce((n, b) => n + (b.blend ? b.parts.length : 1), 0);
     expect(Number(m![2])).toBe(draws);
+  });
+});
+
+describe("the laptop study's slider", () => {
+  it("goes to the film's very end, and there Play starts it again", () => {
+    vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
+    render(createElement(Laptop));
+    const slider = screen.getByRole("slider");
+    const [max, step] = ["max", "step"].map((name) => Number(slider.getAttribute(name)));
+    fireEvent.change(slider, { target: { value: Math.floor(max / step) * step } }); // a browser stops at the last whole step
+    expect(slider).toHaveAttribute("aria-valuetext", "100 percent, Shut again");
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    expect(slider).toHaveValue("0");
+    vi.unstubAllGlobals();
   });
 });

@@ -1,13 +1,13 @@
 "use client";
 
 /*
-  The room at night. It begins as the film's last photograph: the person at the desk, seen from behind. Once the picture
-  fills the page they notice the visitor, turn round and talk (AboutTalk.tsx), and the things in the room can be looked
-  at, each a doorway to something true from the config: the frames hold the work, the speaker how it is built, the screens
-  how this page is made, the certificates work and study, the window where the room is, the nightstand the tools. The
-  guitar, the pedals and the lamp have no fact behind them: they play, switch the page's sound and switch the light. This
-  file is all that the page loads up front: it hides the section until the photograph has grown, and fetches the layer
-  late. If that does not arrive, the room stands still and the rest of the page is as it was.
+  The room at night. It begins as the film's last photograph: the person at the desk, seen from behind, coding. There
+  they stay until the visitor says hi; then they turn round and talk (AboutTalk.tsx). The things in the room can be
+  looked at any time, each a doorway to something true from the config: the frames hold the work, the speaker how it is
+  built, the screens how this page is made, the certificates work and study, the window where the room is, the nightstand
+  the tools. The guitar, the pedals and the lamp have no fact behind them: they play, switch the page's sound and switch
+  the light. This file is all that the page loads up front: it hides the section until the photograph has grown, and
+  fetches the layer late. If that does not arrive, the room stands still and the rest of the page is as it was.
 */
 
 import { lazy, Suspense, useEffect, useRef, useState } from "react";

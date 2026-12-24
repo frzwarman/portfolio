@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Fragment, type CSSProperties } from "react";
-import { contacts, education, experience, owner, projects, skills } from "@/config/portfolio";
+import { contacts, education, experience, owner, skills, studies } from "@/config/portfolio";
 import s from "./AboutDesk.module.css";
 
 /*
@@ -26,7 +26,7 @@ const ROOT: Line["ask"] = [
   ["Are you available?", "free"],
 ];
 
-/** The hard part of each product, as its case study tells it, and the product to go on to. */
+/** The hard part of each product with a case study, as it is told there, and the product to go on to. */
 const HARD = [
   ["takar", "In Takar, a tablet cannot tell a lost reply from a lost order. So every resend carries the same id, and the server returns the first result."],
   ["forma", "In Forma, a hall that votes at once. Each phone makes one id and keeps it, and the table takes one vote for an id, so a second tap adds nothing."],
@@ -36,6 +36,7 @@ const HARD = [
 ] as const;
 
 export const TALK: Readonly<Record<string, Line>> = {
+  desk: { say: "Music on, coding. Say hi and I'll turn around.", ask: [["Say hi", "hello"]] },
   hello: { say: `Hi, I'm Fariz. ${owner.statement}`, ask: ROOT },
   more: { say: "What else do you want to know?", ask: ROOT },
   bye: { say: "Say hello any time.", ask: [["Say hi", "more"]] },
@@ -82,7 +83,7 @@ export const TALK: Readonly<Record<string, Line>> = {
   },
 
   how: {
-    say: "I was the sole developer on all five products here. On Forma and Takar, that runs from client to database.",
+    say: "I was the sole developer on all five products that have a case study. On Forma and Takar, that runs from client to database.",
     ask: [
       ["Do you use AI?", "ai"],
       ["What was hard?", "hard-takar"],
@@ -90,7 +91,7 @@ export const TALK: Readonly<Record<string, Line>> = {
     ],
   },
   ai: {
-    say: "Yes, on all five products and on this site. Forma, Takar, SiteOS and Pixy were built with AI coding agents, and their case studies say so.",
+    say: "Yes, on all five and on this site. Forma, Takar, SiteOS and Pixy were built with AI coding agents, and their case studies say so.",
     go: [{ label: "Read Takar's case study", href: "/projects/takar" }],
     ask: [
       ["What was hard?", "hard-takar"],
@@ -106,9 +107,9 @@ export const TALK: Readonly<Record<string, Line>> = {
     ],
   },
 
-  shipped: { say: "Five products. Pick one.", ask: projects.map((p) => [p.name, p.slug] as const) },
+  shipped: { say: "Five products, each with a case study. Pick one.", ask: studies.map((p) => [p.name, p.slug] as const) },
   ...Object.fromEntries(
-    projects.map((p) => [
+    studies.map((p) => [
       p.slug,
       {
         say: p.lead ? `${p.lead} ${p.line}` : `${p.name} ${p.line[0].toLowerCase()}${p.line.slice(1)}`,
@@ -129,16 +130,16 @@ export const TALK: Readonly<Record<string, Line>> = {
         go: [{ label: "Read how it works", href: `/projects/${slug}#hard-problem` }],
         ask: [
           ["Another one", `hard-${HARD[(i + 1) % HARD.length][0]}`],
-          ["Show me the five products", "shipped"],
+          ["Show me the products", "shipped"],
         ],
       } satisfies Line,
     ]),
   ),
   small: {
-    say: "A few earlier pieces, each credited as what it is. One follows a course, one was a take-home exercise.",
+    say: "Four smaller pieces hang beside SiteOS and Pixy, each credited as what it is. One follows a course, one was a take-home exercise.",
     go: [{ label: "See the earlier work", href: "#earlier" }],
     ask: [
-      ["Show me the five products", "shipped"],
+      ["Show me the products", "shipped"],
       ["Are you available?", "free"],
     ],
   },
@@ -163,6 +164,9 @@ export const TALK: Readonly<Record<string, Line>> = {
     ],
   },
 };
+
+/** The two lines said over the shoulder: they are at work, before the visitor's hi and after the goodbye. */
+export const atWork = (at: string) => at === "desk" || at === "bye";
 
 /** A key's cap: the number that says a reply, or esc. */
 export const Cap = ({ children }: { children: string }) => (
@@ -194,17 +198,18 @@ function Way({ go, onLook }: { go: Go; onLook: (id: string) => void }) {
 }
 
 /** One exchange: his line, where it leads, and the replies. Each reply has a number key, 0 goes back to the first questions, esc ends it. */
-export function Talk({ at, asked, onSay, onLook }: { at: string; asked: ReadonlySet<string>; onSay: (to: string, key: number) => void; onLook: (id: string) => void }) {
+export function Talk({ at, here, asked, onSay, onLook }: { at: string; here: boolean; asked: ReadonlySet<string>; onSay: (to: string, key: number) => void; onLook: (id: string) => void }) {
   const { say, go, ask } = TALK[at];
   const words = say.split(" ");
+  const again = (to: string) => !atWork(at) && asked.has(to); // a hi is always a new one
   return (
     <>
       <div className={s.bubble}>
         <p id="about-who" className={s.who}>
           Fariz
         </p>
-        {/* he speaks word by word; read out, it is one sentence, said politely as it changes */}
-        <p className={s.says} aria-live="polite">
+        {/* he speaks word by word; read out, it is one sentence, said politely as it changes, and not to a visitor who is back in the film */}
+        <p className={s.says} aria-live={here ? "polite" : "off"}>
           <span className="sr-only">{say}</span>
           <span key={at} aria-hidden="true" style={{ "--n": words.length } as CSSProperties}>
             {words.map((word, i) => (
@@ -227,14 +232,14 @@ export function Talk({ at, asked, onSay, onLook }: { at: string; asked: Readonly
       <ul key={at} className={s.replies} aria-label="Say">
         {ask.map(([reply, to], i) => (
           <li key={reply} style={{ "--i": i } as CSSProperties}>
-            <button type="button" className={s.reply} data-asked={asked.has(to) || undefined} aria-keyshortcuts={String(i + 1)} onClick={() => onSay(to, i + 1)}>
+            <button type="button" className={s.reply} data-asked={again(to) || undefined} aria-keyshortcuts={String(i + 1)} onClick={() => onSay(to, i + 1)}>
               <Cap>{String(i + 1)}</Cap>
               {reply}
-              {asked.has(to) && <span className="sr-only">, asked before</span>}
+              {again(to) && <span className="sr-only">, asked before</span>}
             </button>
           </li>
         ))}
-        {at !== "bye" && (
+        {!atWork(at) && (
           <li className={s.exits} style={{ "--i": ask.length } as CSSProperties}>
             {ask !== ROOT && (
               <button type="button" className={s.reply} aria-keyshortcuts="0" onClick={() => onSay("more", 0)}>

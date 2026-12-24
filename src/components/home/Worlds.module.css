@@ -1,8 +1,8 @@
 /*
-  The five worlds as posters (Worlds.tsx): behind the laptop on a pinned stage, one per project in the flow layout.
+  The four worlds as posters (Worlds.tsx): behind the laptop on a pinned stage, one per project in the flow layout.
 
   Everything is placed in --u, a hundredth of the width the renderer keeps in frame, from the middle of the stage or
-  from the edge that cuts it, so a waterline, a sun or a name stays with the machine on every screen. The numbers are
+  from the edge that cuts it, so a waterline, a globe or a name stays with the machine on every screen. The numbers are
   tokens ("worlds" in tokens.css), with their own set for tall screens.
 */
 
@@ -74,7 +74,6 @@
 }
 .shape {
   position: absolute;
-  color: var(--world-sun);
   font: 400 1em/1 var(--f-mono);
   letter-spacing: 0;
 }
@@ -156,47 +155,28 @@
   font-size: calc(var(--arus-size) * var(--u));
 }
 
-/* noon in the street: the sun behind the name's last letters */
-.siteos {
-  background: var(--world-siteos);
+/* dusk, up over the Earth: it stands out round the screen, and the name in the free sky beside it */
+.atlas {
+  background: var(--world-atlas);
 }
-.siteos .shape {
-  top: calc(var(--mid) + var(--siteos-sun-y) * var(--u));
-  left: calc(var(--left) + var(--siteos-sun-x) * var(--u));
-  font-size: calc(var(--siteos-sun) * var(--u) / 72 / 0.6);
+.atlas .shape {
+  top: calc(var(--mid) + (var(--atlas-earth-y) - var(--atlas-earth) / 2) * var(--u));
+  left: calc(50cqw + (var(--atlas-earth-x) - var(--atlas-earth) / 2) * var(--u));
+  color: var(--glyph-atlas);
+  font-weight: 700;
+  font-size: calc(var(--atlas-earth) * var(--u) / 100 / 0.6); /* its columns, each 0.6em */
 }
-.siteos .name {
-  top: calc(var(--siteos-y) * var(--u));
-  left: calc(var(--left) + var(--siteos-x) * var(--u));
-  color: var(--name-siteos);
-  font-family: var(--f-siteos);
-  font-weight: 800;
-  font-size: calc(var(--siteos-size) * var(--u));
-}
-
-/* the photo at sunset: the name up the left edge like the lettering on film, the sun behind the camera and clear of the words */
-.pixy {
-  background: var(--world-pixy);
-}
-.pixy .shape {
-  top: calc(var(--mid) + var(--pixy-sun-y) * var(--u));
-  left: calc(var(--left) + var(--pixy-sun-x) * var(--u));
-  color: var(--glyph-pixy);
-  font-size: calc(var(--pixy-sun) * var(--u) / 72 / 0.6);
-}
-.pixy .name {
-  top: calc(var(--h) - 1em);
-  left: 0;
-  transform-origin: 0 100%;
-  translate: calc(1em + var(--pixy-x) * var(--u)) calc(var(--pixy-y) * var(--u));
-  rotate: -90deg;
-  color: var(--carbon);
-  font-family: var(--f-pixy);
-  font-size: min(var(--pixy-size) * var(--u), var(--pixy-long) * var(--h));
+.atlas .name {
+  top: calc(var(--atlas-y) * var(--u));
+  left: calc(var(--left) + var(--atlas-x) * var(--u));
+  color: var(--name-atlas);
+  font-family: var(--f-atlas);
+  font-size: calc(var(--atlas-size) * var(--u));
 }
 
 .night {
-  --lens: calc(50cqw + var(--night-x) * var(--u)) calc(var(--mid) + var(--night-y) * var(--u));
+  --pic-ratio: var(--night-ratio); /* on a tall screen the film's frame is narrower there than its picture */
+  --night-at: calc(50cqw + var(--night-x) * var(--u)) calc(var(--mid) + var(--night-y) * var(--u));
   background: var(--screen);
 }
 
@@ -207,16 +187,9 @@
   }
 }
 
-/* tall screens: Arus stands whole in the water, and Pixy lies flat along the bottom edge */
+/* tall screens: Arus stands whole in the water */
 @media (aspect-ratio < 8/7) {
   .arus .name {
     top: calc(var(--mid) + var(--arus-y) * var(--u));
-  }
-  .pixy .name {
-    top: calc(var(--foot, var(--h)) + var(--pixy-y) * var(--u));
-    left: calc(var(--left) + var(--pixy-x) * var(--u));
-    translate: none;
-    rotate: none;
-    font-size: calc(var(--pixy-size) * var(--u));
   }
 }

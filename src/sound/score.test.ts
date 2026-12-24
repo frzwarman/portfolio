@@ -31,6 +31,17 @@ describe("the harmony", () => {
     for (const n of pitched) if (n.layer !== "bass" && n.layer !== "tune") expect(n.to, `${n.layer} at ${n.from}`).toBeLessThanOrEqual(chordAt(n.from).until);
   });
 
+  it("counts Atlas down and lifts it off at the end of its bars: every note sooner, higher and fainter than the last, and in tune with the next chord, which its echo runs into", () => {
+    for (const { at } of CHORDS) {
+      const run = ticks.slice(at + 16, at + 32).flatMap((t) => notesAt(t).filter((n) => n.layer === "atlas" && n.voice === PLAYER.atlas).map((n) => ({ ...n, from: t })));
+      const steps = (of: (n: (typeof run)[number]) => number) => run.slice(1).map((n, i) => of(n) - of(run[i]));
+      expect(steps((n) => n.from)).toEqual([5, 4, 3, 2, 1]);
+      expect(Math.min(...steps((n) => n.pitch))).toBeGreaterThan(0);
+      expect(Math.max(...steps((n) => n.vel))).toBeLessThan(0);
+      for (const n of run) for (const c of CHORDS) expect(snap(n.pitch, c)).toBe(n.pitch);
+    }
+  });
+
   it("has a note for every part of the machine, and a chord for every number key, that fit whatever is sounding", () => {
     for (const at of CHORDS.flatMap((c) => [c.at, c.at + LOOP])) {
       const pressed = [...ticks.map((i) => noteFor(i, 78, at)), ...[0, 1, 2, 3, 4].map((i) => noteFor(i, 5, at)), noteFor(9, 5, at), noteFor(-1, 0, at), ...WORLDS.flatMap((w) => chordFor(w, at))];
@@ -66,14 +77,19 @@ describe("the mix", () => {
     }
   });
 
-  it("lets the drums and the bass go when the machine comes apart, and gives each world to its own player", () => {
-    for (const beat of [BEATS.bang, BEATS["bang.hold"]]) expect(mixAt(beat, "film").gain).toMatchObject({ drums: 0, bass: 0, swell: 1 });
+  it("lets the drums and the bass go when the machine comes apart and when the plane has left the ground, and gives each world to its own player", () => {
+    for (const beat of [BEATS.bang, BEATS["bang.hold"], BEATS.takeoff]) expect(mixAt(beat, "film").gain).toMatchObject({ drums: 0, bass: 0, swell: 1 });
     for (const w of WORLDS)
       for (const beat of [BEATS[w], BEATS[`${w}.hold`]]) {
         const { gain } = mixAt(beat, "film");
         for (const other of WORLDS) expect(gain[other], `${other} in ${w}`).toBeCloseTo(other === w ? 1 : 0, 6);
       }
     expect(new Set(Object.values(PLAYER)).size).toBe(WORLDS.length);
+  });
+
+  it("breathes: a world without drums, then one with them, in turn", () => {
+    const drums = WORLDS.map((w) => mixAt(BEATS[w], "film").gain.drums > 0);
+    expect(drums).toEqual(WORLDS.map((_, i) => i % 2 === 1));
   });
 
   it("has the wall at its loudest when everything folds back together", () => {

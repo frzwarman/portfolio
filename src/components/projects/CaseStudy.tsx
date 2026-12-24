@@ -1,10 +1,10 @@
 import { Fragment, type CSSProperties } from "react";
 import Link from "next/link";
 import { CaseLink } from "@/components/home/CaseLink";
-import { contacts, projects } from "@/config/portfolio";
+import { contacts, studies } from "@/config/portfolio";
 import type { ProjectCaseStudy, ProjectSummary } from "@/config/project-types";
 import { stillSrc } from "@/laptop/beats";
-import { WORD, type World } from "@/laptop/worlds";
+import { WORD } from "@/laptop/worlds";
 import { ArchitectureDiagram } from "./ArchitectureDiagram";
 import { AWNING, crowd, EDGE, PRINTS, sea, SUN } from "./ascii";
 import { CaseClip } from "./CaseClip";
@@ -24,8 +24,10 @@ const sections = [
 ] as const;
 
 const email = contacts.find((contact) => contact.href.startsWith("mailto:"))!;
+/** A sentence of a study. What the product says in Indonesian is always written 'so' (and its English): marked, so that it is read out as Indonesian. */
+const told = (text: string) => text.split(/'([^']+)'(?= \()/).map((part, i) => (i % 2 ? <Fragment key={i}>&apos;<span lang="id">{part}</span>&apos;</Fragment> : part));
 const face = (slug: string) => ({ "--case-face": `var(--f-${slug})` }) as CSSProperties;
-/** What the laptop's parts are put together as in each world (src/laptop/worlds.ts). */
+/** What the laptop's parts are put together as on each poster. SiteOS's and Pixy's are from when they were worlds of the film too. */
 const OBJECT: Record<string, string> = {
   forma: "an auditorium, with keys for an audience and a ballot on the phone that esc holds",
   takar: "a packed lunch box",
@@ -33,6 +35,8 @@ const OBJECT: Record<string, string> = {
   siteos: "a shop front",
   pixy: "an instant camera and its print",
 };
+/** And its word in keycaps. */
+const SPELLS: Record<string, string> = { ...WORD, siteos: "OPEN", pixy: "SMILE" };
 
 /** A paragraph's first sentence, and the rest of it: the first is set large, so the section opens on its point. */
 function open(text: string): [string, string] {
@@ -46,7 +50,7 @@ const whole = (text: string) => text.split(/(\w+-\w+)/).map((part, i) => (i % 2 
 /** What stands behind each machine, in characters. */
 const BEHIND: Record<string, string> = { forma: crowd(170, 9), arus: sea(160, 18), siteos: SUN, pixy: SUN };
 
-/** The project's world as on the home page: its shape, and the laptop's parts, see-through, standing on it. */
+/** The project's poster: its shape, and the laptop's parts, see-through, standing on it. */
 function Scene({ project, first }: { project: ProjectSummary; first?: boolean }) {
   return (
     <>
@@ -66,11 +70,11 @@ function Scene({ project, first }: { project: ProjectSummary; first?: boolean })
   );
 }
 
-/** The world's word in loose keycaps, and the esc key that got away. */
+/** Its word in loose keycaps, and the esc key that got away. */
 function Caps({ slug }: { slug: string }) {
   return (
     <p className="case-caps" aria-hidden="true">
-      {Array.from(WORD[slug as World], (letter) => <i key={letter}>{letter}</i>)}
+      {Array.from(SPELLS[slug], (letter) => <i key={letter}>{letter}</i>)}
       <i className="case-caps__esc">esc</i>
     </p>
   );
@@ -104,7 +108,7 @@ type CaseStudyProps = {
 /** The server-rendered long-form page for one product, set in its world's colours (the case pages block in tokens.css). */
 export function CaseStudy({ project, study }: CaseStudyProps) {
   const { slug } = project;
-  const next = projects[(projects.findIndex((item) => item.slug === slug) + 1) % projects.length];
+  const next = studies[(studies.findIndex((item) => item.slug === slug) + 1) % studies.length];
   const [overview, overviewRest] = open(study.overview);
   const [problem, problemRest] = open(study.problem);
   return (
@@ -228,7 +232,7 @@ export function CaseStudy({ project, study }: CaseStudyProps) {
                   <h3>{decision.decision}</h3>
                   <dl>
                     <div><dt>Why</dt><dd>{decision.why}</dd></div>
-                    <div><dt>Trade-off</dt><dd>{decision.tradeoff}</dd></div>
+                    <div><dt>Trade-off</dt><dd>{told(decision.tradeoff)}</dd></div>
                   </dl>
                 </article>
               ))}
@@ -240,7 +244,7 @@ export function CaseStudy({ project, study }: CaseStudyProps) {
                 <p className="case-failures__head" aria-hidden="true"><span>When this breaks</span><span>This happens</span></p>
                 <dl>
                   {study.failureStates.map((failure) => (
-                    <div key={failure.trigger}><dt>{failure.trigger}</dt><dd>{failure.response}</dd></div>
+                    <div key={failure.trigger}><dt>{failure.trigger}</dt><dd>{told(failure.response)}</dd></div>
                   ))}
                 </dl>
               </div>

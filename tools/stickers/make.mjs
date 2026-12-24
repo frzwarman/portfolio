@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Draws the five lid stickers and puts them on the laptop.
+// Draws the four lid stickers and puts them on the laptop.
 //
 //   node tools/stickers/make.mjs public/models/mbp13.glb [--sheet look.png] [--url http://localhost:3000/lab]
 //
@@ -17,12 +17,17 @@ import path from "node:path";
 import { openPage } from "../capture-stills.mjs";
 import { dropAccessors, readAccessor, readGlb, writeGlb } from "../glb-io.mjs";
 
-/** From the lowest on the lid to the highest: where two overlap, the later one lies over the earlier. */
-const SLUGS = ["siteos", "arus", "forma", "takar", "pixy"];
+/**
+ * From the lowest on the lid to the highest: where two overlap, the later one lies over the earlier. The later one's part must
+ * be the nearer to the lid's front left corner: seen nearly edge-on from there, the renderer's depth step puts that one in front.
+ */
+const SLUGS = ["arus", "atlas", "takar", "forma"];
 /** The black field round a drawing, the bone line round that and the black rim, in mm on the lid. */
 const FIELD = 2.2, LINE = 1, RIM = 1.5;
 /** How wide the plate's "works on my machine" is, in mm. */
 const WORDS = 66;
+/** Where the plate with the initials lies, like data-at: in the corner the drawings leave free. */
+const INITIALS = [-132, 3];
 /** The picture's px for each mm of the lid, and its height as a share of the true one: the lid is only ever seen at a slant. */
 const SHARP = 8.6, SQUASH = 0.8;
 const STYLE = `
@@ -200,11 +205,20 @@ async function main() {
     const material = (name) => json.materials.findIndex((m) => m.name === name);
     const prims = (node) => json.meshes[json.nodes.find((n) => n.name === node).mesh].primitives;
     for (const [node, line] of [["Lp_Stk_fw", "Lp_FwMark"], ["Lp_Stk_meme", "Lp_StkEdge"]]) for (const p of prims(node)) if (p.material === material(line)) p.material = material("Lp_StkInk");
+    /** Moves the points of a part on the lid. */
+    const move = (i, to) => {
+      const a = json.accessors[i], at = readAccessor(glb, i);
+      for (let k = 0; k < at.length; k += 3) [at[k], at[k + 2]] = to(at[k], at[k + 2]);
+      glb.views[a.bufferView].set(new Uint8Array(at.buffer), a.byteOffset ?? 0);
+      for (const end of [a.min, a.max]) [end[0], end[2]] = to(end[0], end[2]).map(Math.fround);
+    };
     // the words plate's words as wide as the plate lets them be: they are its last part, and cannot be read otherwise
-    const words = prims("Lp_Stk_meme").at(-1).attributes.POSITION, a = json.accessors[words], grow = WORDS / 1000 / (a.max[0] - a.min[0]);
-    const at = readAccessor(glb, words).map((v, i) => (i % 3 === 1 ? v : v * grow));
-    glb.views[a.bufferView].set(new Uint8Array(at.buffer), a.byteOffset ?? 0);
-    for (const end of [a.min, a.max]) (end[0] = Math.fround(end[0] * grow)), (end[2] = Math.fround(end[2] * grow));
+    const words = prims("Lp_Stk_meme").at(-1).attributes.POSITION, { min, max } = json.accessors[words], grow = WORDS / 1000 / (max[0] - min[0]);
+    move(words, (x, z) => [x * grow, z * grow]);
+    for (const { attributes } of prims("Lp_Stk_fw")) {
+      const { min, max } = json.accessors[attributes.POSITION], [right, front] = [0, 2].map((k, i) => INITIALS[i] / 1000 - (min[k] + max[k]) / 2);
+      move(attributes.POSITION, (x, z) => [x + right, z + front]);
+    }
     const used = new Set(json.meshes.flatMap((m) => m.primitives.flatMap((p) => [...Object.values(p.attributes), p.indices])));
     dropAccessors(glb, new Set(json.accessors.map((_, i) => i).filter((i) => !used.has(i))));
     writeGlb(file, glb);

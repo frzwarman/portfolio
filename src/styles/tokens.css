@@ -1,7 +1,7 @@
 /*
   Tokens for the portfolio. No colour, size, space, radius or shadow value may appear outside this file.
 
-  PALETTE "after dark" (2026-12-22): soot, bone and five deep tones, one per project. Colour belongs to the work: the
+  PALETTE "after dark" (2026-12-22): soot, bone and one deep tone per project. Colour belongs to the work: the
   recordings and the laptop's windows are the only things in full colour, and one key is red, esc. What is physical is
   black, bone or metal; what stands behind the machine is drawn in characters. Flat fills only: no gradients, no glows.
 
@@ -13,8 +13,8 @@
     lines    --rule-strong  #797981  control edges, underlines
     esc      --blood        #921a1f  the esc key, wherever it is; --ember #e24942 where it is a line or a mark on the dark
     worlds   --indelible #241d54 Forma: the ink a voter's finger is dipped in (--ink is the text colour, not this)
-             --oxblood #551919 Takar   --abyss #143735 Arus (its water --deep #071e23)   --slate #394655 SiteOS
-             --ash     #d2d1cd Pixy, the one light ground: a flash. Text on it is --soot (see "on the light ground" below)
+             --oxblood #551919 Takar   --abyss #143735 Arus (its water --deep #071e23)   --slate #394655 Atlas (and SiteOS's study)
+             --ash     #d2d1cd Pixy's study, the one light ground. Text on it is --soot (see "on the light ground" below)
 
   CONTRAST (WCAG 2, computed from the oklch values; need 4.5 text, 3 large/UI)
     bone on soot 15.44 | well 14.31 | panel 13.01 | blood 6.94 | indelible 12.02 | oxblood 10.80 | abyss 10.21 | deep 13.58 | slate 7.56
@@ -43,7 +43,7 @@
   --shade:          oklch(5% 0.01 285);      /* a soft shadow's colour */
   --focus:          var(--ink);
 
-  /* ---- Colour: esc, and the five worlds. Flat fills; text on them is --on-accent, on --ash --soot ---- */
+  /* ---- Colour: esc, and the projects. Flat fills; text on them is --on-accent, on --ash --soot ---- */
   --blood:          oklch(43% 0.155 25);
   --ember:          oklch(62% 0.19 27);
   --indelible:      oklch(27.5% 0.095 284);
@@ -91,6 +91,7 @@
   --f-takar:  var(--font-dirty), var(--font-sans), sans-serif;   /* the products' names, with a blackletter capital */
   --f-forma:  var(--f-takar);
   --f-arus:   var(--f-takar);
+  --f-atlas:  var(--f-takar);
   --f-siteos: var(--f-takar);
   --f-pixy:   var(--f-takar);
 
@@ -156,14 +157,14 @@
   --laptop-screen-w: 16rem;                   /* the DOM block mapped onto the laptop's screen */
   --laptop-screen-h: 10rem;
   /* the laptop hero on the home page: shared by the text track (LaptopHero) and the stage (LaptopStage) */
-  --laptop-len: 1022svh;                      /* scroll length of the pin: LENGTH in src/laptop/beats.ts; p runs 0..1 over it */
+  --laptop-len: 900svh;                       /* scroll length of the pin: LENGTH in src/laptop/beats.ts; p runs 0..1 over it */
   --laptop-head: 4.75rem;                     /* the intro statement's top on a pinned stage: just under the header (4.25rem) */
-  --laptop-foot-leave: 0.0075;                /* the intro leaves in three turns (p from, p to): the row at the foot as the lid lifts, */
-  --laptop-foot-gone: 0.044;
-  --laptop-lead-leave: 0.0396;                /* the statement's lead as the lid comes up to it, */
-  --laptop-lead-gone: 0.0705;
-  --laptop-last-leave: 0.0626;                /* and its last word from the open lid (BEATS.open) until the machine has booted (BEATS.booted) */
-  --laptop-last-gone: 0.1018;
+  --laptop-foot-leave: 0.0085;                /* the intro leaves in three turns (p from, p to): the row at the foot as the lid lifts, */
+  --laptop-foot-gone: 0.05;
+  --laptop-lead-leave: 0.045;                 /* the statement's lead as the lid comes up to it, */
+  --laptop-lead-gone: 0.08;
+  --laptop-last-leave: 0.0711;                /* and its last word from the open lid (BEATS.open) until the machine has booted (BEATS.booted) */
+  --laptop-last-gone: 0.1156;
   --laptop-intro-lift: 20svh;                 /* how far the lead rises as it leaves */
   --laptop-outro-h: 9rem;                     /* the closing step's own height past its share: about its docked text, so that text leaves with the stage when the pin releases */
   --laptop-dock: max(5.5rem, 18svh);          /* where a step's text docks, from the stage's top, on a landscape stage; never under the header (4.25rem) */
@@ -173,7 +174,7 @@
   --laptop-bar-gap: var(--s-4);               /* its distance from the stage's bottom edge */
   --laptop-bar-w: 46rem;                      /* its widest; on a narrow stage it spans the gutters */
   --laptop-bar-none: 0rem;                   /* the room kept for it on a phone, where it is not shown */
-  --laptop-land: 0.0607;                      /* where a link to a pinned step lands: this share of the film past the step's start, the middle of its hold (src/laptop/beats.ts) */
+  --laptop-land: 0.0689;                      /* where a link to a pinned step lands: this share of the film past the step's start, the middle of its hold (src/laptop/beats.ts) */
   --laptop-work-phone: 84svh;                 /* where the Work label's foot sits on a phone: under the scattered windows, which end near 60% */
   --laptop-key-r: 0.375rem;                   /* a Touch Bar key's corner, inside the bar's --r-soft */
   --dur-laptop-fade: 480ms;                   /* the live canvas or the stills coming in over the poster */
@@ -275,7 +276,7 @@
   --fluid-tone-forma: 0.68;                     /* and in the worlds' own shapes, behind the words and the machine */
   --fluid-tone-takar: 0.68;
   --fluid-tone-arus:  0.85;
-  --fluid-tone-pixy:  0.62;
+  --fluid-tone-atlas: 0.7;
   --fluid-stars:    0.012;                      /* the share of the cells that hold a star at night */
   --fluid-strength: 0.07;                       /* how much ink one cursor move adds on the page */
   --fluid-strength-world: 0.2;                  /* and in a world, on its colour */
@@ -375,23 +376,24 @@
   --world-forma:      var(--indelible);
   --world-takar:      var(--oxblood);
   --world-arus:       var(--abyss);
-  --world-siteos:     var(--slate);
+  --world-atlas:      var(--slate);
+  --world-siteos:     var(--slate);             /* SiteOS and Pixy have case studies, and no world */
   --world-pixy:       var(--ash);
   --world-sea:        var(--deep);              /* Arus's water */
-  --world-sun:        var(--bone);              /* SiteOS's low sun and Pixy's flash */
+  --world-sun:        var(--bone);              /* the burst behind the bang, where it is drawn flat */
   --glyph-forma:      oklch(56% 0.05 284);      /* the shapes in characters where they stand still: the crowd, */
   --glyph-takar:      oklch(56% 0.05 25);       /* steam, */
   --glyph-arus:       oklch(41% 0.035 200);     /* water, */
-  --glyph-pixy:       oklch(60% 0.006 90);      /* and a sun, a darker grey of the ash */
+  --glyph-atlas:      oklch(60% 0.03 250);      /* and the Earth */
   --legend-forma:     var(--bone);              /* what is written on that colour, on a key or a tag */
   --legend-takar:     var(--bone);
   --legend-arus:      var(--bone);
-  --legend-siteos:    var(--bone);
-  --legend-pixy:      var(--soot);
+  --legend-atlas:     var(--bone);
   --name-forma:       var(--bone);              /* the giant names */
   --name-takar:       var(--soot);
   --name-arus:        oklch(58% 0.035 195);
   --name-arus-low:    oklch(42% 0.035 195);     /* on the calm page, where the card's links can lie over it: bone on it 6 */
+  --name-atlas:       var(--bone);
   --name-siteos:      var(--bone);
   --name-pixy:        var(--soot);
   --world-key-r:      2.4;                      /* the corner of the number key each world opens out of */
@@ -416,25 +418,17 @@
   --arus-y:           -32.2;
   --arus-sea:         7.6;                      /* the waterline, under the middle */
   --arus-deep:        60;                       /* and how far down the still water has characters */
-  --siteos-size:      18.2;
-  --siteos-x:         0.4;
-  --siteos-y:         -1.7;
-  --siteos-sun:       32.6;
-  --siteos-sun-x:     70;
-  --siteos-sun-y:     -37.2;
-  --pixy-size:        27.2;
-  --pixy-x:           -4.3;
-  --pixy-y:           -0.4;
-  --pixy-sun:         64;
-  --pixy-sun-x:       11;
-  --pixy-sun-y:       -24;
-  --pixy-long:        0.435;                    /* on its side, the name is never longer than the stage is high: type size as a share of that height */
-  /* the camera's lens while the world is held; night opens where it has got to by the time the dark shows round the camera, */
-  --lens-x:           -1;
-  --lens-y:           -17.7;
-  --night-x:          3.5;
-  --night-y:          -19.5;
-  --lens-full:        96%;                      /* a circle that covers the stage */
+  --atlas-size:       18.8;
+  --atlas-x:          0.4;
+  --atlas-y:          -1.7;
+  --atlas-earth:      72;                       /* the Earth: its width, and its middle from the stage's */
+  --atlas-earth-x:    23.5;
+  --atlas-earth-y:    0;
+  /* the point the plane has flown off to, where night opens (tools/film.mjs) */
+  --night-x:          -26;
+  --night-y:          -18.75;
+  --night-ratio:      1.7778;                   /* the film's frame there, its width by its height: these are hundredths of that width */
+  --night-full:       112%;                     /* a circle from there that covers the stage */
   /* the last print: its picture's width, place and tilt */
   --print-w:          29.8;
   --print-x:          8.2;                      /* from the middle */
@@ -454,12 +448,9 @@
   --arus-text-x:      58%;
   --arus-text-y:      3.75;
   --arus-text-w:      36%;
-  --siteos-text-x:    4%;
-  --siteos-text-y:    16.4;
-  --siteos-text-w:    31%;
-  --pixy-text-x:      77%;
-  --pixy-text-y:      15.6;
-  --pixy-text-w:      21.5%;
+  --atlas-text-x:     4%;
+  --atlas-text-y:     16.4;
+  --atlas-text-w:     31%;
   --measure-lede:     22ch;                     /* the first screen's line beside the big laptop */
   --closing-w:        8.8em;                    /* the closing line breaks into four short ones */
   --word-name:        2.8;                      /* a card's type on a wide stage, in picture widths: name, number, lead, sentence, the rest */
@@ -475,9 +466,8 @@
   --forma-sheet-mid:  46.5;
   --takar-sheet:      106;
   --arus-sheet:       110;
-  --siteos-sheet:     122;
-  --siteos-sheet-mid: 32.3;
-  --pixy-sheet:       126;
+  --atlas-sheet:      122;
+  --atlas-sheet-mid:  32.3;
   --dur-word:         360ms;                    /* one line of a card arriving */
   --stagger-word:     45ms;
   --dur-word-out:     110ms;
@@ -512,60 +502,46 @@
     --arus-y:         -20;
     --arus-sea:       -15;
     --arus-deep:      33;
-    --siteos-x:       0.5;
-    --siteos-y:       0.5;
-    --siteos-sun:     62;
-    --siteos-sun-x:   52;
-    --siteos-sun-y:   -33;
-    --pixy-size:      43.5;
-    --pixy-x:         1;
-    --pixy-y:         -30;
-    --pixy-sun:       100;
-    --pixy-sun-x:     0;
-    --pixy-sun-y:     -112;
-    --lens-x:         1.3;
-    --lens-y:         -79;
-    --night-x:        0.6;
-    --night-y:        -82;
-    --lens-full:      136%;
+    --atlas-size:     25;
+    --atlas-x:        0.5;
+    --atlas-y:        -1.2;
+    --atlas-earth:    116;
+    --atlas-earth-x:  30;
+    --atlas-earth-y:  20;
+    --night-x:        -30;
+    --night-y:        -73.6;
+    --night-ratio:    0.45;
+    --night-full:     125%;
     --print-w:        68.8;
     --print-x:        -34.4;
     --print-y:        calc(7svh + 2.6vw);
     --forma-text-y:   31.4;
     --takar-text-y:   14.8;
     --arus-text-y:    21.8;
-    --siteos-text-y:  19.4;
-    --pixy-text-y:    6.6;
+    --atlas-text-y:   19.4;
   }
 }
-/* Pixy's name on a tall screen: higher where the Touch Bar lies along the foot, cut deeper on a short phone */
+/* a tablet held upright: Atlas's words reach further down, and its Earth comes up under them */
 @media (aspect-ratio < 8/7) and (width >= 40rem) {
   :root {
-    --pixy-y:         -33;
+    --atlas-earth-y:  34;
   }
 }
 @media (aspect-ratio < 8/7) and (width < 37.5rem) and (height < 46.25rem) {
   :root {
-    --pixy-y:         -24;
     --arus-text-y:    20.6;
+  }
+}
+/* where a card's facts stand beside its button, the film's still Earth keeps its head behind the lid: no grid clears the words' ground there */
+@media (19/40 < aspect-ratio < 8/7) and (width < 37.5rem) {
+  [data-worlds] {
+    --atlas-earth-y:  52;
   }
 }
 /* a shorter phone: Forma's first line stands right under its giant name */
 @media (aspect-ratio < 8/7) and (width < 37.5rem) {
   :root {
     --forma-low-size: 21.5;
-  }
-}
-/* in the film nothing may lie over that name: on a phone it ends before the Sound key, on a tablet it stands on the Touch Bar */
-@media (aspect-ratio < 8/7) {
-  [data-worlds] {
-    --pixy-size:      34.5;
-  }
-}
-@media (aspect-ratio < 8/7) and (width >= 40rem) {
-  [data-worlds] {
-    --pixy-size:      22;
-    --pixy-y:         -31.2;
   }
 }
 /* a shorter tall screen, which is every phone with its browser's bars out: Takar's name clear of the tray, and the last
@@ -620,7 +596,7 @@
 @media (aspect-ratio < 8/7) and (width >= 40rem) {
   :root {
     --laptop-out-scale: 0.62;                 /* a tablet has less room between the two */
-    --laptop-out-y:     2.5%;
+    --laptop-out-y:     1%;
   }
 }
 /* a phone: the lead on three lines and the last word on two, off both edges; the laptop hangs from them, its back corner
@@ -912,7 +888,6 @@
   --lab-thumb:      3rem;                     /* a slider's thumb is a blank white key: its width, height and front edge */
   --lab-thumb-h:    1.875rem;
   --lab-thumb-edge: inset 0 -0.3125rem 0 oklch(68% 0.01 90);
-  --lab-strip:      5.25rem;                  /* the film's strip with the space under it: Pixy's name stands on it on a portrait screen */
   --dur-lab-open:   720ms;                    /* a new ground opening out of esc */
   --dur-lab-rise:   640ms;                    /* the machine coming up from under the screen */
   --lab-key-r:      1.25rem;                  /* the corner of the square a ground opens from */
@@ -947,6 +922,7 @@
   --about-talk-w:     clamp(26rem, 36%, 40rem); /* wide: the talk's column, gutter included */
   --about-talk-h:     24.75rem;                 /* the box's least height: a line and five replies, so it keeps still as he talks */
   --about-talk-h-wide: 26.5rem;                 /* and where its type is larger */
+  --about-desk-h:     9.75rem;                  /* while they work: a line (two rows of it on a phone) and one reply */
   --about-name-w:     5rem;                     /* a product's name, in the lists the things open */
   --t-about-says:     clamp(1.25rem, 0.9rem + 1.25vw, 2.25rem);
   --about-thing-w:    max(10rem, 30%);          /* portrait: a thing in the list, three to a row at most: there are nine */
@@ -960,13 +936,12 @@
   --about-beacon:     0.875rem;                 /* the dot on a thing that can be looked at */
   --about-ping:       2.4s;
   --about-arrive:     6s;                       /* how long the dots show as the scene arrives */
-  --about-notice:     clamp(2rem, 3.6vw, 4rem); /* the "!" as he notices, beside his head (shares of the picture) */
+  --about-notice:     clamp(2rem, 3.6vw, 4rem); /* the "!" as they hear the hi, beside their head (shares of the picture) */
   --about-notice-x:   39.5%;
   --about-notice-y:   30.5%;
-  --about-notice-dur: 420ms;
-  --about-notice-wait: 380ms;
+  --about-notice-dur: 640ms;
+  --about-hold:       280ms;                    /* the "!", before the chair turns */
   --about-leave:      320ms;                    /* scrolled back into the film: the room fades out over the print, then he is put back at the desk */
-  --about-hold:       1100ms;                   /* at the desk, before he turns round */
   --about-swivel:     1400ms;                   /* the chair's turn to the visitor (the turn back takes 3/4 of it) */
   --about-drag-turn:  0.4;                      /* a full turn by hand takes a sideways drag of this share of the picture's width */
   --about-rise:       var(--s-4);               /* how far the box and the title rise as they come in */
@@ -986,6 +961,7 @@
 }
 @media (width >= 33.5625rem) {
   :root {
+    --about-desk-h: 9rem;
     --about-things-h: 18.375rem;
   }
 }
@@ -1004,15 +980,30 @@
 
 /* ---- earlier work ---- the wall at night and its prints (src/app/page.module.css) */
 :root {
-  --earlier-name:  clamp(2.5rem, 1.2rem + 5.6vw, 7rem);                     /* a source-only piece: its name is its picture */
+  --earlier-name:  clamp(2.75rem, 1.2rem + 7vw, 9rem);                      /* the heading, and a source-only piece: its name is its picture */
   --earlier-acute: -0.42em 0em;                                             /* the accent, from the right of its e back over it */
   --earlier-frame: clamp(0.625rem, 0.3rem + 0.9vw, 1.25rem);                /* a print's white edge */
   --earlier-drop:  0.5rem 0.625rem 0 var(--screen-deep);                    /* its hard shadow on the night wall */
   --earlier-grey:  grayscale(1) contrast(1.2) brightness(0.92);             /* its picture while it does not play */
-  --earlier-lap:   -7vw;                                                    /* how far a print lies over the one before */
+  --earlier-w:     50%;                                                     /* a print's width on the wall, */
+  --earlier-w-near: 66.67%;                                                 /* and a product's */
+  --earlier-lap:   -7vw;                                                    /* from the foot of the print before to its own top edge: a product's, */
+  --earlier-lap-right: -22vw;                                               /* another's on the right, */
+  --earlier-lap-left: calc(-11rem - 3vw);                                   /* on the left, */
+  --earlier-lap-name: -5rem;                                                /* and a name's */
   --earlier-near:  1.03;                                                    /* under the hand it comes this much nearer */
   --earlier-fall:  calc(-1 * var(--s-9));                                   /* a print falls into place from this far above it, */
   --earlier-turn:  14deg;                                                   /* turned by this much */
+}
+@media (width < 45rem) {
+  :root {
+    --earlier-w:     88%;
+    --earlier-w-near: 100%;
+    --earlier-lap:   -1.5rem;
+    --earlier-lap-right: -1.5rem;
+    --earlier-lap-left: -1.5rem;
+    --earlier-lap-name: var(--s-7);
+  }
 }
 @media (width < 64rem) {
   :root {
@@ -1022,78 +1013,7 @@
 }
 /* ---- end of earlier work ---- */
 
-/* ---- atlas ---- a night landing: the Earth in characters, the landing page on a runway seen from above, and the plane of caps (src/components/home/Atlas) */
-:root {
-  --atlas-ground:   var(--screen);              /* the same night as earlier work */
-  --atlas-tar:      var(--soot-panel);          /* the runway */
-  --atlas-paint:    var(--dust);                /* its markings and lights */
-  --atlas-name-ink: var(--bone);
-  --atlas-globe-ink: oklch(60% 0.012 90);       /* the Earth's characters: scenery, 5 on the night */
-  --atlas-globe:    72;                         /* plain numbers are hundredths of the picture's width, as in the worlds: the Earth's width, */
-  --atlas-globe-x:  20;                         /* its middle, right of the picture's */
-  --atlas-globe-y:  -8;                         /* and over the section's edge */
-  --atlas-sky:      calc((var(--atlas-globe) / 2 - var(--atlas-globe-y)) * 1vw); /* so much night is left for it under earlier work */
-  --atlas-cell:     0.6;                        /* a mono character's width in ems: its lines are 1em high */
-  --atlas-name:     27;
-  --atlas-name-lh:  0.8;
-  --atlas-name-x:   2;
-  --atlas-top:      0;                          /* the name, down from the section's edge */
-  --atlas-lap:      -2;                         /* the runway lies this far over the name's foot */
-  --atlas-tilt:     -4deg;
-  --atlas-over:     6;                          /* the runway runs this far past the screen's sides */
-  --atlas-page:     42;                         /* the recording's width */
-  --atlas-page-x:   5;
-  --atlas-ratio:    16 / 10;
-  --atlas-edge:     2.2;                        /* the runway round it */
-  --atlas-lights:   1.5;                        /* the size of a light */
-  --atlas-light:    1;
-  --atlas-plane:    34;
-  --atlas-plane-x:  54;                         /* the plane where it stands, from the picture's left and the runway's top */
-  --atlas-plane-y:  -2;
-  --atlas-dash:     5;                          /* its middle line: a dash and a gap, and how thick */
-  --atlas-line:     0.4;
-  --atlas-keys:     5;                          /* the stripes at its end: how long, how thick, how many */
-  --atlas-stripe:   1.25;
-  --atlas-stripes:  11;
-  --atlas-in:       -40%;                       /* the plane's way begins this long before the section's edge comes up: */
-  --atlas-from:     34vw -56vw;                 /* it comes in from here, */
-  --atlas-far:      0.24;                       /* this small, */
-  --atlas-over-earth: -4vw -44vw;               /* is before the Earth half way, */
-  --atlas-near:     0.42;
-  --atlas-gap:      9vw 13vw;                   /* and its shadow comes from this far to meet it; */
-  --atlas-down:     0.7vw 1vw;                  /* on its wheels it is this far */
-  --atlas-shade:    0.5;
-  --atlas-gutter:   5.4;                        /* the words, under it */
-}
-@media (width < 48rem) {
-  :root {
-    --atlas-globe:   130;
-    --atlas-globe-x: 20;
-    --atlas-globe-y: -30;
-    --atlas-name:    34;
-    --atlas-name-x:  4;
-    --atlas-lap:     0;
-    --atlas-page:    58;
-    --atlas-page-x:  6;
-    --atlas-ratio:   390 / 844;
-    --atlas-edge:    6;
-    --atlas-lights:  4;
-    --atlas-plane:   66;
-    --atlas-plane-x: 33;
-    --atlas-plane-y: 68;
-    --atlas-stripes: 24;
-    --atlas-from:    70vw -170vw;
-    --atlas-over-earth: 0vw -152vw;
-    --atlas-gutter:  9;
-    --atlas-gap:     18vw 26vw;
-    --atlas-down:    1.4vw 2vw;
-  }
-}
-/* ---- end of atlas ---- */
-
-/* ---- on the light ground ---- Pixy's world, wherever it is the ground: the same roles the other way round */
-[data-step="pixy"],
-[data-poster="pixy"],
+/* ---- on the light ground ---- Pixy's colour, wherever it is the ground: the same roles the other way round */
 [data-case="pixy"],
 [data-light] {
   --ink:              var(--soot);

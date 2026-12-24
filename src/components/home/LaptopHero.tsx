@@ -34,9 +34,9 @@ const look = (slug: string) =>
   }) as CSSProperties;
 
 /** A link that leaves the site: new tab, no referrer, and its name says so. */
-export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
+function ExternalLink({ href, className = styles.link, children }: { href: string; className?: string; children: ReactNode }) {
   return (
-    <a className={styles.link} href={href} target="_blank" rel="noreferrer">
+    <a className={className} href={href} target="_blank" rel="noreferrer">
       {children}
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
@@ -122,7 +122,7 @@ export function LaptopHero() {
                     {String(i + 1).padStart(2, "0")}
                     <span className={styles.sep}> ·</span>
                   </span>{" "}
-                  {/* each product's display face is a token: --f-forma, --f-takar, --f-arus, --f-siteos, --f-pixy */}
+                  {/* each product's display face is a token, --f-<slug> */}
                   {/* named for the view transition into the case study, whose title carries the same name */}
                   <span style={{ fontFamily: `var(--f-${project.slug})`, viewTransitionName: `name-${project.slug}` }}>{project.name}</span>
                 </h3>
@@ -134,11 +134,13 @@ export function LaptopHero() {
                 </p>
                 {/* one short row: the rest of each link's name is there for whoever hears it out of context */}
                 <p className={styles.links}>
-                  <CaseLink className={styles.pill} href={`/projects/${project.slug}`}>
-                    <span>
-                      <span className="sr-only">Read the </span>case study<span className="sr-only"> of {project.name}</span>
-                    </span>
-                  </CaseLink>
+                  {project.caseStudy && (
+                    <CaseLink className={styles.pill} href={`/projects/${project.slug}`}>
+                      <span>
+                        <span className="sr-only">Read the </span>case study<span className="sr-only"> of {project.name}</span>
+                      </span>
+                    </CaseLink>
+                  )}
                   {project.href && (
                     <ExternalLink href={project.href}>
                       <span>
@@ -150,7 +152,7 @@ export function LaptopHero() {
                     </ExternalLink>
                   )}
                   {project.repository && (
-                    <ExternalLink href={project.repository}>
+                    <ExternalLink href={project.repository} className={project.caseStudy ? undefined : styles.pill}>
                       <span>
                         <span className="sr-only">View the </span>source<span className="sr-only"> of {project.name}</span>
                       </span>
@@ -170,6 +172,11 @@ export function LaptopHero() {
                       </li>
                     ))}
                   </ol>
+                  {project.credit && (
+                    <p className={styles.credit}>
+                      {project.credit.map((part) => (typeof part === "string" ? part : <ExternalLink key={part.href} href={part.href} className="">{part.label}</ExternalLink>))}
+                    </p>
+                  )}
                 </details>
                 {/* what the held window's recording shows, said here, once the project has been introduced; and the way to stop it
                     from the keyboard: the round sticker on the window comes before all the cards, so it only carries the ring */}

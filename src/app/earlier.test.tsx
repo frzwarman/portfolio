@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ usePathname: vi.fn(() => "/"), useRouter: ()
 const tiles = () => within(screen.getByRole("list", { name: "Earlier work" })).getAllByRole("listitem");
 
 describe("Earlier work", () => {
-  it("gives the three recorded pieces a quiet loop as decoration (the note describes the piece), and the rest none", () => {
+  it("gives the recorded pieces a quiet loop as decoration (the note describes the piece), and the rest none", () => {
     render(<Home />);
     tiles().forEach((tile, i) => {
       const entry = archive[i];
@@ -26,7 +26,7 @@ describe("Earlier work", () => {
       expect(video).not.toHaveAttribute("autoplay");
       expect(video).toHaveAttribute("aria-hidden", "true");
     });
-    expect(archive.filter((entry) => entry.loop).map((entry) => entry.name)).toEqual(["3D Soda Can", "Pokédex", "Orbit"]);
+    expect(archive.filter((entry) => entry.loop).map((entry) => entry.name)).toEqual(["SiteOS", "Pixy", "3D Soda Can", "Pokédex", "Orbit"]);
   });
 
   it("ships each loop small, with its poster", () => {
@@ -38,7 +38,7 @@ describe("Earlier work", () => {
     }
   });
 
-  it("prints each name once, as text, and gives each address one link: the live site first, else the source", () => {
+  it("prints each name once, as text, and gives each address one link: a case study first, then the live site, then the source", () => {
     render(<Home />);
     tiles().forEach((tile, i) => {
       const entry = archive[i];
@@ -47,9 +47,37 @@ describe("Earlier work", () => {
       expect(printed.textContent!.split(entry.name)).toHaveLength(2);
       expect(within(tile).getByRole("heading", { level: 3 }).querySelector("a")).toBeNull();
       const hrefs = within(tile).getAllByRole("link").map((link) => link.getAttribute("href"));
-      expect(hrefs).toEqual([entry.href, entry.repository].filter(Boolean));
+      expect(hrefs).toEqual([entry.slug && `/projects/${entry.slug}`, entry.href, entry.repository].filter(Boolean));
       expect(new Set(hrefs).size).toBe(hrefs.length);
     });
+  });
+
+  it("hangs the two products first and says what they are; their links are worded as on the film's cards", () => {
+    render(<Home />);
+    const products = archive.filter((entry) => entry.slug);
+    expect(archive.slice(0, 2)).toEqual(products);
+    const lead = document.querySelector("#earlier header p")!;
+    for (const { name } of products) expect(lead).toHaveTextContent(name);
+    const names = products.map((_, i) => within(tiles()[i]).getAllByRole("link").map((link) => link.getAttribute("aria-label") ?? link.textContent));
+    expect(names).toEqual([
+      ["Read the case study of SiteOS", "Open the live app (sign-in) of SiteOS (opens in a new tab)", "View the source of SiteOS (opens in a new tab)"],
+      ["Read the case study of Pixy", "Open the live demo of Pixy (opens in a new tab)", "View the source of Pixy (opens in a new tab)"],
+    ]);
+  });
+
+  it("carries a product's name over into its case study, and answers to its old addresses", () => {
+    render(<Home />);
+    for (const { slug, name } of archive.slice(0, 2)) {
+      const tile = screen.getByRole("heading", { level: 3, name }).closest("li")!;
+      expect(tile).toHaveAttribute("id", slug);
+      expect(tile.querySelector(`#project-${slug}`)).toBeInTheDocument();
+      expect(within(tile).getByRole("heading").style.getPropertyValue("view-transition-name")).toBe(`name-${slug}`);
+    }
+  });
+
+  it("is the last thing before the contact", () => {
+    render(<Home />);
+    expect(document.querySelector("#about + #earlier + #contact")).toBeInTheDocument();
   });
 });
 

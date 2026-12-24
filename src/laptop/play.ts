@@ -13,7 +13,7 @@
 import { clamp01 } from "@/motion/progress";
 import { nodeIndex, TRS, type Model } from "@/paper-gl/glb";
 import type { Scene } from "@/paper-gl/scene";
-import { TALL_BELOW, type Show } from "@/paper-gl/show";
+import type { Show } from "@/paper-gl/show";
 import { BEATS, type BeatId } from "./beats";
 import { PART, type PartEvent } from "./film";
 import { FIRST, WORD, WORLDS, type World } from "./worlds";
@@ -26,9 +26,9 @@ const DRIFT: Feel = [0.55, 0.5]; // and floating back
 const WAG: Feel = [3, 0.13];
 const POKE: Feel = [2.6, 0.32];
 const BOAT: Feel = [0.75, 0.2];
-const AWNING: Feel = [1.5, 0.6];
+const FLIGHT: Feel = [0.8, 0.7];
 const LENS: Feel = [1.1, 0.8];
-const HOP: Record<World, Feel> = { forma: [2.6, 0.34], takar: [2.6, 0.34], arus: [1.15, 0.24], siteos: [2, 0.42], pixy: [1.15, 0.72] };
+const HOP: Record<World, Feel> = { forma: [2.6, 0.34], takar: [2.6, 0.34], arus: [1.15, 0.24], atlas: [2.6, 0.34] };
 /** An offset this small, and as slow, is at rest. */
 const REST = 5e-4;
 
@@ -40,6 +40,7 @@ const TONGUE = { near: 0.6, lean: 0.4, out: 0.03, back: 0.005, grow: 0.25, root:
 /** Nothing moves by itself for longer than this, in seconds (WCAG 2.2.2). */
 export const BREATH = 4.8;
 const ROCK = { turn: (1.1 * Math.PI) / 180, every: 4 }; // the boat, by itself
+const PLANE = { hover: 0.022, sway: (3.4 * Math.PI) / 180, lift: 0.1, near: 0.15, wing: 0.1 }; // Atlas's: how high over the deck it hangs at first, and rocks; how far up and towards the viewer its trick takes it, clear of the window, where the page lays the recording; and how far a wing reaches
 /** A finger finds a cap within this many px of its middle, however small it is drawn. */
 const FINGER = 22;
 
@@ -111,7 +112,7 @@ const LID_OFF = between("tongue", "open", 0.5);
 const LID_ON = between("fold", "end", 0.5);
 /** Each world's hold, and how far into the travel on either side of it its object is still nearly whole. */
 const HOLDS = WORLDS.map((world, i) => {
-  const next: BeatId = i + 1 < WORLDS.length ? `${WORLDS[i + 1]}.key` : "shutter";
+  const next: BeatId = i + 1 < WORLDS.length ? `${WORLDS[i + 1]}.key` : "takeoff";
   return { world, from: BEATS[world], to: BEATS[`${world}.hold`], before: between(`${world}.key`, world, 0.65), after: between(`${world}.hold`, next, 0.35) };
 });
 /** 0..1: the machine is in loose pieces, for the pointer to stir. */
@@ -141,7 +142,7 @@ export type Play = {
   type(letter: string): void;
   /** Plays a world's trick, from its start, if that world is the one on show. */
   trick(world: string): void;
-  /** Number key n (1 to 5) goes down. */
+  /** Number key n (1 to 4) goes down. */
   number(n: number): void;
   /** One frame on: dt seconds, the picture at v. True while there is something to draw. */
   step(dt: number, v: number): boolean;
@@ -149,8 +150,6 @@ export type Play = {
   nudge(locals: Float32Array, view: Float32Array, fovY: number): void;
   /** Where a point of a part is in the world with no offsets, into out: for things that must not follow a part about. */
   home(node: number, at: ArrayLike<number>, out: Float32Array): void;
-  /** True while this anchor's part is behind another: Pixy's print inside the camera. */
-  hidden(anchor: string): boolean;
 };
 
 export function createPlay(model: Model, show: Show, project: Scene["project"]): Play {
@@ -175,8 +174,6 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
   const lid = at("Lp_LidPivot");
   const lens = at("Lp_FanBlades");
   const ink = at("Lp_Ink"); // on the end of esc
-  const shop = at("Lp_Win_siteos"); // SiteOS's window, on a holder on the lid
-  const [, holderY, holderZ] = model.nodes[model.nodes[shop].parent].t;
   const numbers = WORLDS.map((_, i) => at(keyOf(String(i + 1))));
   /** Parts that stand by themselves. All but the lid can be loose; all but the caps, with esc on deck, are Arus's boat. */
   const roots = show.nodes.filter((i) => model.nodes[i].parent < 0);
@@ -190,7 +187,7 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
   const push = springs(n * 2); // the pointer's field: right and up in the picture
   const tongue = springs(2); // esc out of the shut lid: its wag, and how far it is poked out
   const deck = springs(2); // the boat: its roll, and how high it rides
-  const awning = springs(1);
+  const flight = springs(2); // Atlas's plane: how high it has flown, and how many times it has rolled over
   const blades = springs(1);
   const lean = new Float32Array(n * 2); // where on a cap the last press was, -1 to 1 across and down
   /** Per part, what a hop of 1 does: a shift in the world's axes, a share of its size, a turn about its own y, and a roll with its speed. */
@@ -397,47 +394,21 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
         ...played.map(([node, x], i): (typeof score)[number] => [((x - start) / width) * crossing, () => (hopOf("arus", node), say(i, played.length, 0.45 + 0.4 * (1 - i / played.length)))]),
       ];
     },
-    // the awning rolls up out of the way, the letters jump out of the sign and drop back in one by one, and it rolls out again
-    siteos() {
-      const word = words.siteos;
-      const up = width / height < TALL_BELOW ? 0.075 : 0.17;
-      word.forEach((node, i) => aim(node, 0, up, 0, { twist: i % 2 ? 0.5 : -0.5, world: true }));
-      aim(esc.node, 0, 0.008, 0, { twist: 0.35 });
-      return [
-        [0, () => (void (awning.to[0] = 1), say(0, 3, 0.4))],
-        ...word.map((node, i): (typeof score)[number] => [i * 0.03, () => void (hop.to[node] = 1)]),
-        ...word.map((node, i): (typeof score)[number] => [0.5 + i * 0.15, () => void (hop.to[node] = 0)]),
-        ...word.map((node, i): (typeof score)[number] => [0.67 + i * 0.15, () => (void (dip.v[node] += kick(KEY, 0.7)), say(i, word.length, 0.9))]),
-        [1.1, () => void (awning.to[0] = 0)],
-        [1.35, () => (hopOf("siteos", esc.node), say(esc.index, esc.count, 0.8))],
-      ];
-    },
-    // esc goes down on the shutter, the lens turns a blade, the print goes back into the camera and comes out again
-    pixy() {
-      const word = words.pixy;
-      const print = [lid, ...word];
-      const o = lid * TRS;
-      own(pose, o, 0, -0.34, -0.33, v3); // behind the camera, then up inside it
-      const x = v3[0], y = v3[1], z = v3[2];
-      // it is wider than the camera, so it shrinks on its way, and all as one: each part closes in on the print's middle
-      const less = 0.34;
-      for (const node of print) {
-        const p = node * TRS;
-        aim(node, x + (pose[o] - pose[p]) * less, y + (pose[o + 1] - pose[p + 1]) * less, z + (pose[o + 2] - pose[p + 2]) * less, { size: -less, world: true });
-      }
+    // esc starts it: the plane goes up, rolls once over its nose, and lands on its letters
+    atlas() {
+      const word = words.atlas;
       return [
         [0, () => press(esc, 1)],
-        [0.05, () => void (blades.to[0] += (2 * PI) / 9)],
-        [0.12, () => print.forEach((node) => void (hop.to[node] = 1))],
-        [0.72, () => print.forEach((node) => void (hop.to[node] = 0))],
-        ...word.map((node, i): (typeof score)[number] => [1.05 + i * 0.11, () => (void (dip.v[node] -= kick(KEY, 0.8)), say(i, word.length, 0.8))]),
+        [0.05, () => void (flight.to[0] = 1)],
+        [0.25, () => void (grip === 1 && (flight.to[1] += 1))], // not once the scroll has taken it
+        [1.05, () => void (flight.to[0] = 0)],
+        ...word.map((node, i): (typeof score)[number] => [1.6 + i * 0.11, () => (void (dip.v[node] += kick(KEY, 0.8)), say(i, word.length, 0.9))]),
       ];
     },
   };
 
   function trick(name: string) {
     if (name !== world || grip < 1) return;
-    if (next < score.length) hop.to.fill(0); // cut short: whatever was held out comes back while it starts again
     score = TRICKS[world]().sort((p, q) => p[0] - q[0]);
     clock = next = 0;
   }
@@ -450,7 +421,7 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
     score = [];
     next = 0;
     typed = "";
-    [hop, deck, awning, blades].forEach(still);
+    [hop, deck, flight, blades].forEach(still);
   }
 
   return {
@@ -515,7 +486,7 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
       enter(w);
 
       let moved = false;
-      if (w && w !== "siteos" && grip === 1 && breath < BREATH && (!watched || w === "forma")) {
+      if (w && grip === 1 && breath < BREATH && (!watched || w === "forma")) {
         breath = min(BREATH, breath + dt);
         moved = true;
       }
@@ -540,7 +511,9 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
       swing(m[4], BOAT, dt);
       moved = run(deck, 0, m[4]) || moved;
       moved = run(deck, 1, m[4]) || moved;
-      moved = run(awning, 0, swing(m[5], AWNING, dt)) || moved;
+      swing(m[5], FLIGHT, dt);
+      moved = run(flight, 0, m[5]) || moved;
+      moved = run(flight, 1, m[5]) || moved;
       moved = run(blades, 0, swing(m[6], LENS, dt)) || moved;
 
       // the pointer in the loose parts: each is pushed straight away from it, less the farther it is, and floats back
@@ -610,15 +583,23 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
             turn(l, o, 0, 0, roll);
           }
         }
-        if (world === "siteos" && awning.x[0] !== 0) {
-          // the lid turns about its back edge until it is edge on; the shop's window hangs from it, and stays where it is
-          const r = -0.25 * awning.x[0] * grip;
-          const o = shop * TRS;
-          turn(l, lid * TRS, r, 0, 0, true);
-          const s = sin(-r), k = cos(-r), y = l[o + 1] - holderY, z = l[o + 2] - holderZ;
-          l[o + 1] = holderY + k * y - s * z;
-          l[o + 2] = holderZ + s * y + k * z;
-          turn(l, o, -r, 0, 0);
+        if (world === "atlas") {
+          // the plane in one piece, about the line from its tail to its nose: it hangs over the deck and comes down by itself as the card is read
+          const left = (1 - turned) ** 2;
+          const roll = (PLANE.sway * sin((2 * PI * breath) / ROCK.every) * left + 2 * PI * (flight.x[1] - flight.to[1])) * grip; // what is left of the turn
+          const nose = esc.node * TRS, o = words.atlas[1] * TRS, tail = words.atlas[2] * TRS;
+          const dx = pose[nose] - pose[tail], dz = pose[nose + 2] - pose[tail + 2], far = hypot(dx, dz), ax = dx / far, az = dz / far;
+          const s = sin(roll), k = cos(roll), flown = abs(flight.x[0]) * grip;
+          const up = max(PLANE.hover * left * grip + PLANE.lift * flown, PLANE.wing * abs(s)); // no wing goes into the deck
+          for (let i = 0; i < caps.length; i++) {
+            if (!seen(caps[i].node)) continue;
+            const c = caps[i].node * TRS, x = l[c] - pose[o], y = l[c + 1] - pose[o + 1], z = l[c + 2] - pose[o + 2];
+            const along = (ax * x + az * z) * (1 - k);
+            l[c] = pose[o] + k * x - s * az * y + ax * along;
+            l[c + 1] = pose[o + 1] + k * y + s * (az * x - ax * z) + up;
+            l[c + 2] = pose[o + 2] + k * z + s * ax * y + az * along + PLANE.near * flown;
+            turn(l, c, ax * roll, 0, az * roll);
+          }
         }
       }
 
@@ -648,6 +629,5 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
       }
     },
     home: (node, p, out) => home(node, p[0], p[1], p[2], out),
-    hidden: (anchor) => world === "pixy" && hop.x[lid] > 0.06 && anchor.startsWith("win."),
   };
 }
