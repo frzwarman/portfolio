@@ -54,7 +54,7 @@ afterEach(() => {
 });
 
 describe("LaptopStage", () => {
-  it("indexes the page in a Touch Bar: esc, the five products in order, About, and Contact last", () => {
+  it("indexes the page in a Touch Bar: esc, the four products in order, About, and Contact last", () => {
     renderStage();
     const nav = screen.getByRole("navigation", { name: "On this page" });
     const links = within(within(nav).getByRole("list")).getAllByRole("link");
@@ -63,12 +63,11 @@ describe("LaptopStage", () => {
       ["1 Forma", "/#forma"],
       ["2 Takar", "/#takar"],
       ["3 Arus", "/#arus"],
-      ["4 SiteOS", "/#siteos"],
-      ["5 Pixy", "/#pixy"],
+      ["4 Atlas", "/#atlas"],
       ["About", "/#about"],
       ["Contact", "/#contact"],
     ]);
-    expect(links.map((a) => a.getAttribute("aria-keyshortcuts"))).toEqual([null, "1", "2", "3", "4", "5", null, null]);
+    expect(links.map((a) => a.getAttribute("aria-keyshortcuts"))).toEqual([null, "1", "2", "3", "4", null, null]);
   });
 
   it("marks the key of the docked step as the current location, and none between projects", () => {
@@ -78,8 +77,8 @@ describe("LaptopStage", () => {
     expect(current()).toHaveLength(0);
     at(BEATS.takar);
     expect(current().map((a) => a.textContent)).toEqual(["2 Takar"]);
-    at(BEATS["pixy.hold"]);
-    expect(current().map((a) => a.textContent)).toEqual(["5 Pixy"]);
+    at(BEATS["atlas.hold"]);
+    expect(current().map((a) => a.textContent)).toEqual(["4 Atlas"]);
     at(BEATS.tongue);
     expect(current().map((a) => a.getAttribute("aria-label"))).toEqual(["esc, back to top"]);
     at(BEATS.bang);
@@ -129,7 +128,7 @@ describe("LaptopStage", () => {
     const pin = container.querySelector<HTMLElement>("[data-laptop-pin]")!;
     const root = container.querySelector<HTMLElement>("[data-laptop-stage]")!;
     const to = (p: number, v: number) => act(() => engine().onProgress!(p, stepAt(p), nowhere, v));
-    to(BEATS.end, BEATS.shutter);
+    to(BEATS.end, BEATS.takeoff);
     expect([root.style.getPropertyValue("--laptop-bar-on"), pin.dataset.past]).toEqual(["1", ""]);
     to(0.99, BEATS.fold);
     expect([root.style.getPropertyValue("--laptop-bar-on"), pin.dataset.past]).toEqual(["0", "print"]);
@@ -149,7 +148,7 @@ describe("LaptopStage", () => {
     expect(poster).toHaveAttribute("fetchpriority", "high");
     expect(poster).toHaveAttribute("width", "1440");
     expect(root.querySelector("canvas")).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByText(/^A 13-inch laptop with stickers on its lid\..* a lunch box for Takar, a boat for Arus, a shop front for SiteOS and an instant camera for Pixy\./)).toBeInTheDocument();
+    expect(screen.getByText(/^A 13-inch laptop with stickers on its lid\..* a lunch box for Takar, a boat for Arus, and for Atlas an airfield, with a plane made of the keys\./)).toBeInTheDocument();
   });
 
   it("hands the engine the pin, the stage box and the canvas", () => {
@@ -192,15 +191,15 @@ describe("LaptopStage", () => {
 
   // big and shut under the statement, small and shut beside the closing words, and in between exactly the stage, which the
   // worlds behind it are drawn to
-  it("frames the picture by the show, and leaves it alone in the five worlds", () => {
+  it("frames the picture by the show, and leaves it alone in the four worlds", () => {
     const still = { in: 0, boot: 0, out: 0, drop: 0 };
     expect(framing(0)).toEqual({ ...still, in: 1, drop: 1 });
     expect(framing(BEATS.tongue)).toEqual({ ...still, in: 1, drop: 1 });
     for (const v of [BEATS.open, BEATS.booted, BEATS.login]) expect(framing(v)).toEqual({ ...still, boot: 1, drop: 1 }); // alone on the stage
     expect(framing(BEATS.desk)).toEqual({ ...still, drop: 1 });
     expect(framing(BEATS["bang.hold"])).toEqual({ ...still, drop: 1 });
-    for (let v = BEATS["forma.key"]; v <= BEATS["pixy.hold"]; v += 0.01) expect(framing(v), String(v)).toEqual(still);
-    expect(framing(BEATS.shutter)).toEqual(still);
+    for (let v = BEATS["forma.key"]; v <= BEATS["atlas.hold"]; v += 0.01) expect(framing(v), String(v)).toEqual(still);
+    expect(framing(BEATS.takeoff)).toEqual(still);
     expect(framing(BEATS.fold)).toEqual({ ...still, out: 1 });
     expect(framing(1)).toEqual({ ...still, out: 1 });
   });
@@ -291,7 +290,7 @@ describe("LaptopStage", () => {
           <LaptopStage />
         </div>
         {step("takar")}
-        {step("siteos")}
+        {step("atlas")}
         <div data-step="outro">
           <div>
             <a href="#x">Email me</a>
@@ -302,14 +301,14 @@ describe("LaptopStage", () => {
     at(landing("takar"));
     fireEvent.focusIn(screen.getByRole("link", { name: "takar" }));
     expect(scrollTo).not.toHaveBeenCalled();
-    const siteos = screen.getByRole("link", { name: "siteos" });
-    fireEvent.focusIn(siteos);
+    const atlas = screen.getByRole("link", { name: "atlas" });
+    fireEvent.focusIn(atlas);
     expect(scrollTo).toHaveBeenCalledTimes(1);
     // a window that comes back to the front gives the focus back to the same link: the page stays where the visitor left it
-    siteos.focus();
+    atlas.focus();
     scrollTo.mockClear();
-    fireEvent.focusOut(siteos);
-    fireEvent.focusIn(siteos);
+    fireEvent.focusOut(atlas);
+    fireEvent.focusIn(atlas);
     expect(scrollTo).not.toHaveBeenCalled();
     // nor does a tap on closing words that can still be seen, on a phone, while the last print grows
     const email = screen.getByRole("link", { name: "Email me" });
@@ -353,7 +352,7 @@ describe("the film (src/laptop/film.ts)", () => {
 
 describe("what lies over the picture", () => {
   // each thing a 100 x 60 box, one per row of the stage, square to the camera
-  const ROW: Record<string, number> = { forma: 0, takar: 1, arus: 2, siteos: 3, pixy: 4 };
+  const ROW: Record<string, number> = { forma: 0, takar: 1, arus: 2, atlas: 3 };
   const AT: Record<string, [number, number]> = { tl: [0, 0], tr: [100, 0], br: [100, 60], bl: [0, 60] };
   const there: AnchorFn = (name, out) => {
     const [, slug, c] = name.split(".");
@@ -372,7 +371,7 @@ describe("what lies over the picture", () => {
     act(() => engine().onMode!("live"));
     await vi.waitFor(() => {
       at(BEATS.bang, there);
-      expect(goTo().length).toBe(5);
+      expect(goTo().length).toBe(4);
     });
     at(v, there);
     return view;
@@ -384,8 +383,7 @@ describe("what lies over the picture", () => {
       ["Go to Forma", "/#forma"],
       ["Go to Takar", "/#takar"],
       ["Go to Arus", "/#arus"],
-      ["Go to SiteOS", "/#siteos"],
-      ["Go to Pixy", "/#pixy"],
+      ["Go to Atlas", "/#atlas"],
     ]);
     // a 256 x 160 box mapped onto a 100 x 60 window, as the window's own size
     const m = matrix(goTo()[1]);
@@ -393,7 +391,7 @@ describe("what lies over the picture", () => {
     expect(m[13]).toBeCloseTo(110, 6); // Takar is the second row
 
     at(BEATS["bang.hold"], there);
-    expect(goTo()).toHaveLength(5);
+    expect(goTo()).toHaveLength(4);
     for (const v of [BEATS.desk, BEATS["forma.key"], BEATS.forma]) {
       at(v, there);
       expect(goTo(), String(v)).toHaveLength(0);
@@ -440,7 +438,7 @@ describe("what lies over the picture", () => {
 
   it("lays the stickers' links on the shut lid, while it faces the camera and the statement is on show", async () => {
     await liveAt(0);
-    expect(goTo().map((a) => a.getAttribute("href"))).toEqual(["/#forma", "/#takar", "/#arus", "/#siteos", "/#pixy"]);
+    expect(goTo().map((a) => a.getAttribute("href"))).toEqual(["/#forma", "/#takar", "/#arus", "/#atlas"]);
     at(0, turned);
     expect(goTo()).toHaveLength(0);
     at(BEATS.boot, there);
@@ -475,7 +473,7 @@ describe("what lies over the picture", () => {
         at(v, there);
         const [word, ...more] = screen.getAllByRole("button", { name: /^Play the keys/ });
         expect(more).toHaveLength(0);
-        expect(word).toHaveAccessibleName(`Play the keys: ${WORD[w]}`);
+        expect(word).toHaveAccessibleName(`Play the keys: ${w === "atlas" ? "ESCAPE" : WORD[w]}`); // esc begins that word
         expect(matrix(word)[13]).toBeCloseTo(10 + ROW[w] * 100, 6);
         if (v === BEATS[w]) fireEvent.click(word);
       }
@@ -500,13 +498,23 @@ describe("what lies over the picture", () => {
 
   // the card's "Read the case study" is the link assistive technology gets; the window is a pointer shortcut to it
   it("keeps the window link out of the accessibility tree and the tab order", async () => {
-    const { container } = await liveAt(BEATS.siteos);
+    const { container } = await liveAt(BEATS.arus);
     const link = container.querySelector<HTMLElement>("[data-window-link]")!;
     expect(link).toHaveAttribute("aria-hidden", "true");
     expect(link).toHaveAttribute("tabindex", "-1");
-    expect(link).toHaveAttribute("href", "/projects/siteos");
+    expect(link).toHaveAttribute("href", "/projects/arus");
     expect(link.style.visibility).toBe("visible");
     expect(screen.queryAllByRole("link").includes(link)).toBe(false);
+  });
+
+  it("leads to the source where a project has no case study, and says so", async () => {
+    const { container } = await liveAt(BEATS.atlas);
+    const link = container.querySelector<HTMLElement>("[data-window-link]")!;
+    expect(link).toHaveAttribute("href", "https://github.com/frzwarman/atlas");
+    expect(link.nextElementSibling).toHaveTextContent("Source →");
+    at(BEATS.arus, there);
+    expect(link).toHaveAttribute("href", "/projects/arus");
+    expect(link.nextElementSibling).toHaveTextContent("Case study →");
   });
 
   it("has a real href on the window from the first paint", () => {

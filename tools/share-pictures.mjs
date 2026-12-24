@@ -17,7 +17,7 @@ const wanted = ({ name }) => !o.only || o.only.split(",").includes(name);
 const film = [
   { name: "home", at: beats.tongue, file: "src/app/opengraph-image.jpg" },
   ...Object.keys(beats)
-    .filter((id) => `${id}.key` in beats)
+    .filter((id) => `${id}.key` in beats && id !== "atlas") // Atlas has no page of its own to share
     .map((id) => ({ name: id, at: (beats[id] + beats[`${id}.hold`]) / 2, file: `public/og/${id}.jpg` })),
 ].filter(wanted);
 const lab = [{ name: "lab", file: "src/app/lab/opengraph-image.jpg" }].filter(wanted);

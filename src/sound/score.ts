@@ -23,9 +23,9 @@ export const LOOP = 128;
 export const LAYERS = ["drums", "bass", "wall", "tune", "swell", "air", ...WORLDS] as const;
 export type Layer = (typeof LAYERS)[number];
 /** The sounds the engine makes. A layer may use several, and two layers may share one. */
-export type Voice = "kick" | "snare" | "hat" | "bass" | "wall" | "breath" | "swell" | "pick" | "string" | "pulse" | "glass" | "cap" | "click";
+export type Voice = "kick" | "snare" | "hat" | "bass" | "wall" | "breath" | "swell" | "pick" | "string" | "glass" | "cap" | "click";
 /** What each world is played on. */
-export const PLAYER: Record<World, Voice> = { forma: "cap", takar: "pick", arus: "string", siteos: "pulse", pixy: "glass" };
+export const PLAYER: Record<World, Voice> = { forma: "cap", takar: "pick", arus: "string", atlas: "glass" };
 
 /** pitch is a MIDI number; at (from the tick it belongs to) and len are in ticks; vel is 0 to 1. */
 export type Note = { layer: Layer; voice: Voice; pitch: number; at: number; len: number; vel: number };
@@ -79,7 +79,7 @@ export function noteFor(index: number, count: number, tick = 0): number {
 }
 
 /** How far up each player holds a chord, in semitones: where the rest of its part lies. */
-const UP: Record<World, number> = { forma: 12, takar: 0, arus: 0, siteos: 12, pixy: 24 };
+const UP: Record<World, number> = { forma: 12, takar: 0, arus: 0, atlas: 24 };
 /** What a world's number key plays when it is pressed: the chord at a tick, lowest first, in that world's register and in notes that fit. */
 export function chordFor(world: World, tick: number): number[] {
   const { chord } = chordAt(tick);
@@ -122,14 +122,11 @@ const TUNES: readonly (readonly (readonly [number, number, number])[])[] = [
   ],
 ];
 /** Drums, two bars each, a character to a tick: a digit is how hard, a dot is a rest. The last number is how long they ring, in ticks. */
-const DRUMS: readonly (readonly [Layer, Voice, number, number, string])[] = [
-  ["drums", "kick", 60, 3, "9.....6...8.....9.....6...8...4."],
-  ["drums", "snare", 60, 6, "....9.......9.......9.......9..."],
-  ["drums", "hat", 60, 2, "..4...4...4...4...4...4...4...4."],
-  ["drums", "hat", 48, 12, "7..............................."], // the same cymbal, slower: a big one
-  ["siteos", "kick", 67, 1, "9.......9.......9.......9.....5."], // and a machine: the same drums faster, cut short
-  ["siteos", "snare", 70, 1, "....8.......8.......8.......8..5"],
-  ["siteos", "hat", 74, 1, "5.3.5.335.3.5.335.3.5.335.3.5333"],
+const DRUMS: readonly (readonly [Voice, number, number, string])[] = [
+  ["kick", 60, 3, "9.....6...8.....9.....6...8...4."],
+  ["snare", 60, 6, "....9.......9.......9.......9..."],
+  ["hat", 60, 2, "..4...4...4...4...4...4...4...4."],
+  ["hat", 48, 12, "7..............................."], // the same cymbal, slower: a big one
 ];
 /** The players' own figures, two bars each: [tick, pitch, length, loudness, voice if it is not the player's own]. snap() bends a pitch to each chord. */
 const FIGURES: Partial<Record<World, readonly (readonly [number, number, number, number, Voice?])[]>> = {
@@ -144,12 +141,13 @@ const FIGURES: Partial<Record<World, readonly (readonly [number, number, number,
     [0, 56, 2, 1], [2, 56, 2, 0.7], [4, 61, 2, 0.8], [6, 63, 2, 0.8], [8, 66, 4, 1], [12, 63, 2, 0.7], [14, 61, 2, 0.8],
     [16, 56, 2, 1], [18, 56, 2, 0.7], [20, 61, 2, 0.8], [22, 59, 2, 0.8], [24, 68, 2, 1], [26, 66, 2, 0.8], [28, 63, 2, 0.8], [30, 59, 2, 0.7],
   ],
-  // a row of twelve steps against bars of sixteen, on a machine that does not care
-  siteos: Array.from({ length: 32 }, (_, i) => [i, [68, 80, 73, 68, 78, 71, 68, 85, 73, 80, 66, 78][i % 12], 1, i % 4 ? 0.65 : 0.9] as const),
-  // glass, far apart, and between two of them something that swells backwards
-  pixy: [
-    [0, 92, 14, 0.9], [6, 87, 8, 0.6], [14, 85, 18, 0.7], [20, 90, 12, 0.5],
-    [2, 80, 12, 0.9, "swell"], [18, 85, 14, 0.9, "swell"],
+  // glass, far apart: the ground, and two lights high over it. Then it counts down, five ticks to the next note, four, three,
+  // two, one, and is off: each note higher and fainter than the last, and only notes that fit all four chords, because
+  // their echo runs on into the next one. Under each bar something swells backwards
+  atlas: [
+    [0, 61, 16, 0.8], [4, 92, 12, 1], [11, 87, 5, 0.9],
+    [16, 73, 9, 1], [21, 80, 7, 0.9], [25, 85, 5, 0.75], [28, 90, 3, 0.6], [30, 97, 2, 0.4], [31, 104, 1, 0.3],
+    [2, 80, 12, 0.9, "swell"], [16, 85, 16, 0.9, "swell"],
   ],
 };
 
@@ -160,10 +158,9 @@ export function notesAt(tick: number): Note[] {
   const notes: Note[] = [];
   const add = (layer: Layer, voice: Voice, pitch: number, len: number, vel: number, at = 0) => notes.push({ layer, voice, pitch, at, len, vel });
 
-  for (const [layer, voice, pitch, len, bars] of DRUMS) {
+  for (const [voice, pitch, len, bars] of DRUMS) {
     const hit = Number(bars[t % 32]);
-    // the player's snare drags a little behind the beat, the machine's does not
-    if (hit) add(layer, voice, pitch, len, hit / 9, layer === "drums" && voice === "snare" ? 0.07 : 0);
+    if (hit) add("drums", voice, pitch, len, hit / 9, voice === "snare" ? 0.07 : 0); // the snare drags a little behind the beat
   }
   for (const [at, pitch, len] of BASS) if (at === t) add("bass", "bass", pitch, len, len > 2 ? 0.9 : 0.65);
   for (const [at, len, vel] of STRUM[(t >> 4) & 1])
@@ -188,7 +185,7 @@ export type Place = "film" | "about" | "rest";
 /** cutoff and low: the highest and lowest frequency let through, in Hz. room: how much reverb. level: overall. gain: each player, 1 being its usual loudness. */
 export type Mix = { cutoff: number; low: number; room: number; level: number; gain: Record<Layer, number> };
 
-//             cutoff  low  room  level drums bass  wall  tune  swell air   the five players together
+//             cutoff  low  room  level drums bass  wall  tune  swell air   the four players together
 type Row = readonly [number, number, number, number, number, number, number, number, number, number, number];
 /** The small amplifier on the shelf, in a room at night. */
 const ABOUT: Row = [3400, 280, 1.08, 0.72, 0.6, 0.9, 1, 0.8, 0.6, 1, 0];
@@ -196,19 +193,20 @@ const ABOUT: Row = [3400, 280, 1.08, 0.72, 0.6, 0.9, 1, 0.8, 0.6, 1, 0];
 const REST: Row = [16000, 20, 0.61, 0.8, 0.9, 1, 0.9, 0.9, 0.6, 0.5, 0.3];
 /**
  * The film: a row holds from one beat to another, and from there to the next row it is a straight line (an even glide in
- * pitch for the two frequencies). It breathes: every world with drums has one without beside it.
+ * pitch for the two frequencies). It breathes: a world without drums, then one with them, in turn, and none as the plane
+ * leaves the ground.
  */
 const FILM: readonly (readonly [BeatId, BeatId, Row])[] = [
   ["shut", "shut", [640, 20, 0.41, 0.48, 0.9, 1, 1, 0.6, 0.4, 0.5, 0]], // behind a closed lid, but not so far that a phone, which has nothing under 450 Hz, seems silent at the first press
   ["open", "open", [2600, 20, 0.47, 0.76, 0.9, 1, 1, 0.7, 0.5, 0.5, 0]],
   ["booted", "booted", [9000, 20, 0.54, 1, 1, 1, 0.9, 0.8, 0.5, 0.5, 0]],
-  ["desk", "desk", [16000, 20, 0.54, 1, 1, 1, 0.9, 0.9, 0.5, 0.5, 0.25]], // the five windows are on the screen: their players tune up
-  ["bang", "bang.hold", [16000, 20, 1.22, 0.95, 0, 0, 0.5, 0.4, 1, 0.5, 0.35]], // apart: no drums, no bass, nothing holds it down
-  ["forma", "forma.hold", [16000, 20, 1, 1, 0, 0.3, 0.15, 0, 0.4, 0.5, 0]], // from here one player at a time (presence). The event: a hall that fills up, and no drummer yet
+  ["desk", "desk", [16000, 20, 0.54, 1, 1, 1, 0.9, 0.9, 0.5, 0.5, 0.25]], // the four windows are on the screen: their players tune up
+  ["bang", "bang.hold", [16000, 20, 1.22, 0.95, 0, 0, 0.5, 0.4, 1, 0.5, 0.4]], // apart: no drums, no bass, nothing holds it down
+  ["forma", "forma.hold", [16000, 20, 1, 1.25, 0, 0.3, 0.15, 0, 0.4, 0.5, 0]], // from here one player at a time (presence). The event: a hall that fills up, and no drummer yet. Its player rests more than the others do, and the level makes up for it
   ["takar", "takar.hold", [16000, 20, 0.27, 1, 0.5, 0.6, 0.15, 0, 0.2, 0.5, 0]], // lunch: close and dry
   ["arus", "arus.hold", [16000, 20, 0.81, 1, 0, 0.25, 0.2, 0, 0.6, 0.5, 0]], // on the water: wide, and nothing keeps time but the waves
-  ["siteos", "siteos.hold", [16000, 20, 0.2, 1, 0, 0.45, 0.1, 0, 0, 0.5, 0]], // in the shop: the smallest room, and a machine for a drummer
-  ["pixy", "shutter", [16000, 20, 1.22, 1, 0, 0.3, 0.25, 0.3, 0.7, 0.5, 0]], // sunset: slow and far
+  ["atlas", "atlas.hold", [16000, 20, 1.22, 1, 0.35, 0.3, 0.25, 0.3, 0.7, 0.5, 0]], // dusk on an airfield: slow and wide, and the drummer at its far end
+  ["takeoff", "takeoff", [16000, 20, 1.22, 1, 0, 0, 0.25, 0.3, 1, 0.5, 0]], // off the ground: drums and bass stay behind, and the glass goes with the plane
   ["fold", "fold", [12000, 20, 0.61, 0.92, 1, 1, 1.3, 0.9, 0.6, 0.4, 0.5]], // back together, all of them at once, and the wall at its loudest
   ["end", "end", [640, 20, 0.41, 0.48, 0.9, 1, 1, 0.6, 0.4, 0.5, 0.3]], // the lid is shut
   ["room", "room", ABOUT], // and the last picture has grown into the About section: there is no seam

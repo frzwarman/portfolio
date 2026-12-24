@@ -23,13 +23,14 @@ describe("the address", () => {
   it("gives back the word and the colour it was made from", () => {
     expect(toAddress("hi there ", 2)).toBe("/lab?word=HI+THERE&c=2");
     expect(fromAddress(Object.fromEntries(new URL(toAddress("HI THERE", 2), "https://x.test").searchParams))).toEqual({ word: "HI THERE", c: 2 });
-    expect(fromAddress({ c: "5" }).c).toBe(5); // the last of the five
+    expect(fromAddress({ c: "4" }).c).toBe(4); // the last of the four
   });
 
   it("lets nothing else through", () => {
     expect(fromAddress({ word: "<b onload=x>&amp;", c: "9" })).toEqual({ word: "B ONLOADXAMP", c: 1 });
     expect(fromAddress({ word: ["TWO", "WORDS"], c: "2; x" })).toEqual({ word: "TWO", c: 1 });
     expect(fromAddress({ word: "ABCDEFGHIJKLMNOPQRSTUVWXYZ".repeat(99) }).word).toHaveLength(LIMIT);
+    expect(fromAddress({ word: "HI", c: "5" })).toEqual({ word: "HI", c: 1 }); // a link from when there were five
     expect(fromAddress({})).toEqual({ word: "", c: 1 });
   });
 });

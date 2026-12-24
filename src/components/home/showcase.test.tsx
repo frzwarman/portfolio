@@ -119,6 +119,20 @@ describe("the showcase", () => {
     expect(clicked).toHaveBeenCalledTimes(1);
   });
 
+  // Atlas has no case study: its window leads where its card's own link does, in a tab of its own like every way out
+  it("opens the source from the window of a project without a case study, through the card's own link", async () => {
+    const { container } = await live();
+    act(() => engine().onProgress!(HOLD.atlas, "atlas", windows, HOLD.atlas));
+    const link = container.querySelector<HTMLAnchorElement>("[data-window-link]")!;
+    expect(link).toHaveAttribute("href", "https://github.com/frzwarman/atlas");
+    const card = within(container.querySelector<HTMLElement>("#atlas")!).getByRole("link", { name: /^View the source of Atlas/ });
+    expect(card).toHaveAttribute("target", "_blank");
+    const clicked = vi.fn((e: Event) => e.preventDefault());
+    card.addEventListener("click", clicked);
+    act(() => link.click());
+    expect(clicked).toHaveBeenCalledTimes(1);
+  });
+
   it("animates the clip only by opacity, with motion behind no-preference", () => {
     const css = readFileSync(join(__dirname, "LaptopStage.module.css"), "utf8");
     const clip = css.match(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.clip \{([^}]*)\}/)![1];

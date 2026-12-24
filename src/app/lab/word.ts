@@ -40,10 +40,10 @@ export function clean(raw: string): { text: string; why: Why; spent: string } {
 }
 
 type Param = string | string[] | undefined;
-/** /lab?word=HI+THERE&c=2, read safely: only what the machine can spell, and one of its five colours (1 to 5). */
+/** /lab?word=HI+THERE&c=2, read safely: only what the machine can spell, and one of its four colours (1 to 4). */
 export function fromAddress(params: { word?: Param; c?: Param }): { word: string; c: number } {
   const [word, c] = [params.word, params.c].map((p) => (Array.isArray(p) ? p[0] : p) ?? "");
-  return { word: clean(word.slice(0, LIMIT * 4)).text.trimEnd().toUpperCase(), c: /^[1-5]$/.test(c) ? Number(c) : 1 };
+  return { word: clean(word.slice(0, LIMIT * 4)).text.trimEnd().toUpperCase(), c: /^[1-4]$/.test(c) ? Number(c) : 1 };
 }
 export const toAddress = (word: string, c: number) => `/lab?${new URLSearchParams({ word: word.trim().toUpperCase(), c: String(c) })}`;
 

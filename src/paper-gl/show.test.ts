@@ -280,7 +280,7 @@ describe("the real show file", () => {
   });
 
   it("has every project window 16:10, the shape of the recordings, with its corner anchors on the picture's corners", () => {
-    for (const slug of ["forma", "takar", "arus", "siteos", "pixy"]) {
+    for (const slug of WORLDS) {
       const node = real.nodes.findIndex((n) => n.name === `Lp_Win_${slug}`);
       const picture = real.prims.find((p) => p.node === node && p.material.emissiveImage !== null)!;
       const at = Array.from(picture.position);
@@ -462,13 +462,13 @@ describe("the film", () => {
         }
   });
 
-  it("shows esc whole in every world, and Pixy's camera with its flash, lens and shutter, in every stage shape", () => {
+  it("shows esc whole in every world, and all of Atlas's plane, in every stage shape", () => {
     for (const w of WORLDS)
       for (const p of [BEATS[w], BEATS[`${w}.hold`]])
         for (const aspect of ASPECTS) {
           const s = shot(p, aspect);
-          for (const name of ["Lp_Key_esc", ...(w === "pixy" ? ["Lp_Trackpad", "Lp_FanHousing"] : [])])
-            for (const c of corners(boxOf(name))) for (const v of s.see(boxOf(name).node, c).slice(0, 2)) expect(Math.abs(v - 50), `${name} in ${w} at ${aspect.toFixed(2)}`).toBeLessThan(50);
+          for (const b of boxes.filter(({ name, node }) => name === "Lp_Key_esc" || (w === "atlas" && name.startsWith("Lp_Key_") && s.size(node) > 0.01)))
+            for (const c of corners(b)) for (const v of s.see(b.node, c).slice(0, 2)) expect(Math.abs(v - 50), `${b.name} in ${w} at ${aspect.toFixed(2)}`).toBeLessThan(50);
         }
   });
 
@@ -481,7 +481,7 @@ describe("the film", () => {
       }
   });
 
-  it("keeps the five windows in the frame while the machine comes apart", () => {
+  it("keeps the four windows in the frame while the machine comes apart", () => {
     for (let p = BEATS.desk; p <= BEATS["bang.hold"]; p += 0.002)
       for (const aspect of [PHONE, 1.6, 16 / 9]) {
         const s = shot(p, aspect);
@@ -498,7 +498,7 @@ describe("the film", () => {
   });
 
   it("frames the held windows on a phone where the direction puts them: left, top and width in % of the stage, before the tilt", () => {
-    const want: Record<World, number[]> = { forma: [4, 41.9, 92], takar: [3.5, 17.8, 88], arus: [5.2, 11.2, 88], siteos: [6, 59.6, 88], pixy: [6, 21.3, 88] };
+    const want: Record<World, number[]> = { forma: [4, 41.9, 92], takar: [3.5, 17.8, 88], arus: [5.2, 11.2, 88], atlas: [9, 47.4, 82] };
     for (const w of WORLDS)
       for (const p of [BEATS[w], BEATS[`${w}.hold`]]) {
         const s = shot(p, PHONE), [tl, tr, br, bl] = ["tl", "tr", "br", "bl"].map((c) => { const [x, y] = s.anchor(`win.${w}.${c}`); return [x, y / PHONE]; }); // both in % of the width

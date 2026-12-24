@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 1100" data-mm="98" data-turn="-7" data-at="2 5">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 1100" data-mm="103" data-turn="-8" data-at="4 1.1">
   <!-- Lunch: a worker's lunch pail, shut; its latch is the esc key -->
   <path fill="none" stroke="var(--soot)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round" d="M372 160C362 96 384 62 440 62H720C776 62 798 96 788 160"/>
   <path fill="none" stroke="var(--bone)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" d="M372 160C362 96 384 62 440 62H720C776 62 798 96 788 160"/>

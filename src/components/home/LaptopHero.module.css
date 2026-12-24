@@ -6,7 +6,7 @@
     its own colour with its words, and the night. Reduced motion, no JavaScript, and any viewport too small to dock the
     text get this.
   - wide: aspect ratio >= 8/7. The stage sticks for the whole pin; each project's words stand where its poster leaves room.
-  - tall: aspect ratio < 8/7 (the renderer's tall cameras). The words stand under the machine, or over it for Forma and SiteOS.
+  - tall: aspect ratio < 8/7 (the renderer's tall cameras). The words stand under the machine, or over it for Forma and Atlas.
   The pinned layouts need scripting (the stage draws with it), no-preference for motion, and a viewport where the
   tallest card fits beside its machine and over the Touch Bar's strip: 60rem wide needs 45rem tall, 80rem wide needs
   38.5rem tall, and a portrait screen 20rem x 35rem (320 x 568, the smallest phone). Smaller stages drop the type line
@@ -134,13 +134,9 @@
   .world[data-step="arus"] {
     background: var(--world-sea);
   }
-  .siteos {
-    --sheet-h: var(--siteos-sheet);
-    --middle: calc(var(--siteos-sheet-mid) * 1cqw);
-  }
-  .pixy {
-    --sheet-h: var(--pixy-sheet);
-    --foot: calc(var(--pixy-sheet) * 1cqw);
+  .atlas {
+    --sheet-h: var(--atlas-sheet);
+    --middle: calc(var(--atlas-sheet-mid) * 1cqw);
   }
 }
 
@@ -347,7 +343,7 @@
   flex-direction: column;
   color: var(--ink);
 }
-/* the links close the card. Where the facts fold (they can take the focus then) they keep their own place before them */
+/* the links come after the facts. Where the facts fold (they can take the focus then) they keep their own place before them */
 .card .links {
   order: 1;
 }
@@ -377,8 +373,7 @@
   rotate: var(--sticker-tilt);
 }
 [data-step="forma"] .no,
-[data-step="arus"] .no,
-[data-step="pixy"] .no {
+[data-step="arus"] .no {
   rotate: var(--sticker-tilt-alt);
 }
 /* the dot after the number reads in the text, the sticker stands in for it on screen */
@@ -421,6 +416,16 @@
   font-family: var(--f-mono);
   font-variant-numeric: tabular-nums;
 }
+/* whose pictures the recording shows, for the licence's sake */
+.credit {
+  margin-top: var(--s-3);
+  font: 400 var(--t-body-sm)/var(--lh-ui) var(--f-sans);
+}
+.credit a {
+  padding-block: var(--s-3); /* --hit high, and no line moves */
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
+}
 /* the facts' disclosure is open wherever the card has room: its summary unseen, its content always laid out. A
    browser without ::details-content keeps the summary, a working disclosure. */
 .more > summary {
@@ -429,9 +434,14 @@
   cursor: pointer;
 }
 @supports selector(::details-content) {
+  .more,
   .more::details-content {
     content-visibility: visible;
     display: contents;
+  }
+  /* it has links of its own: last, as the keyboard meets it */
+  .credit {
+    order: 2;
   }
   .more > summary {
     display: none;
@@ -547,7 +557,7 @@
     --worlds: block;
     position: relative;
     isolation: isolate; /* the statement goes under the stage, and no further */
-    overflow-x: clip; /* a phone zooms out to whatever is wider than it: the giant word, the star, a poster's sun */
+    overflow-x: clip; /* a phone zooms out to whatever is wider than it: the giant word, the star, the plane */
     display: block;
     margin-bottom: -100svh; /* About comes up over the stage's last screen: the print grows into its picture (Print.tsx) */
   }
@@ -817,7 +827,7 @@
   }
 }
 
-/* wide: each project's words in the room its poster leaves: right, left, right, left, far right */
+/* wide: each project's words in the room its poster leaves: right, left, right, left */
 @media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 60rem) and (height >= 45rem),
   screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem) {
   .pin {
@@ -877,20 +887,8 @@
     display: none;
   }
 }
-/* Pixy's column, the narrowest, in a narrow window: it ends at the gutter, and its three links take two rows, the pill first */
+/* in a narrow window Takar's three links keep to their one row */
 @media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (60rem <= width < 75rem) and (height >= 45rem) {
-  .world[data-step="pixy"] > .card {
-    width: calc(100% - var(--card-x) - var(--gutter));
-  }
-  [data-step="pixy"] .links {
-    display: grid;
-    grid-template-columns: repeat(2, max-content);
-  }
-  [data-step="pixy"] .pill {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
-  /* and Takar's keep to their one row */
   [data-step="takar"] .links {
     column-gap: var(--s-2);
   }
@@ -907,7 +905,7 @@
 }
 
 
-/* tall: the words under the machine; for Forma and SiteOS over it */
+/* tall: the words under the machine; for Forma and Atlas over it */
 @media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) {
   .pin {
     --laptop-layout: tall;
@@ -926,7 +924,7 @@
     --at: calc(50svh + var(--card-y) * var(--u));
     top: var(--at);
   }
-  .world:is([data-step="forma"], [data-step="siteos"]) > .card {
+  .world:is([data-step="forma"], [data-step="atlas"]) > .card {
     --at: calc(var(--card-y) * var(--u));
   }
   /* over the lid there is no room for both */
@@ -1010,7 +1008,6 @@
   .pin[data-past="print"][data-world=""] .last > .dock {
     opacity: 1;
     transition: none;
-    pointer-events: auto;
   }
   .pin[data-past="print"][data-world=""] .outro > * {
     animation: word-in var(--dur-word) var(--ease-out-soft) var(--late, 0s) backwards;
@@ -1040,11 +1037,8 @@
   .step[data-step="arus"] {
     --under: var(--world-sea);
   }
-  .step:is([data-step="forma"], [data-step="arus"], [data-step="siteos"]) {
+  .step:is([data-step="forma"], [data-step="arus"], [data-step="atlas"]) {
     --shadow-under: var(--shadow-under-name);
-  }
-  .step[data-step="pixy"] {
-    --under: var(--world-sun);
   }
   /* the Work label sits just under the scattered windows instead of at the foot of an empty half screen */
   .dock.work {
@@ -1052,7 +1046,7 @@
   }
 }
 /* a phone, or a short window: the facts fold away, and take the sentence's place when they are opened. Standing open, the
-   last of them lay on SiteOS's lid, on Pixy's name and under the sound key, on every phone short of 830px of height; in an
+   last of them lay on Atlas's lid and under the sound key, on every phone short of 830px of height; in an
    upright window short of 66rem they pushed Arus's links under the Touch Bar, or off the screen */
 @media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio >= 8/7) and (width >= 80rem) and (height >= 38.5rem) and (height < 45rem),
   screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 37.5rem) and (height >= 35rem) and (height < 66rem),
@@ -1078,10 +1072,10 @@
     margin-top: var(--s-1);
   }
 }
-/* on the shortest phones the words of Forma and SiteOS have little sky over the lid: the giant name right above them says it, so the
+/* on the shortest phones the words of Forma and Atlas have little sky over the lid: the giant name right above them says it, so the
    small one is only read out */
 @media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width >= 20rem) and (height >= 35rem) and (width < 37.5rem) and (height < 39rem) {
-  .step:is([data-step="forma"], [data-step="siteos"]) .name {
+  .step:is([data-step="forma"], [data-step="atlas"]) .name {
     position: absolute;
     clip-path: inset(50%);
   }
@@ -1117,7 +1111,7 @@
   }
 }
 /* phones and narrow windows: the stage has no Touch Bar (LaptopStage), so nothing is held back for it. The sound key stands in
-   the corner instead, on a short phone beside a card's last row: there only the card's words and links take the finger, not its empty end */
+   the corner instead, on a short phone beside a card's last row or the closing words: there only words and links take the finger, not their empty end */
 @media (width < 48rem) {
   .pin {
     --laptop-bar: var(--laptop-bar-none);
@@ -1125,7 +1119,12 @@
   .pin[data-text] [data-shown]:not(:has(.more[open])) :is(.card, .card .links, .more) {
     pointer-events: none;
   }
-  .pin[data-text] [data-shown] .card :is(p:not(.links), a, summary, ol) {
+  .pin[data-text] .last > .dock {
+    pointer-events: none;
+  }
+  .pin[data-text] [data-shown] .card :is(p:not(.links), a, summary, ol),
+  .pin[data-text] [data-shown] .ask > a,
+  .pin[data-past="print"][data-world=""] .ask > a {
     pointer-events: auto;
   }
 }

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" data-mm="103" data-turn="4" data-at="2 -7">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" data-mm="106" data-turn="7" data-at="6.5 -6.2">
   <!-- Flow: a great wave over a small boat; the sail is the esc key -->
   <defs><clipPath id="a-round"><circle cx="600" cy="600" r="572"/></clipPath></defs>
   <circle cx="600" cy="600" r="572" fill="var(--abyss)"/>

@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BEATS, STEPS } from "@/laptop/beats";
 import { tellFilm } from "@/laptop/film";
 import { night, ROOM, textAt, worldAt, WORLDS } from "@/laptop/worlds";
+import { multiply } from "@/paper-gl/glb";
+import { lookAt, perspective, projectToCss } from "@/paper-gl/math3d";
 import { Print, shrink } from "./Print";
 import { letterAt, styler, Worlds } from "./Worlds";
 
@@ -65,19 +67,30 @@ describe("the worlds", () => {
     for (const w of WORLDS) expect(poster(w).style.visibility).toBe("hidden");
   });
 
-  it("bring every letter in on time, each name in its own way", () => {
-    for (const w of WORLDS) {
-      for (const n of [1, 4, 6]) {
-        for (let i = 0; i < n; i++) {
-          expect(letterAt(w, 0, i, n)).toBe(0);
-          expect(letterAt(w, 1, i, n)).toBe(1);
-          if (i > 0) expect(letterAt(w, 0.6, i, n)).toBeLessThanOrEqual(letterAt(w, 0.6, i - 1, n)); // left to right
-        }
+  it("opens the night where the film leaves the plane, on a wide stage and on a tall one", () => {
+    const { cameras, nodes, poses, tall } = JSON.parse(readFileSync("public/models/mbp13.json", "utf8"));
+    const tokens = readFileSync("src/styles/tokens.css", "utf8");
+    const [x, y, ratio] = ["x", "y", "ratio"].map((k) => Array.from(tokens.matchAll(new RegExp(`--night-${k}: +([-\\d.]+);`, "g")), (m) => Number(m[1])));
+    const plane = [poses.takeoff[nodes.indexOf("Lp_Key_esc")], tall.poses.takeoff.Lp_Key_esc];
+    [cameras.wide.takeoff, cameras.tall.takeoff].forEach((c, i) => {
+      const view = lookAt(new Float32Array(16), c.eye, c.target, c.up);
+      const lens = perspective(new Float32Array(16), (c.fovY * Math.PI) / 180, c.aspect, 0.01, 10);
+      const [left, top] = projectToCss([0, 0, 0, 0], multiply(lens, view, new Float32Array(16)), null, plane[i][0], plane[i][1], plane[i][2], 100, 100 / c.aspect);
+      expect(ratio[i]).toBeCloseTo(c.aspect);
+      expect(left - 50).toBeCloseTo(x[i], 0);
+      expect(top - 50 / c.aspect).toBeCloseTo(y[i], 0);
+    });
+  });
+
+  it("bring every letter in on time, one after the other from the left", () => {
+    for (const n of [4, 5, 6]) {
+      for (let i = 0; i < n; i++) {
+        expect(letterAt(0, i, n)).toBe(0);
+        expect(letterAt(1, i, n)).toBe(1);
+        if (i > 0) expect(letterAt(0.6, i, n)).toBeLessThanOrEqual(letterAt(0.6, i - 1, n));
       }
     }
-    // a block falls faster and faster; the others slow down as they arrive
-    expect(letterAt("siteos", 0.5, 0, 1)).toBeLessThan(0.5);
-    expect(letterAt("takar", 0.5, 0, 1)).toBeGreaterThan(0.5);
+    expect(letterAt(0.25, 0, 5)).toBeGreaterThan(0.5); // half its time gone, most of its way done: it slows down as it arrives
   });
 
   it("write a style only when it changes", () => {
@@ -113,7 +126,7 @@ describe("the last print", () => {
     const picture = print.querySelector("img")!;
     at(BEATS.takar);
     expect(picture).not.toHaveAttribute("src");
-    at(BEATS["pixy.key"]);
+    at(BEATS["atlas.key"]);
     expect(picture).toHaveAttribute("src", ROOM.src);
     expect(print.style.visibility).toBe("hidden"); // it has not dropped yet
   });

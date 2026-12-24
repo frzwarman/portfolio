@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { caseStudies } from "@/config/case-studies";
-import { education, experience, owner, projects, skills } from "@/config/portfolio";
+import { archive, education, experience, owner, skills, studies } from "@/config/portfolio";
 import { CHORD, tellFilm, type ChordEvent } from "@/laptop/film";
 import { ROOM, WORLDS } from "@/laptop/worlds";
 import { PLAYER } from "@/sound/score";
@@ -16,7 +16,7 @@ import { TALK } from "./AboutTalk";
 
 vi.mock("@/sound/engine", () => ({ createSound: () => ({ start() {}, stop() {}, set() {}, chord() {}, level: () => 0 }), mixAt: () => ({}) }));
 
-configure({ asyncUtilTimeout: 5000 }); // the layer comes in on demand, and he waits up to 3 s for the turn's pictures
+configure({ asyncUtilTimeout: 5000 }); // the layer comes in on demand
 
 function setReducedMotion(reduce: boolean) {
   vi.mocked(window.matchMedia).mockImplementation(
@@ -27,10 +27,13 @@ function setReducedMotion(reduce: boolean) {
 
 /** Frames that decode: jsdom has no image decoding or canvas, so the turn would otherwise have nothing to show. */
 let contextSpy: { mockRestore(): void } | undefined;
+/** The numbers of the frames drawn, in order. */
+let drawn: number[] = [];
 function stubFrames() {
+  drawn = [];
   vi.stubGlobal("createImageBitmap", async (img: HTMLImageElement) => ({ width: 1440, height: 810, no: Number(/(\d\d)\.webp/.exec(img.src)?.[1]), close() {} }));
   Object.defineProperty(HTMLImageElement.prototype, "decode", { configurable: true, value: () => Promise.resolve() });
-  contextSpy = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ({ drawImage() {} })) as never);
+  contextSpy = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ({ drawImage: (f: { no: number }) => drawn.push(f.no) })) as never);
 }
 
 beforeEach(() => {
@@ -48,7 +51,7 @@ afterEach(() => {
   tellFilm(null);
 });
 
-/** The scene with its layer in, before they have turned round. */
+/** The scene with its layer in: they are at work, seen from behind. */
 async function renderRoom() {
   stubFrames();
   const user = userEvent.setup();
@@ -57,7 +60,7 @@ async function renderRoom() {
   return { user, ...view };
 }
 const box = () => screen.findByRole("group", { name: "Fariz" });
-const says = () => document.querySelector("[aria-live=polite] .sr-only")!.textContent;
+const says = () => document.querySelector("[aria-live] .sr-only")!.textContent;
 const reply = (name: string | RegExp) => screen.getByRole("button", { name });
 /** A thing by its two names; the test library puts a space before the comma that only screen readers get. */
 const called = (object: string, title: string) => new RegExp(`^${object} ?, ${title}$`);
@@ -66,10 +69,10 @@ const person = () => document.querySelector<HTMLElement>("[data-about-scene] but
 /** Whether they sit turned to the visitor. */
 const turned = () => person().parentElement!.hasAttribute("data-front");
 
-/** The scene once they have turned round and said hello. */
+/** The scene once the visitor has said hi and they have turned round. */
 async function meet() {
   const room = await renderRoom();
-  await box();
+  await room.user.click(reply("Say hi"));
   await waitFor(() => expect(turned()).toBe(true));
   return room;
 }
@@ -145,18 +148,47 @@ describe("the hand-over from the film", () => {
     pin.remove();
   });
 
-  it("puts him back at the desk once the room has faded, and the talk waits for his turn again", async () => {
-    await renderRoom();
+  it("puts them back to work once the room has faded, and there they stay until somebody says hi again", async () => {
+    const { user } = await renderRoom();
     frame(1);
-    await box();
+    await user.click(reply("Say hi"));
     await waitFor(() => expect(turned()).toBe(true));
     frame(0.99);
     expect(turned()).toBe(true); // while it fades nothing changes
+    expect(says()).toBe(TALK.hello.say);
     await waitFor(() => expect(turned()).toBe(false));
-    expect(screen.queryByRole("group", { name: "Fariz" })).toBeNull();
+    expect(says()).toBe(TALK.desk.say);
+    expect(drawn.at(-1)).toBe(0);
+    expect(document.querySelector("#about-panel [aria-live]")).toHaveAttribute("aria-live", "off"); // nobody is there: not a word over the film
     frame(1);
-    expect(screen.queryByRole("group", { name: "Fariz" })).toBeNull();
-    expect(await box()).toBeInTheDocument();
+    await act(() => new Promise((r) => setTimeout(r, 200)));
+    expect(turned()).toBe(false);
+    expect(document.querySelector("#about-panel [aria-live]")).toHaveAttribute("aria-live", "polite");
+    await user.click(reply("Say hi")); // as fresh as the first time
+    await waitFor(() => expect(turned()).toBe(true));
+    expect(drawn.at(-1)).toBeGreaterThan(0);
+  });
+
+  it("leaves them at work when the picture of a hi comes in after the visitor has gone", async () => {
+    stubFrames();
+    let arrive = () => {};
+    const late = new Promise<void>((r) => (arrive = r));
+    Object.defineProperty(HTMLImageElement.prototype, "decode", {
+      configurable: true,
+      value(this: HTMLImageElement) {
+        return this.src.includes("-00.") ? Promise.resolve() : late;
+      },
+    });
+    const user = userEvent.setup();
+    render(<About />);
+    await screen.findByRole("list", { name: "Things in the room" });
+    frame(1);
+    await user.click(reply("Say hi"));
+    frame(0.9);
+    await waitFor(() => expect(says()).toBe(TALK.desk.say));
+    arrive();
+    await act(() => new Promise((r) => setTimeout(r, 100)));
+    expect(drawn.at(-1)).toBe(0);
   });
 
   it("hides by opacity only, so that the keyboard still finds it", () => {
@@ -177,12 +209,72 @@ describe("the hand-over from the film", () => {
 });
 
 describe("the talk", () => {
-  it("opens by itself once they have turned round, and leaves focus and scroll where they are", async () => {
-    await meet();
-    expect(says()).toBe(TALK.hello.say);
-    expect(says()).toContain(owner.statement);
+  it("finds them at work, seen from behind, and leaves them there until the visitor says hi", async () => {
+    const { user } = await renderRoom();
+    await act(() => new Promise((r) => setTimeout(r, 1500))); // longer than they ever took to notice somebody by themselves
+    expect(turned()).toBe(false);
+    expect(says()).toBe(TALK.desk.say);
     expect(document.body).toHaveFocus();
+    expect(within(await box()).getAllByRole("button").map((b) => b.textContent)).toEqual(["1Say hi"]); // the one thing to say, and nobody to say bye to
+    expect(document.getElementById("about")).not.toHaveAttribute("data-talking"); // on a phone the title's line stays till then
+    expect(document.querySelector("#about-panel > div")).toHaveAttribute("data-over"); // the small box: the room is what is seen
+    await user.click(reply("Say hi"));
+    expect(says()).toBe(TALK.hello.say); // hello comes with the turn, not after it
+    expect(says()).toContain(owner.statement);
+    expect(await box()).toHaveFocus();
+    await waitFor(() => expect(turned()).toBe(true));
+    expect(document.getElementById("about")).toHaveAttribute("data-talking");
     expect(screen.getAllByRole("listitem").filter((li) => li.closest("[role=group]"))).toHaveLength(TALK.hello.ask.length + 1);
+  });
+
+  // on an iPhone SE the box is as tall as what is left under the room: going to its foot cut the head off as they turned round
+  it.each([
+    ["a tall phone, where both fit", 844, 0, 420, 0],
+    ["a phone on which the foot of the box is below the screen", 667, 0, 420, 149],
+    ["a small phone: the box's foot waits below, the head stays", 500, 0, 420, 171.5],
+    ["a room scrolled half away: back up to the head", 844, -300, 120, -128.5],
+  ])("on a hi shows them turning round: %s", async (_, high, top, talk, by) => {
+    const { user } = await renderRoom();
+    vi.stubGlobal("innerHeight", high);
+    const go = vi.fn();
+    vi.stubGlobal("scrollBy", go);
+    const folded = () => document.getElementById("about")!.hasAttribute("data-talking"); // the title's line has made way: 95 px
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const at = this.parentElement?.dataset.aboutScene !== undefined ? [top, 490] : this.getAttribute("role") === "group" ? [talk + (folded() ? 0 : 95), 396] : [0, 0];
+      return { top: at[0], height: at[1], bottom: at[0] + at[1] } as DOMRect;
+    });
+    await user.click(reply("Say hi"));
+    if (by) expect(go).toHaveBeenCalledWith(expect.objectContaining({ top: by }));
+    else expect(go).not.toHaveBeenCalled();
+    // and on every other hi: after a goodbye the answer is another line
+    await waitFor(() => expect(turned()).toBe(true));
+    await user.click(reply(/Bye/));
+    await waitFor(() => expect(turned()).toBe(false));
+    go.mockClear();
+    await user.click(reply("Say hi"));
+    if (by) expect(go).toHaveBeenCalledWith(expect.objectContaining({ top: by }));
+    else expect(go).not.toHaveBeenCalled();
+    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockRestore();
+  });
+
+  it("takes the 1 on its key, or a press on the figure, for a hi as well", async () => {
+    const { unmount } = await renderRoom();
+    const film = vi.fn();
+    window.addEventListener("keydown", film);
+    for (const key of ["2", "Escape"]) fireEvent.keyDown(document.body, { key }); // not on the screen: these are the film's
+    expect(film).toHaveBeenCalledTimes(2);
+    expect(says()).toBe(TALK.desk.say);
+    fireEvent.keyDown(document.body, { key: "1" });
+    expect(film).toHaveBeenCalledTimes(2);
+    window.removeEventListener("keydown", film);
+    await waitFor(() => expect(turned()).toBe(true));
+    expect(says()).toBe(TALK.hello.say);
+    unmount();
+    const { user } = await renderRoom();
+    expect(turned()).toBe(false);
+    await user.click(person());
+    await waitFor(() => expect(turned()).toBe(true));
+    expect(says()).toBe(TALK.hello.say);
   });
 
   it("answers in one polite line, puts focus on the box, and dims what was asked", async () => {
@@ -197,12 +289,12 @@ describe("the talk", () => {
     expect(document.querySelectorAll("[aria-live]")).toHaveLength(1);
   });
 
-  // it became "Back to work" as they turned round by themselves, under the focus of whoever was about to press "Talk"
   it("keeps one name and one meaning for the figure's button, whichever way they face: the talk, never a goodbye", async () => {
     const { user } = await renderRoom();
-    act(() => person().focus());
     expect(person()).toHaveAccessibleName("Talk to Fariz");
+    await user.click(reply("Say hi"));
     await waitFor(() => expect(turned()).toBe(true));
+    act(() => person().focus());
     expect(person()).toHaveAccessibleName("Talk to Fariz");
     await user.keyboard("{Enter}");
     expect(says()).toBe(TALK.hello.say); // the line that stood there already, and the focus is in it now
@@ -223,7 +315,7 @@ describe("the talk", () => {
     fireEvent.keyDown(document.body, { key: "3" });
     expect(says()).toBe(TALK.shipped.say);
     fireEvent.keyDown(document.body, { key: "5" }); // the last of them
-    expect(says()).toBe(TALK[projects[4].slug].say);
+    expect(says()).toBe(TALK[studies[4].slug].say);
     expect(film).not.toHaveBeenCalled();
     expect(chord.mock.calls.map(([e]) => (e as CustomEvent).detail.n)).toEqual([3, 5]);
     fireEvent.keyDown(document.body, { key: "7" }); // not one of its keys
@@ -248,6 +340,8 @@ describe("the talk", () => {
     window.removeEventListener("keydown", film);
     expect(says()).toBe(TALK.more.say);
     await waitFor(() => expect(turned()).toBe(true));
+    await user.keyboard("{Escape}");
+    expect(reply("Say hi")).toBeInTheDocument(); // a hi is never one that was "asked before"
   });
 
   it("leaves its keys to the page once the section is not the one on the screen, though the focus is still in it", async () => {
@@ -295,9 +389,13 @@ describe("the talk", () => {
   });
 
   it("talks all the same when the turn's pictures cannot load", async () => {
+    const user = userEvent.setup();
     render(<About />);
     await box();
+    await user.click(reply("Say hi"));
     expect(says()).toBe(TALK.hello.say);
+    await user.click(reply("Are you available?"));
+    expect(says()).toBe(TALK.free.say);
     expect(turned()).toBe(false); // and does not say that anybody turned
   });
 
@@ -314,8 +412,8 @@ describe("the talk", () => {
 describe("what they can say", () => {
   const lines = Object.entries(TALK);
 
-  it("reaches every line from hello, never runs dry and never asks for more than five keys", () => {
-    const reached = ["hello", "more", "bye"];
+  it("reaches every line from the desk, never runs dry and never asks for more than five keys", () => {
+    const reached = ["desk", "more", "bye"]; // and the two keys at the box's foot
     for (let i = 0; i < reached.length; i++) {
       const at = reached[i];
       const { ask } = TALK[at];
@@ -344,16 +442,17 @@ describe("what they can say", () => {
   });
 
   it("says what the config and the case studies say", () => {
-    expect(projects).toHaveLength(5);
+    expect(studies).toHaveLength(5);
+    expect(archive.filter((piece) => !piece.slug)).toHaveLength(4); // the smaller pieces beside SiteOS and Pixy
     for (const c of caseStudies) expect(c.role[0]).toMatch(/^Sole developer/);
-    const withAgents = caseStudies.filter((c) => c.role.some((r) => /AI coding agents/.test(r))).map((c) => projects.find((p) => p.slug === c.slug)!.name);
+    const withAgents = caseStudies.filter((c) => c.role.some((r) => /AI coding agents/.test(r))).map((c) => studies.find((p) => p.slug === c.slug)!.name);
     expect(TALK.ai.say).toContain(`${withAgents.slice(0, -1).join(", ")} and ${withAgents.at(-1)} were built with AI coding agents`);
     expect(TALK.free.say).toContain("freelance projects and full-time roles");
     expect(caseStudies.find((c) => c.slug === "takar")!.limitations).toContain("Printing is unconfirmed on hardware");
-    for (const p of projects) expect(TALK[p.slug].say.toLowerCase()).toContain(p.line.toLowerCase());
+    for (const p of studies) expect(TALK[p.slug].say.toLowerCase()).toContain(p.line.toLowerCase());
     // the Lab's words, said by the screens and by the page's own line
     const lab = readFileSync(path.join(process.cwd(), "src/app/lab/page.tsx"), "utf8");
-    for (const fact of ["begun in Blender", "299 primitives", "13 draw calls", "baked studio panorama", "no 3D library"]) expect(lab).toContain(fact);
+    for (const fact of ["begun in Blender", "295 primitives", "11 draw calls", "baked studio panorama", "no 3D library"]) expect(lab).toContain(fact);
   });
 });
 
@@ -363,7 +462,7 @@ describe("the things in the room", () => {
     const list = screen.getByRole("list", { name: "Things in the room" });
     expect(within(list).getAllByRole("button").map((b) => b.textContent)).toEqual([
       "Nightstand, Toolbox",
-      "Frames, The work",
+      "Frames, Case studies",
       "Speaker, How I build",
       "Screens, How this page is made",
       "Window, Where I am",
@@ -448,6 +547,12 @@ describe("the things in the room", () => {
     expect(thing("nightstand")).toHaveFocus();
   });
 
+  it("frames only work with a page of its own: Atlas has none", async () => {
+    const { user } = await renderRoom();
+    await user.click(thing("frames"));
+    expect(within(screen.getByRole("dialog")).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(caseStudies.map(({ slug }) => `/projects/${slug}`));
+  });
+
   it("is shown from its top when that lies above the screen, as after a tap in a phone's list", async () => {
     const { user } = await meet();
     const shown: unknown[] = [];
@@ -495,7 +600,9 @@ describe("the turn", () => {
       return { ...css, getPropertyValue: (name: string) => (name === "--about-swivel" ? "1400ms" : css.getPropertyValue(name)) } as CSSStyleDeclaration;
     });
     await renderRoom();
-    await box(); // hello comes with the turn, not after it
+    await act(() => new Promise((r) => setTimeout(r, 200))); // every frame in
+    fireEvent.click(reply("Say hi"));
+    expect(says()).toBe(TALK.hello.say);
     expect(turned()).toBe(false);
     fireEvent.click(reply("Lamp")); // there are no pictures of the turn in the dark: the lamp stays on
     expect(reply("Lamp")).toHaveAttribute("aria-pressed", "true");
@@ -536,6 +643,9 @@ describe("the turn", () => {
     try {
       const user = userEvent.setup();
       render(<About />);
+      await box();
+      await act(() => new Promise((r) => setTimeout(r, 200))); // every frame in
+      await user.click(reply("Say hi"));
       await waitFor(() => expect(turned()).toBe(true));
       expect(drawn[0]).toBe(0);
       expect(drawn.at(-1)).toBe(12);

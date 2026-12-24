@@ -5,7 +5,7 @@
 //   node tools/body.mjs --print x.png  only paints the print sheet, to look at
 //
 // Outside: the cut edges, the speaker grilles, the ports, the Touch Bar, the hinge and the metal. Inside: battery pouches, the
-// board, chips, the fan (it is also Pixy's lens and Takar's dial), speakers and the tray they lie in.
+// board, chips, the fan (it is also Takar's dial), speakers and the tray they lie in.
 // What is physical is black, bone or metal: soot, bone, ash, slate and oxblood out of the site's tokens, and a gold gone dull.
 // Everything printed (labels, traces, the grilles' dots) is one picture, PRINT, painted here with the site's own fonts and token
 // colours, so all of it is one more draw call. Names, order and places of the nodes stay. A part's old geometry goes when its
@@ -407,7 +407,7 @@ put("Lp_Trackpad", [[new Shape().sweep(rect(67.5, 41, 4, 9), [[-0.55, 1.46], [-0
   put("Lp_TouchID", [[new Shape().sweep(rect(8.15, 5, 1.6, 5), [[-0.42, 0.9], [-0.3, 0.98], [0.02, 0.72]]), cut]], ["Lp_GlassBlack"]);
 }
 
-// ---- the tray: a hairline inside its wall and screws with a cross slot; it is Takar's lunch box and the front of Pixy's camera
+// ---- the tray: a hairline inside its wall and screws with a cross slot; it is Takar's lunch box
 {
   const crossed = (cx, cz, r, y, turn, size = 1, way = {}) => {
     const c = Math.cos(turn * RAD), s = Math.sin(turn * RAD), slot = (a, b) => [[-a, -b], [a, -b], [a, b], [-a, b]].map(([x, z]) => [cx + x * c - z * s, cz + x * s + z * c]);
@@ -509,7 +509,7 @@ put("Lp_TrackPlate", [
   ]);
 }
 
-// ---- speakers: two cones and the volume; SiteOS stands them up as the columns of its shop
+// ---- speakers: two cones and the volume
 for (const name of ["Lp_Speaker_L", "Lp_Speaker_R"]) {
   const cone = (z, colour) => [
     [new Shape().sweep(circle(24, 0, z), [[3.1, 2.3], [3.55, 2.35], [3.8, 2.1], [3.8, 1.7]]), cut],

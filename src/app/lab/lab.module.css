@@ -34,11 +34,6 @@
   overflow: clip;
   height: 100svh;
 }
-@media (aspect-ratio < 8/7) {
-  .film {
-    --foot: calc(100svh - var(--lab-strip)); /* Pixy's name lies along this line (Worlds): over the strip, not behind it */
-  }
-}
 .film > canvas,
 .still,
 .still img {
@@ -69,6 +64,12 @@
 .deck .btn {
   min-width: var(--lab-play);
 }
+/* with less motion nothing plays: the slider shows every moment of the film */
+@media (prefers-reduced-motion: reduce) {
+  .deck .btn {
+    display: none;
+  }
+}
 .reel {
   flex: 1;
   min-width: 0;
@@ -97,11 +98,7 @@
   background: var(--world-arus);
 }
 .caps [data-c="4"] {
-  background: var(--world-siteos);
-}
-.caps [data-c="5"] {
-  background: var(--world-pixy);
-  color: var(--soot);
+  background: var(--world-atlas);
 }
 @media (hover: hover) and (pointer: fine) {
   .caps button:hover {

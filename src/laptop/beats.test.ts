@@ -20,14 +20,14 @@ describe("BEATS", () => {
     expect(from.intro).toBe(BEATS.shut);
     expect(from.work).toBe(BEATS.bang);
     for (const w of WORLDS) expect(from[w], w).toBe(BEATS[`${w}.key`]);
-    expect(from.outro).toBeCloseTo((BEATS.shutter + BEATS.fold) / 2, 3);
+    expect(from.outro).toBeCloseTo((BEATS.takeoff + BEATS.fold) / 2, 3);
   });
 });
 
 describe("a project's hold", () => {
-  it("brings its own window forward and tucks the other four away (tools/film.mjs)", () => {
+  it("brings its own window forward and tucks the other three away (tools/film.mjs)", () => {
     const windows = file.nodes.flatMap((name, row) => (name.startsWith("Lp_Win_") ? [{ slug: name.slice("Lp_Win_".length), row }] : []));
-    expect(windows.map((w) => w.slug).sort()).toEqual(["arus", "forma", "pixy", "siteos", "takar"]);
+    expect(windows.map((w) => w.slug).sort()).toEqual(["arus", "atlas", "forma", "takar"]);
     for (const held of windows)
       for (const beat of [held.slug, `${held.slug}.hold`])
         for (const w of windows) {
@@ -69,16 +69,15 @@ describe("boot", () => {
 });
 
 describe("stills", () => {
-  it("are the eleven rendered pictures, in the show's order", () => {
-    expect(STILLS).toEqual(["shut", "open", "boot", "desk", "bang", "forma", "takar", "arus", "siteos", "pixy", "fold"]);
+  it("are the ten rendered pictures, in the show's order", () => {
+    expect(STILLS).toEqual(["shut", "open", "boot", "desk", "bang", "forma", "takar", "arus", "atlas", "fold"]);
   });
 
   it("maps every beat to the still that shows it", () => {
     const want: Record<BeatId, string> = {
       shut: "shut", tongue: "shut", open: "open", boot: "open", booted: "boot", login: "boot", desk: "desk", bang: "bang", "bang.hold": "bang",
       "forma.key": "bang", forma: "forma", "forma.hold": "forma", "takar.key": "forma", takar: "takar", "takar.hold": "takar", "arus.key": "takar", arus: "arus", "arus.hold": "arus",
-      "siteos.key": "arus", siteos: "siteos", "siteos.hold": "siteos", "pixy.key": "siteos", pixy: "pixy", "pixy.hold": "pixy",
-      shutter: "pixy", fold: "fold", end: "shut", room: "shut",
+      "atlas.key": "arus", atlas: "atlas", "atlas.hold": "atlas", takeoff: "atlas", fold: "fold", end: "shut", room: "shut",
     };
     for (const id of Object.keys(BEATS) as BeatId[]) expect(stillOf(id), id).toBe(want[id]);
   });

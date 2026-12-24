@@ -572,7 +572,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       },
       {
         strategy: "A short-lived cache instead of live subscriptions",
-        detail: "Queries go stale after 30 seconds, are kept for 5 minutes and re-run when the window regains focus. A previous month's result stays on screen only if it came from the same workspace, and in-flight requests are cancelled on a workspace switch."
+        detail: "Queries go stale after 30 seconds, are kept for 5 minutes and re-run when the window regains focus. A previous month's result stays on screen only if it came from the same workspace, and in-flight requests are canceled on a workspace switch."
       },
       {
         strategy: "Indexes shaped to the ledger",
@@ -619,7 +619,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       "Built with AI coding agents"
     ],
     status: "Studio, renderer and edge worker are configured as three Cloudflare Workers, and all nine roadmap milestones are marked done.",
-    overview: "SiteOS is a headless CMS and visual site builder for the owners and marketing staff of small and medium businesses. Owners build pages from 24 typed section types, such as Hero, Menu and Opening hours, and edit copy, layout variant and theme in a three-panel Studio with a live preview. Sixteen business packs, from café to law firm, propose a starting site. The hard part is keeping the preview true to the public page, and keeping a draft apart from the version visitors see until the owner publishes.",
+    overview: "SiteOS is a headless CMS and visual site builder for the owners and marketing staff of small and medium businesses. Owners build pages from 24 typed section types, such as Hero, Menu and Opening hours, and edit copy, layout variant and theme in a three-panel Studio with a live preview. Sixteen business packs, from cafe to law firm, propose a starting site. The hard part is keeping the preview true to the public page, and keeping a draft apart from the version visitors see until the owner publishes.",
     problem: "A small business needs a professional website it can edit itself, without touching CSS or breaking the layout. The preview should match the page visitors get as closely as it can. SiteOS stores each page as typed JSON sections with a schema version, never as HTML, and renders drafts and published pages through the same Astro components. A mutable draft sits apart from numbered published versions, so visitors keep seeing the live version until the owner publishes.",
     constraints: [
       {

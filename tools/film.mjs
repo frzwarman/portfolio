@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes the film's own beats into the show file: the five worlds, the number keys between them, the tongue and the end.
+// Writes the film's own beats into the show file: the four worlds, the number keys between them, the tongue, the take-off and the end.
 //
 //   node tools/film.mjs [--out public/models/mbp13.json]
 //
@@ -108,12 +108,6 @@ function seen(c, p) {
   const v = sub(p, c.eye), z = -dot(v, c.back), hh = z * Math.tan(rad(c.fovY) / 2);
   return [50 + (dot(v, c.right) / (hh * c.aspect)) * 50, 50 - (dot(v, c.up) / hh) * 50, z];
 }
-/** A pose t of the way from one to the other, as math3d's mixTRS mixes them. */
-const between = (a, b, t) => {
-  const d = a.q.reduce((n, v, i) => n + v * b.q[i], 0), o = Math.acos(Math.min(1, Math.abs(d))), sin = Math.sin(o) || 1;
-  const [u, v] = o < 1e-3 ? [1 - t, t] : [Math.sin((1 - t) * o) / sin, Math.sin(t * o) / sin];
-  return T(mix(a.t, b.t, t), a.q.map((n, i) => n * u + b.q[i] * (d < 0 ? -v : v)), a.s + (b.s - a.s) * t);
-};
 /** The camera t of the way (eased) from one to the other, as sampleCamera mixes them. */
 function camBetween(a, b, t) {
   const eye = mix(a.eye, b.eye, t), target = mix(a.target, b.target, t), back = norm(sub(eye, target));
@@ -149,7 +143,7 @@ const KEYS = NAMES.filter((n) => /^Lp_Key_/.test(n));
 const LETTERS = Object.fromEntries(["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].flatMap((letters, r) => [...letters].map((ch, i) => [ch, `Lp_Key_r${r}_${String(i + 1).padStart(2, "0")}`])));
 const key = (ch) => LETTERS[ch];
 const word = (s) => [...s].map(key);
-const NUMBERS = word("12345");
+const NUMBERS = word("12345"); // 5 is a cap like the others, but the crowd, the rice and the sea are laid out without it
 const ESC = "Lp_Key_esc";
 /** Caps wider than one unit, in mm; the rest are 16.3 square. */
 const WIDE = { Lp_Key_r4_04: 92.3, Lp_Key_r3_00: 40, Lp_Key_r3_11: 40, Lp_Key_r2_00: 30.5, Lp_Key_r2_12: 30.5, Lp_Key_r1_00: 25.8, Lp_Key_r0_13: 25.8, Lp_Key_r4_03: 21.1, Lp_Key_r4_05: 21.1 };
@@ -188,6 +182,9 @@ const HULL = [...G.base, ...G.deck, "Lp_Trackpad"];
 /** Everything but the base, the lid and the windows. */
 const INSIDES = [...KEYS, ...G.deck, ...G.track, ...G.cells, ...G.small, ...G.board, ...G.bar, ...G.screws, ...G.fan, ...G.heat, ...G.soc, "Lp_Trackpad", "Lp_Speaker_L", "Lp_Speaker_R"];
 
+/** The lid opened so far that its screen stands square to a lens `el` degrees up, so a recording on it is no trapeze: its pose, and the screen's middle. */
+const square = (el) => { const hinge = [0, 0.0111, -0.1024], q = qaxis([1, 0, 0], -(90 + el)); return [T(hinge, q), add(hinge, qrot(q, [0, 0.0008, 0.1093]))]; };
+
 /** The square caps that are free for a world to use: not in its word, not a number key. */
 const free = (letters) => UNIT.filter((k) => !word(letters).includes(k) && !NUMBERS.includes(k));
 const RICE = free("LUNCH").slice(0, 15), SEA = free("FLOW"), FAR = SEA.slice(0, 21);
@@ -214,9 +211,8 @@ function forma() {
   const p = new Pose("shut").off(INSIDES, heart);
   const [fov, el, s] = [40, 22, 2.24];
   p.group(G.base, [0, 0, 0], [0, 0, 0.012], FLAT, 1.36);
-  const hinge = [0, 0.0111, -0.1024], lean = qaxis([1, 0, 0], -(90 + el)); // the lid stands square to the lens, so the recording is no trapeze
-  p.set("Lp_LidPivot", T(hinge, lean));
-  const screen = add(hinge, qrot(lean, [0, 0.0008, 0.1093]));
+  const [lid, screen] = square(el);
+  p.set("Lp_LidPivot", lid);
   const c = aim({ el, dist: distFor((0.128 * s) / 0.43, fov), fov }, screen, 24, 28.8);
   p.win("forma", T(add(screen, mul(c.back, 0.004)), facing(c), s));
   /** A seat `off` in front of the stage and `along` metres from its middle, on an arc struck from `bow` behind it. */
@@ -283,9 +279,8 @@ function arus() {
   const heart = [0, 0.006, -0.02]; // in the hull
   const p = new Pose("open").off(INSIDES.filter((n) => !HULL.includes(n)), heart);
   const [fov, el, s] = [44, 1.5, 2.24];
-  const hinge = [0, 0.0111, -0.1024], lean = qaxis([1, 0, 0], -(90 + el));
-  p.set("Lp_LidPivot", T(hinge, lean));
-  const sail = add(hinge, qrot(lean, [0, 0.0008, 0.1093]));
+  const [lid, sail] = square(el);
+  p.set("Lp_LidPivot", lid);
   const c = aim({ el, dist: distFor((0.128 * s) / 0.46, fov), fov }, sail, 28.5, 34);
   p.win("arus", T(add(sail, mul(c.back, 0.004)), facing(c), s));
   p.set(ESC, T([0.1145, 0.0275, 0.045], facing(c, 0, 0, -32), 2.1)); // on deck, looking over the W
@@ -308,53 +303,31 @@ function arus() {
   return { pose: p, heart, wide: c, tall: aim({ el: 11, dist: distFor(0.326, 40, TALL), fov: 40, aspect: TALL }, sail, 50, 24.4), drift: { az: 1 } };
 }
 
-// ---- 4. SiteOS builds a page from sections: the parts stacked into a shop front, seen square on through a long lens
-function siteos() {
-  const heart = [0, 0.09, -0.13]; // behind the shop window
-  const p = new Pose("shut").off(INSIDES.filter((n) => !HULL.includes(n)), heart); // the hull is the pavement
-  const [fov, el, s, wall, ground] = [8, 10, 1.965, -0.09, 0.0115];
-  const height = 0.08 * s;
-  const pane = [0, ground + 0.004 + height / 2, wall];
-  const c = aim({ el, dist: distFor(0.585, fov), fov }, pane, 69.5, 62.5);
-  const front = (n, x, y, z, k, pitch = 0) => p.set(n, T([x, y, z], facing(c, 0, 0, pitch), k));
-  const [k, signY, gap] = [1.72, ground + 0.004 + height + 0.0165, 0.0024];
-  let x = -((2 * 0.04 + 4 * 0.0163 + 5 * gap) * k) / 2;
-  for (const n of ["Lp_Key_r3_00", ...word("OPEN"), "Lp_Key_r3_11"]) { // the sign
-    const w = widthOf(n) * k;
-    front(n, x + w / 2, signY + 0.0045, wall + 0.038, k, -20); // out at the awning's edge, in the light
-    x += w + gap * k;
-  }
-  const lean = qaxis([1, 0, 0], 7);
-  p.set("Lp_LidPivot", T(add([0, signY + 0.019, wall + 0.045], qrot(lean, [0, 0, -0.2145])), lean)); // the awning
-  p.win("siteos", T(pane, facing(c), s));
-  front("Lp_Speaker_L", 0.1395, pane[1], wall + 0.004, 1.96); // the columns
-  front("Lp_Speaker_R", -0.1395, pane[1], wall + 0.004, 1.96);
-  front(ESC, 0.08, ground + 0.012, 0.018, 2.3, -30); // at the door
-  return { pose: p, heart, wide: c, tall: aim({ el, dist: distFor(0.2858, 14, TALL), fov: 14, aspect: TALL }, pane, 50, 72.3), fit: 0.492, drift: { az: 1.5 } };
-}
-
-// ---- 5. Pixy edits photos: the base plate, the fan and esc as an instant camera, the lid as the print coming out of it
-function pixy() {
-  const dist = 1, c = aim({ el: 74, dist, fov: 26 }, [0, 0.2, 0], 50, 50);
-  const heart = at(c, 48.5, 50, dist + 0.12); // behind the print
-  const p = new Pose("shut").off(INSIDES, heart);
-  const s = (44 * pct(c, dist)) / 0.128, unit = s / 1.76;
-  const lie = facing(c, 5), middle = at(c, 48.5, 57.5, dist);
-  /** On the print, in mm right and up of the picture's middle. */
-  const onPrint = (x, y, lift = 0) => add(middle, add(qrot(lie, [mm(x) * unit, 0, -mm(y) * unit]), mul(c.back, lift)));
-  const size = 0.845 * unit;
-  p.set("Lp_LidPivot", T(add(onPrint(0, -9.5, -0.012), qrot(lie, mul([0, 0, -0.1093], size))), lie, size));
-  p.win("pixy", T(onPrint(0, 0, 0.004), lie, s));
-  word("SMILE").forEach((n, i) => p.set(n, T(onPrint((i - 2) * 29, -84, 0.004), lie, 1.42 * unit)));
-  const near = 0.95, body = at(c, 48.5, 11.2, near), turn = facing(c, 2); // in front of the print, which comes out from behind it a little more askew
-  const big = 0.88; // so it is as large in the picture as at 1.1 m
-  const onBody = (x, y, lift) => add(body, add(qrot(turn, [mm(x) * big, 0, -mm(y) * big]), mul(c.back, lift)));
-  p.group(G.base, rest("Lp_BottomCase").t, body, turn, 1.02 * big);
-  // low on the body: a 16:9 or a 9:16 stage cuts it off right above them
-  p.group(G.fan, rest("Lp_FanHousing").t, onBody(0, -56, 0.02), turn, 1.85 * big); // the lens
-  p.set("Lp_Trackpad", T(onBody(-104, -40, 0.012), turn, 0.5 * big)); // the flash
-  p.set(ESC, T(onBody(104, -38, 0.012), turn, 2.5 * big)); // the shutter
-  return { pose: p, heart, wide: c, tall: aim({ el: 74, dist: distFor(0.3695, 40, TALL), fov: 40, aspect: TALL }, middle, 50, 34), fit: 0.523, drift: { roll: 1 }, press: mul(c.back, -0.006), turn };
+// ---- 4. Atlas is a landing page: the open laptop as an airfield, seen as its user sees it, and its caps as the plane that comes down on it
+/**
+ * The plane, flat, with its nose to the left. For each cap: millimetres along the body, to its right (away from us) and up, its
+ * size, and its turn in degrees. Each stands on what is under it and never in it, or one would cut the other's outline.
+ */
+const PLANE = Object.fromEntries(Object.entries({
+  esc: [15.744, 0, 2.112, 1.92, 0], r2_01: [40.588, 0, 1.1, 1, 0], r1_10: [57.888, 0, 1.1, 1, 0], r1_03: [75.188, 0, 1.1, 1, 0], // esc A P E
+  r4_04: [58.423, 0, -2.23, 0.65, 0], // the space bar under them as the keel, and the tail cone
+  r3_11: [48.604, 21.218, -4.34, 1.2, 60], r3_00: [48.604, -21.218, -4.34, 1.2, 120], // the wings
+  arrow_right: [81.7, 11.116, -3.636, 0.98, 60], arrow_left: [81.7, -11.116, -3.636, 0.98, 120], // the tail
+  r0_01: [44.06, 33.24, 0.271, 0.61, 0], r0_02: [35.596, 18.58, 0.271, 0.61, 0], r0_03: [35.596, -18.58, 0.271, 0.61, 0], r0_04: [44.06, -33.24, 0.271, 0.61, 0], // the engines, 1 to 4
+}).map(([k, v]) => [`Lp_Key_${k}`, v]));
+/** Where each of its caps is when its middle is at g. */
+const plane = (g) => Object.entries(PLANE).map(([n, [x, right, up, size, turn]]) => [n, comp(g, T([mm(x - 44), mm(up), mm(-right)], qaxis([0, 1, 0], turn), size))]);
+function atlas() {
+  const heart = [0, 0.006, -0.02]; // in the hull
+  const p = new Pose("open").off(INSIDES.filter((n) => ![...HULL, ...G.bar].includes(n)), heart);
+  const [fov, el, s] = [30, 40, 2.24];
+  const [lid, screen] = square(el);
+  p.set("Lp_LidPivot", lid);
+  const c = aim({ el, dist: distFor((0.128 * s) / 0.37, fov), fov }, screen, 69.5, 32.5);
+  p.win("atlas", T(add(screen, mul(c.back, 0.004)), facing(c), s));
+  const down = T([0, 0.0225, 0.002], FLAT, 1.9); // on its wheels, on the deck
+  plane(down).forEach(([n, q]) => p.set(n, q));
+  return { pose: p, heart, wide: c, tall: aim({ el, dist: distFor((0.128 * s) / 0.84, 36, TALL), fov: 36, aspect: TALL }, screen, 50, 59.2), fit: 0.45, drift: { az: 1.5 }, down }; // the fit keeps a wing off a tablet's Touch Bar
 }
 
 // ---- the travels
@@ -368,9 +341,9 @@ const start = (beat, name, p) => ((starts[beat] ??= {})[name] = toRow(p, 3));
 /** Where a part stands at a beat, or sets out from, on a tall stage. */
 const low = (kind, beat, name, p) => ((upright[kind][beat] ??= {})[name] = toRow(p, kind === "poses" ? 5 : 3));
 
-const ORDER = ["forma", "takar", "arus", "siteos", "pixy"];
+const ORDER = ["forma", "takar", "arus", "atlas"];
 /** As in src/laptop/worlds.ts. */
-const WORD = { forma: "VOTE", takar: "LUNCH", arus: "FLOW", siteos: "OPEN", pixy: "SMILE" };
+const WORD = { forma: "VOTE", takar: "LUNCH", arus: "FLOW", atlas: "APE" };
 /** Must match KEY in src/laptop/worlds.ts: the world opens as this square. */
 const KEY = { wide: 20, tall: 34 };
 const CHILDREN = NAMES.filter((n) => /^Lp_(LidShell|Glass|Diffuser|ScreenMark|Boot|Stk_|Win_|Ballot)/.test(n));
@@ -388,7 +361,7 @@ function border(t) {
 }
 
 /** The number key's beat: the key square to the lens, esc on top of it, every loose part round the frame's edges. */
-function number(beat, n, view, from, letters, edge, fresh) {
+function number(beat, n, view, from, letters, fresh) {
   const c = cam({ target: [0, 0.05, 0], ...view }), D = view.dist, p = new Pose("shut");
   const one = key(String(n)), size = (KEY.wide * pct(c, D)) / 0.0163;
   letters = letters.filter((name) => !fresh.includes(name));
@@ -412,9 +385,9 @@ function number(beat, n, view, from, letters, edge, fresh) {
       away[name] = [50 + u * 2.4, 50 + v * 2.4, depth];
     });
   }
-  // the letters of the word to come stand in line at the edge they will drop from
+  // the letters of the word to come stand in line at the upper edge
   letters.forEach((name, i) => {
-    const x = (i - (letters.length - 1) / 2) * 9.5, t = above(c, 50 + x, edge + golden(i) * 5, D);
+    const x = (i - (letters.length - 1) / 2) * 9.5, t = above(c, 50 + x, 5 + golden(i) * 5, D);
     p.set(name, T(t, facing(c, golden(i + 1) * 30 - 15, 0, -8), (2.5 * pct(c, seen(c, t)[2])) / 0.00612));
   });
   // its foot is its outline in the picture: that is what fills KEY's share, and the top stands nearer to the lens
@@ -451,6 +424,11 @@ const GLIDE = { bang: "out", fold: "out" };
 const EASES = { inOut: smooth, out: (t) => 1 - (1 - t) ** 3, linear: (t) => t, drop: (t) => (t / 0.7) ** 2 }; // as show.ts has them; a drop up to where it lands
 /** When, 0..1, an ease is t of the way. */
 const when = (ease, t) => { let [a, b] = [0, 1]; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (EASES[ease](m) < t) a = m; else b = m; } return a; };
+/** The arc of a way from a to b that goes through u at a third of it and v at two thirds, as cue wants it. */
+function bend(a, b, ...points) {
+  const [u, v] = points.map((p, i) => sub(p, mix(a, b, (i + 1) / 3)));
+  return [...mul(add(u, v), 9 / 16), ...mul(sub(u, v), 27 / 16)];
+}
 /**
  * A part flies across the picture from where it was at `a` (or `at0`) to where it is at `b`. The camera moves under it, so its
  * way is solved for the picture at a third and at two thirds of the way: `hang` says how far along the straight line it is by
@@ -462,14 +440,14 @@ function fly(beat, a, b, name, from, to, ease, { lift = 0, near = 1, hang = [1 /
   const [u, v] = [1 / 3, 2 / 3].map((t, i) => {
     const w = 8 / 9, c = camBetween(a.wide, b.wide, EASES[GLIDE[beat] ?? "inOut"](from + (to - from) * when(ease, t)));
     const [x, y, z] = via ? [...via[i], q[2]] : add(mix(p, q, hang[i]), [0, -lift * w, 0]);
-    return sub(via?.[i].length === 3 ? via[i] : at(c, x, y, z * (1 + (near - 1) * w)), mix(at0, at1, t));
+    return via?.[i].length === 3 ? via[i] : at(c, x, y, z * (1 + (near - 1) * w));
   });
-  cue(beat, name, from, to, ease, [...mul(add(u, v), 9 / 16), ...mul(sub(u, v), 27 / 16)], turns && [0, 1, 0, turns]);
+  cue(beat, name, from, to, ease, bend(at0, at1, u, v), turns && [0, 1, 0, turns]);
 }
 /** They wait at the edge of the frame, then drop into place one after the other. */
 const drop = (beat, k, w, names, late, each, near) => names.forEach((n, i) => fly(beat, k, w, n, late + i * each, Math.min(1, late + i * each + 0.72), "drop", { near, hang: [0.02, 0.42], turns: -1 }));
 
-const W = { forma: forma(), takar: takar(), arus: arus(), siteos: siteos(), pixy: pixy() };
+const W = { forma: forma(), takar: takar(), arus: arus(), atlas: atlas() };
 for (const slug of ORDER) for (const o of ORDER) if (o !== slug) W[slug].pose.set(`Lp_Win_${o}`, { ...W[slug].pose.get(`Lp_Win_${o}`), s: 0.001 });
 
 /** id -> its pose (rows) and its two cameras. */
@@ -490,11 +468,14 @@ ripple("end", 0.02, 0.5, 0.16, "in"); // down again before the lid is there
 
 // the bang: esc is the first part to leave, and floats over the rest while it comes apart
 const esc = (c, x, y, depth, share, ...turn) => T(at(c, x, y, depth), facing(c, ...turn), (share * pct(c, depth)) / 0.0163);
+/** The windows lie on the display two by two, on the sides they fly off to. */
+const TILES = { forma: [-0.068, 0, -0.044], takar: [-0.068, 0, 0.044], arus: [0.068, 0, -0.044], atlas: [0.068, 0, 0.044] };
+for (const id of ["shut", "open", "boot", "booted", "login", "desk", "fold", "end"]) for (const o in TILES) FILE.poses[id][row(`Lp_Win_${o}`)].splice(0, 3, ...TILES[o]);
 const desk = { pose: new Pose("desk"), wide: kept("desk") };
-/** Where the windows hang, two on the left and three on the right: their middles in the frame, and how deep. The upper ones low enough for their name tags to stand over them on a 16:9 screen. */
+/** Where the windows hang, two on either side: their middles in the frame, and how deep. The upper ones low enough for their name tags to stand over them on a 16:9 screen. */
 const HANG = {
-  bang: { forma: [24.5, 22.8, 1.73], takar: [23.7, 55.2, 1.73], arus: [73.1, 20.4, 1.73], siteos: [73.6, 45, 1.73], pixy: [73.1, 69.5, 1.73] },
-  "bang.hold": { forma: [22.7, 21.4, 1.632], takar: [21.4, 55.6, 1.64], arus: [74.7, 20.2, 1.595], siteos: [74.8, 45.3, 1.6], pixy: [74.2, 70.3, 1.61] },
+  bang: { forma: [24.5, 22.8, 1.73], takar: [23.7, 55.2, 1.73], arus: [73.1, 21.6, 1.73], atlas: [73.2, 54, 1.73] },
+  "bang.hold": { forma: [22.7, 21.4, 1.632], takar: [21.4, 55.6, 1.64], arus: [74.7, 20.6, 1.6], atlas: [74.4, 54.8, 1.61] },
 };
 const [bang, burst] = [["bang", 41, 15, -16], ["bang.hold", 43, 12, -7]].map(([id, x, y, roll]) => {
   const wide = kept(id), beat = { pose: new Pose(id).set(ESC, esc(wide, x, y, wide.dist * 0.7, 8, roll, 14, -12)), wide, heart: [0, 0.12, 0] };
@@ -522,8 +503,7 @@ const FRESH = {
   forma: ["Lp_Trackpad"],
   takar: ["Lp_TouchBar", "Lp_BatteryBoard", ...G.fan, ...G.soc, ...RICE],
   arus: [...word("FLOW"), ...FAR, ...NEAR, "Lp_Trackpad"],
-  siteos: ["Lp_Speaker_L", "Lp_Speaker_R", "Lp_Key_r3_00", "Lp_Key_r3_11"],
-  pixy: [...G.fan, "Lp_Trackpad", ...word("SMILE")],
+  atlas: G.bar,
 };
 /** By when the loose parts a world does not need have left the frame. */
 const GONE = 0.44;
@@ -532,10 +512,9 @@ const HOP = {
   forma: { out: { lift: 14, near: 0.9, turns: -1 }, in: { lift: 16, near: 0.5, turns: -1 }, wait: 0.3 },
   takar: { out: { lift: 30, near: 0.85, turns: -1 }, in: { lift: 34, near: 0.8, turns: -1 }, wait: 0.3 },
   arus: { out: { lift: 30, near: 0.85, turns: -1 }, in: { lift: 26, near: 0.9, turns: -1 } },
-  siteos: { out: { lift: 26, near: 0.85, turns: -1 }, in: { lift: 34, near: 0.85, turns: -1 } },
-  pixy: { out: { lift: 34, near: 0.85, turns: -1 }, in: { lift: -8, near: 0.8, turns: 1 } },
+  atlas: { out: { lift: 26, near: 0.85, turns: -1 } }, // and off it with the rest of the plane
 };
-const VIEWS = { forma: { el: 45, fov: 24, dist: 0.9 }, takar: { el: 45, fov: 24, dist: 0.9 }, arus: { el: 45, fov: 24, dist: 0.9, roll: -2 }, siteos: { el: 45, fov: 20, dist: 1.1 }, pixy: { el: 42, fov: 14, dist: 1.7 } };
+const VIEWS = { forma: { el: 45, fov: 24, dist: 0.9 }, takar: { el: 45, fov: 24, dist: 0.9 }, arus: { el: 45, fov: 24, dist: 0.9, roll: -2 }, atlas: { el: 45, fov: 20, dist: 1.1 } };
 
 /** How each object's large parts leave the frame, given the next number key's beat k. The windows hang from the lid. */
 const BREAK = {
@@ -543,7 +522,7 @@ const BREAK = {
     leave(k, from, ["Lp_LidPivot"], "Lp_LidPivot", 62, -120, 1.5);
     leave(k, from, G.deck, "Lp_TopCase", 175, 70, 1.4);
     leave(k, from, G.base, "Lp_BottomCase", 30, 240, 1.2, 0.003); // out from under the loose parts: any higher it comes up through them
-    for (const [o, x, y] of [["forma", -110, -60], ["takar", -120, 130], ["arus", 200, -70], ["siteos", 215, 45], ["pixy", 210, 160]]) leaveWin(k, from, o, x, y, 1.2);
+    for (const [o, x, y] of [["forma", -110, -60], ["takar", -120, 130], ["arus", 200, -70], ["atlas", 215, 120]]) leaveWin(k, from, o, x, y, 1.2);
   },
   forma(k, from) { // the crowd stays, round the next key
     leave(k, from, ["Lp_LidPivot", "Lp_TrackPlate"], "Lp_LidPivot", 20, -170, 1.4); // the plate stays packed behind the screen: it would come out through its face
@@ -559,11 +538,6 @@ const BREAK = {
   arus(k, from) {
     leave(k, from, ["Lp_LidPivot"], "Lp_LidPivot", -40, -160, 1.5);
     leave(k, from, HULL, "Lp_BottomCase", 10, 260, 1.2);
-  },
-  siteos(k, from) {
-    leave(k, from, ["Lp_LidPivot"], "Lp_LidPivot", 70, -190, 1.4);
-    leave(k, from, HULL, "Lp_BottomCase", 70, 260, 1.2);
-    leaveWin(k, from, "siteos", 230, 40, 1.2);
   },
 };
 /** How each object is put together, given its number key's beat k and its own w. */
@@ -627,33 +601,15 @@ const BUILD = {
       fly("arus", k, w, n, 0.42 + i * 0.055, 0.8 + i * 0.055, "drop", { at0: high, via: [[x, -14], [x, y * 0.42]] });
     });
   },
-  // from the ground up, each part flush with the last: pavement, columns, window and awning, the sign, O P E N
-  siteos(k, w) {
-    HULL.forEach((n) => { start("siteos", n, add$(w.pose.get(n), [0, 0, 0.9])); cue("siteos", n, 0, 0.36, "out"); });
-    ["Lp_Speaker_L", "Lp_Speaker_R"].forEach((n, i) => { start("siteos", n, add$(w.pose.get(n), [i ? -0.6 : 0.5, 0, 0])); cue("siteos", n, 0.14 + i * 0.05, 0.42 + i * 0.05, "out"); });
-    const lid = w.pose.get("Lp_LidPivot"), up = { ...lid, t: add(lid.t, [0, 0.62, 0]), q: qmul(qaxis([1, 0, 0], -78), lid.q) };
-    start("siteos", "Lp_LidPivot", up);
-    const pane = comp(comp(lid, DISPLAY), w.pose.get("Lp_Win_siteos"));
-    start("siteos", "Lp_Win_siteos", comp(inv(comp(up, DISPLAY)), add$(pane, [0, 0.62, 0])));
-    cue("siteos", ["Lp_LidPivot", "Lp_Win_siteos"], 0.24, 0.6, "out");
-    ["Lp_Key_r3_00", "Lp_Key_r3_11"].forEach((n, i) => { start("siteos", n, add$(w.pose.get(n), [i ? 0.7 : -0.7, 0, 0.1])); cue("siteos", n, 0.28 + i * 0.05, 0.62 + i * 0.05, "out"); });
-    drop("siteos", k, w, word("OPEN"), 0.04, 0.04, 0.92);
-  },
-  // the camera comes down from the top, the lens, the flash and the shutter click on, the print slides out, S M I L E lands on it
-  pixy(k, w) {
-    const { up } = w.wide;
-    G.base.forEach((n) => { start("pixy", n, add$(w.pose.get(n), mul(up, 0.45))); cue("pixy", n, 0, 0.5, "inOut", mul(up, -0.19)); }); // it drops in, dips and settles
-    const { right, back } = w.wide;
-    G.fan.forEach((n) => { const q = w.pose.get(n); start("pixy", n, { ...q, t: add(q.t, mul(right, 0.8)), q: qmul(qaxis(back, -250), q.q) }); cue("pixy", n, 0.24, 0.58, "out"); }); // the lens rolls in
-    start("pixy", "Lp_Trackpad", add$(w.pose.get("Lp_Trackpad"), mul(right, -0.8)));
-    cue("pixy", "Lp_Trackpad", 0.32, 0.62, "out");
-    // the print: as large as the body in the picture and right behind it, then down out of it
-    const lid = w.pose.get("Lp_LidPivot");
-    start("pixy", "Lp_LidPivot", { t: add(lid.t, mul(up, 0.7)), q: qmul(qaxis(back, -7), lid.q), s: lid.s * 0.76 });
-    start("pixy", "Lp_Win_pixy", w.pose.get("Lp_Win_pixy"));
-    cue("pixy", "Lp_LidPivot", 0.3, 0.86, "out");
-    // the caps roll in along its margin like wheels, the last letter first, clear of the words under it on a phone
-    word("SMILE").forEach((n, i) => { start("pixy", n, add$(w.pose.get(n), mul(right, -0.75))); cue("pixy", n, 0.6 - i * 0.035, 0.96 - i * 0.035, "out", null, [0, 1, 0, -4]); });
+  // the laptop slides in and opens; the caps swoop down from the right, close up into the plane as they come, and land on it
+  atlas(k, w) {
+    const strip = [...HULL, ...G.bar, "Lp_LidPivot"], off = [0.2, -0.04, 0.95];
+    strip.forEach((n) => start("atlas", n, add$(w.pose.get(n), off)));
+    start("atlas", "Lp_LidPivot", { ...add$(w.pose.get("Lp_LidPivot"), off), q: rest("Lp_LidPivot").q });
+    start("atlas", "Lp_Win_atlas", w.pose.get("Lp_Win_atlas"));
+    cue("atlas", strip, 0.02, 0.5, "out");
+    const [far, near] = [T([0.62, 0.34, -0.12], qaxis([1, 0, 0], 24), 2), T([0.26, 0.13, 0], qaxis([0, 0, 1], -8), 2)].map((g) => Object.fromEntries(plane(g)));
+    for (const n in PLANE) fly("atlas", k, w, n, 0.05, 1, "inOut", { via: [far[n].t, near[n].t] });
   },
 };
 
@@ -665,16 +621,14 @@ const hung = (w, side) => {
 };
 let from = burst;
 ORDER.forEach((slug, i) => {
-  const beat = `${slug}.key`, w = hung(W[slug], -1), k = number(beat, i + 1, VIEWS[slug], from, word(WORD[slug]), slug === "pixy" ? 90 : 5, FRESH[slug]);
+  const beat = `${slug}.key`, w = hung(W[slug], -1), k = number(beat, i + 1, VIEWS[slug], from, word(WORD[slug]), FRESH[slug]);
   for (const o of ORDER) k.pose.set(`Lp_Win_${o}`, { ...from.pose.get(`Lp_Win_${o}`) });
   for (const n of SHELLS) k.pose.set(n, from.pose.get(n)); // what is packed away stays packed
   BREAK[ORDER[i - 1] ?? "bang"](k, from);
   CHILDREN.filter((n) => !/Win_/.test(n)).forEach((n) => {
     k.pose.set(n, rest(n));
     if (/Ballot/.test(n)) return; // a phone is on where its world says so
-    const bare = slug === "pixy" && /Stk_/.test(n); // the print has a clean margin
-    w.pose.set(n, bare ? { ...rest(n), s: 0.001 } : rest(n));
-    if (bare) start(slug, n, w.pose.get(n));
+    w.pose.set(n, rest(n));
   });
   for (const o of ORDER) if (o !== slug) start(slug, `Lp_Win_${o}`, w.pose.get(`Lp_Win_${o}`)); // out of the frame since the burst
   // out: esc jumps and comes down on the number key, which rises to meet it
@@ -688,11 +642,13 @@ ORDER.forEach((slug, i) => {
   for (const [n, spot] of Object.entries(k.away)) if (!used.has(n)) w.pose.set(n, T(past(gone, ...spot).map((v) => +v.toFixed(3)), FLAT, 0.001));
   cue(slug, "*", 0, GONE, "inOut");
   for (const n of SHELLS) if (!used.has(n)) w.pose.set(n, { ...k.pose.get(n), s: 0.001 });
-  const sunk = camBetween(k.wide, w.wide, smooth(0.3));
-  w.pose.set(k.one, T(at(sunk, 50, 50, sunk.dist), facing(sunk), 0.001));
-  cue(slug, k.one, 0, 0.3, "inOut");
+  if (!used.has(k.one)) { // in Atlas it is an engine
+    const sunk = camBetween(k.wide, w.wide, smooth(0.3));
+    w.pose.set(k.one, T(at(sunk, 50, 50, sunk.dist), facing(sunk), 0.001));
+    cue(slug, k.one, 0, 0.3, "inOut");
+  }
   BUILD[slug](k, w);
-  fly(slug, k, w, ESC, HOP[slug].wait ?? 0.04, 1, "inOut", HOP[slug].in);
+  if (HOP[slug].in) fly(slug, k, w, ESC, HOP[slug].wait ?? 0.04, 1, "inOut", HOP[slug].in);
   put(slug, w, { spread: 0.2 });
   // while it is held, what is not in it is packed inside it again, to burst out of there
   const held = Object.assign(new Pose("shut"), { m: new Map(w.pose.m) });
@@ -700,45 +656,25 @@ ORDER.forEach((slug, i) => {
   from = { ...hung(W[slug], 1), pose: held };
   put(`${slug}.hold`, from, { ease: "linear" }); // it turns with the scroll, evenly
 });
-// the picture is taken: esc jumps, comes down on the shutter, the lens turns one blade
-const taken = Object.assign(new Pose("shut"), { m: new Map(from.pose.m) });
+// esc is off: the plane runs along the deck, comes up past the lens and flies away to the upper left, until it is a point; night opens out of it
+const gone = Object.assign(new Pose("shut"), { m: new Map(from.pose.m) });
 {
-  const { press, turn, wide } = from, blades = taken.get("Lp_FanBlades"), button = taken.get(ESC);
-  taken.set(ESC, add$(button, press));
-  taken.set("Lp_FanBlades", { ...blades, q: qmul(qaxis(qrot(turn, [0, 1, 0]), 40), blades.q) });
-  fly("shutter", from, { pose: taken, wide }, ESC, 0, 1, "linear", { lift: -10, near: 0.72 });
-  cue("shutter", "Lp_FanBlades", 0.6, 1, "in");
-  put("shutter", { ...from, pose: taken }, { ease: "in" });
+  /** The point, x% and y% of this shot: in the page's own measure it is --night-x and --night-y (tokens.css). */
+  const lost = (c, x, y) => T(at(c, x, y, 1), qmul(qaxis([0, 1, 0], -40), qaxis([1, 0, 0], 38)), 0.02);
+  const { down, wide, tall } = from, far = lost(wide, 24, 20);
+  plane(far).forEach(([n, q]) => gone.set(n, q));
+  gone.off(KEYS.filter((n) => !(n in PLANE)), far.t); // the other caps come home from there too
+  INSIDES.filter((n) => !KEYS.includes(n) && gone.get(n).s < 0.01).forEach((n) => gone.set(n, { ...rest(n), s: 0.001 })); // and what is under the deck is just there
+  cue("takeoff", Object.keys(PLANE), 0, 1, "in", bend(down.t, far.t, at(wide, 40, 62, 0.5), at(wide, 12, 40, 0.42))); // the same for every cap, so it stays one piece
+  put("takeoff", { ...from, pose: gone, low: Object.fromEntries(plane(lost(tall, 20, 16))) }, { ease: "linear" });
 }
-// then every part flies home out of the night, layer by layer; the print turns over and is the lid again; esc clicks in last
+// then every key flies home out of the night, one after the other, and esc clicks in last
 {
-  const a = { pose: taken, wide: from.wide }, b = { pose: new Pose("fold"), wide: kept("fold") };
-  /** One after the other between two moments, each taking `takes`; what was packed away comes in from the sides, clear of the lens and of the display, and from the right alone once the closing words stand on the left. */
-  const home = (names, from, to, takes, ease = "out") => names.forEach((n, i) => {
-    const q = b.pose.get(n), when = from + ((to - takes - from) * i) / Math.max(1, names.length - 1), side = i % 2 || from > 0.3 ? 1 : -1;
-    if (taken.get(n).s < 0.01) start("fold", n, T(add(q.t, [side * 1.5, 0.25 + golden(i, 0.7548) * 0.35, golden(i) * 0.85 - 0.5]), qmul(qaxis([golden(i) - 0.5, 0.4, side], 150), q.q), q.s));
-    cue("fold", n, when, when + takes, ease, [0, 0.06, 0]);
-  });
-  const apps = ORDER.map((o) => `Lp_Win_${o}`), caps = KEYS.filter((n) => n !== ESC).sort((m, n) => b.pose.get(m).t[0] - b.pose.get(n).t[0]);
-  const behind = [-0.12, -0.3].map((k) => mul(a.wide.back, k)); // the card falls back at once, to turn over behind the word on its margin
-  cue("fold", [...G.base, ...apps], 0.02, 0.5);
-  cue("fold", "Lp_LidPivot", 0.02, 0.5, "inOut", behind.flat());
-  { // the picture lifts off the print, up and away from the word, while the card turns over behind it, and lands in its place on the screen
-    const [n, l] = ["Lp_Win_pixy", "Lp_LidPivot"], [w0, w1] = [a, b].map(({ pose }) => comp(comp(pose.get(l), DISPLAY), pose.get(n)).t);
-    const [u, v] = [1 / 3, 2 / 3].map((t, i) => {
-      const c = camBetween(a.wide, b.wide, EASES[GLIDE.fold](0.02 + 0.48 * when("inOut", t))), lid = add$(between(a.pose.get(l), b.pose.get(l), t), mul(add(behind[0], mul(behind[1], 1 - 2 * t)), 8 / 9));
-      return sub(comp(inv(comp(lid, DISPLAY)), T(add(mix(w0, w1, t), add(mul(c.back, 0.12), mul(a.wide.up, [0.13, 0.02][i]))))).t, mix(a.pose.get(n).t, b.pose.get(n).t, t));
-    });
-    cue("fold", n, 0.02, 0.5, "inOut", [...mul(add(u, v), 9 / 16), ...mul(sub(u, v), 27 / 16)]);
-  }
-  cue("fold", G.fan, 0.1, 0.56);
-  home([...G.cells, ...G.board, ...G.soc, ...G.heat, ...G.screws, ...G.small, "Lp_Speaker_L", "Lp_Speaker_R", ...G.track], 0.12, 0.58, 0.32);
-  cue("fold", G.deck, 0.34, 0.64, "out");
-  start("fold", "Lp_TopCase", add$(b.pose.get("Lp_TopCase"), [0, 0, 1.6]));
-  start("fold", "Lp_KeyPlate", add$(b.pose.get("Lp_KeyPlate"), [0, 0, 1.6]));
-  cue("fold", "Lp_Trackpad", 0.04, 0.42);
-  home([...G.bar, ...caps], 0.4, 0.76, 0.22);
-  fly("fold", a, b, ESC, 0.18, 1, "drop", { via: [[0.04, 0.3, 0.1], [-0.05, 0.17, 0.04]], turns: -2 }); // last, down past the display, and one hop as it clicks in
+  const a = { pose: gone, wide: from.wide }, b = { pose: new Pose("fold"), wide: kept("fold") };
+  const caps = [...KEYS.filter((n) => n !== ESC)].sort((m, n) => b.pose.get(m).t[0] - b.pose.get(n).t[0]);
+  cue("fold", "*", 0.02, 0.5);
+  caps.forEach((n, i) => { const from = 0.12 + (0.42 * i) / caps.length; cue("fold", n, from, from + 0.3, "out", [0, 0.1 + golden(i) * 0.08, 0.04]); });
+  fly("fold", a, b, ESC, 0.18, 1, "drop", { via: [[0.04, 0.3, 0.1], [-0.05, 0.17, 0.04]], turns: -2 }); // down past the display, and one hop as it clicks in
   keep("fold", "fold", { ease: GLIDE.fold });
 }
 
@@ -765,7 +701,6 @@ const { node: display, corners: lit } = FILE.screen;
 const anchors = {
   ...FILE.anchors,
   esc: { node: ESC, at: [0, box(ESC)[1][1], 0] },
-  lens: { node: "Lp_FanHousing", at: [0, box("Lp_FanHousing")[1][1], 0] },
   ...Object.fromEntries(["tl", "tr", "br", "bl"].map((c, i) => [`screen.${c}`, { node: display, at: lit[i] }])),
   ...Object.assign({}, ...ORDER.map((slug) => {
     const caps = word(WORD[slug]), [lo, hi] = box(caps[0]), y = hi[1];

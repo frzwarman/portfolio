@@ -6,11 +6,16 @@ import { stepAt, STEPS } from "@/laptop/beats";
 import { corners, heldAt, lay, show, sizeOf, type Overlays, type Place } from "./overlay";
 import s from "./LaptopStage.module.css";
 
+/** Where a project's window leads: its case study or, where it has none, its source. */
+const leads = (slug: string) => {
+  const { caseStudy, repository } = projects.find((project) => project.slug === slug)!;
+  return caseStudy ? { href: `/projects/${slug}`, text: "Case study →" } : { href: repository!, text: "Source →" };
+};
 const PAUSE = "Pause the recording";
 const PLAY = "Play the recording";
 
 /**
- * The app window of the world on show: a link to the case study laid on the window in the picture, playing the
+ * The app window of the world on show: a link to the case study (or the source) laid on the window in the picture, playing the
  * project's recording, and a button that pauses it. The project's card holds the link that assistive technology gets
  * and says what the recording shows (LaptopHero); this one is a shortcut for a pointer. The card has the pause button a
  * second time, for the keyboard: from there the one on the window is out of reach.
@@ -77,7 +82,7 @@ export function HeldWindow({ on }: { on: Overlays }) {
       if (stopped) videos.get(playing)?.pause();
       else start();
     };
-    // a plain click goes through the card's own link, for its view transition; a modified one is the browser's
+    // a plain click goes through the card's own link, for its view transition or its new tab; a modified one is the browser's
     const onClick = (e: MouseEvent) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const card = document.querySelector<HTMLAnchorElement>(`#${held} a[href="${link.getAttribute("href")}"]`);
@@ -91,7 +96,11 @@ export function HeldWindow({ on }: { on: Overlays }) {
       const slug = heldAt(v);
       const at = slug ? corners(`win.${slug}`, anchor) : null;
       const laid = at !== null && lay(link, at);
-      if (laid && slug !== held) link.href = `/projects/${slug}`;
+      if (laid && slug !== held) {
+        const { href, text } = leads(slug!);
+        link.href = href;
+        chip.firstElementChild!.textContent = text;
+      }
       held = laid ? slug! : "";
       show(link, laid);
       show(chip, laid);
@@ -130,7 +139,7 @@ export function HeldWindow({ on }: { on: Overlays }) {
   return (
     <>
       {/* a real href from the start, so it can be crawled; hidden, so not clickable, until a window is held */}
-      <a ref={linkRef} className={s.window} href={`/projects/${projects[0].slug}`} data-window-link aria-hidden="true" tabIndex={-1} style={{ visibility: "hidden" }}>
+      <a ref={linkRef} className={s.window} href={leads(projects[0].slug).href} data-window-link aria-hidden="true" tabIndex={-1} style={{ visibility: "hidden" }}>
         {projects.map(
           (project) =>
             project.clip && (
@@ -143,7 +152,7 @@ export function HeldWindow({ on }: { on: Overlays }) {
         <span className={s.plate} />
       </a>
       <span ref={chipRef} className={s.tag} aria-hidden="true" style={{ visibility: "hidden" }}>
-        <span className={s.study}>Case study →</span>
+        <span className={s.study}>{leads(projects[0].slug).text}</span>
       </span>
       <button ref={buttonRef} type="button" className={s.pause} aria-label={PAUSE} style={{ visibility: "hidden" }}>
         <svg viewBox="0 0 16 16" aria-hidden="true">

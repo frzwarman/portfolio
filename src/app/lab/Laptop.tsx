@@ -30,11 +30,9 @@ const SAYS: Record<Exclude<BeatId, `${string}.hold`>, string> = {
   takar: NAME.takar,
   "arus.key": "esc lands on 3",
   arus: NAME.arus,
-  "siteos.key": "esc lands on 4",
-  siteos: NAME.siteos,
-  "pixy.key": "esc lands on 5",
-  pixy: NAME.pixy,
-  shutter: "Night falls",
+  "atlas.key": "esc lands on 4",
+  atlas: NAME.atlas,
+  takeoff: "Night falls",
   fold: "Folding shut",
   end: "Shut again",
   room: "The last picture",
@@ -45,7 +43,7 @@ const beatAt = (p: number) => IDS.filter((id) => BEATS[id] <= p + BEAT_SLACK).po
 /** The slider starts with the machine in the air and ends when it is shut again: what follows on the home page is About. */
 const START = BEATS["bang.hold"];
 const END = BEATS.end;
-const FILM = 31000; // ms, all of it, when it plays by itself
+const FILM = 27000; // ms, all of it, when it plays by itself
 const JUMP = 1800;
 
 /**
@@ -86,7 +84,7 @@ export function Laptop() {
   }
 
   function play() {
-    if (at.current >= END) go(0); // at its end it starts again
+    if (beatAt(at.current) === "end") go(0); // at its end it starts again
     run(END, FILM * (1 - at.current / END));
   }
 
@@ -178,7 +176,7 @@ export function Laptop() {
             type="range"
             min={0}
             max={END}
-            step={0.002}
+            step={END / 500} // so that its last step is the end
             value={p}
             aria-label="The film"
             aria-valuetext={`${Math.round((p / END) * 100)} percent, ${says}`}

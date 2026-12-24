@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BEATS } from "@/laptop/beats";
 import { WORLDS } from "@/laptop/worlds";
 import { buildGraph, createSound, mixAt, RATE, SOUNDS } from "./engine";
-import { LOOP, notesAt, TICK, type Mix, type Note } from "./score";
+import { chordFor, LOOP, notesAt, PLAYER, TICK, type Layer, type Mix, type Note } from "./score";
 
 type Source = { buffer: { data: Float32Array }; at: number; until: number; loop: boolean; playbackRate: { value: number }; onended: () => void; out: { gone?: true } };
 
@@ -94,13 +94,20 @@ describe("the band", () => {
     const graph = buildGraph(ctx);
     graph.note(0, 5, 1);
     graph.chord(1);
-    graph.chord(9); // there is no such key
+    graph.chord(0); // there is no such key
     graph.tick("down");
     expect(sources).toHaveLength(1 + 4 + 1);
     for (const x of sources) {
       x.onended();
       expect(x.out.gone).toBe(true);
     }
+  });
+
+  it("answers every reply of the talk in About, which can have more of them than the film has worlds", () => {
+    const { ctx, sources } = fakeContext();
+    const graph = buildGraph(ctx);
+    for (let n = 1; n <= WORLDS.length + 1; n++) graph.chord(n);
+    expect(sources).toHaveLength(4 * (WORLDS.length + 1));
   });
 
   it("lets a chord through at once, also while the sound is still fading in", () => {
@@ -145,7 +152,7 @@ describe("the recordings", () => {
       expect(data.every((v) => Math.abs(v) <= 1.0001)).toBe(true); // which also says that none is NaN
       expect(Math.max(...Array.from(data.slice(0, 4800), (v) => Math.abs(v)))).toBeGreaterThan(0.05);
     }
-    for (const voice of ["bass", "pick", "string", "pulse", "glass", "cap"] as const) {
+    for (const voice of ["bass", "pick", "string", "glass", "cap"] as const) {
       const { pitch, secs } = SOUNDS[voice];
       const data = buffers.find((b) => b.length === Math.round(secs * RATE) && Math.abs(b[0]) < 1e-9 && tuned(b, pitch));
       expect(data, `${voice} is in tune`).toBeTruthy();
@@ -169,10 +176,10 @@ describe("the budget", () => {
     expect(buffers.slice(1).reduce((sum, b) => sum + b.length, 0)).toBeLessThanOrEqual(26 * RATE);
   });
 
-  it("never has more than 42 notes in the air, nor more than 46 nodes standing", () => {
+  it("never has more than 42 notes in the air, nor more than 44 nodes standing", () => {
     const { ctx, sources, count } = fakeContext();
     const graph = buildGraph(ctx);
-    expect(count.nodes).toBeLessThanOrEqual(46); // two for each world: its loudness and its side
+    expect(count.nodes).toBeLessThanOrEqual(44); // two for each world: its loudness and its side
     graph.set(mixAt(BEATS.fold, "film"));
     for (; ctx.currentTime < LOOP * TICK; (ctx as { currentTime: number }).currentTime += 0.1) graph.pump();
     const over = (x: Source) => (x.loop ? x.until : Math.min(x.until, x.at + x.buffer.data.length / RATE / x.playbackRate.value));
@@ -233,9 +240,9 @@ describe("the loudness", () => {
     }
     return known.get(id)!;
   };
-  /** How strong the band is with a mix, in dB: every note of the loop. */
-  const strong = (mix: Mix) => {
-    const all = Array.from({ length: LOOP * 2 }, (_, t) => notesAt(t)).flat();
+  /** How strong the band is with a mix, in dB: every note of the loop, or those of some layers. */
+  const strong = (mix: Mix, plays: (layer: Layer) => boolean = () => true) => {
+    const all = Array.from({ length: LOOP * 2 }, (_, t) => notesAt(t)).flat().filter((n) => plays(n.layer));
     return 10 * Math.log10(all.reduce((sum, n) => sum + energy(n) * (n.vel * mix.gain[n.layer] * mix.level) ** 2, 0) / (2 * LOOP * TICK));
   };
 
@@ -246,7 +253,19 @@ describe("the loudness", () => {
     expect(Math.max(...worlds)).toBeLessThan(desk);
     expect(rest).toBeLessThan(desk);
     expect(fold).toBeGreaterThan(desk + 0.5);
-    expect(Math.max(...worlds) - Math.min(...worlds)).toBeLessThan(6);
+    expect(Math.max(...worlds) - Math.min(...worlds)).toBeLessThan(5);
+  });
+
+  it("is led in every world by its own player, who is stronger than all the others there together", () => {
+    for (const w of WORLDS) {
+      const mix = mixAt(BEATS[w], "film");
+      expect(strong(mix, (layer) => layer === w), w).toBeGreaterThan(strong(mix, (layer) => layer !== w));
+    }
+  });
+
+  it("is much the same for every number key", () => {
+    const keys = WORLDS.map((w) => 10 * Math.log10(chordFor(w, 0).reduce((sum, pitch) => sum + energy({ layer: w, voice: PLAYER[w], pitch, at: 0, len: 1 / TICK, vel: 1 }), 0)));
+    expect(Math.max(...keys) - Math.min(...keys)).toBeLessThan(5);
   });
 });
 

@@ -51,17 +51,17 @@ describe("mergePrims", () => {
     expect(Array.from(sticker.subarray(11, 15))).toEqual([VINYL.coat, VINYL.rough, 0, VINYL.lift].map(Math.fround)); // a gloss, and a thickness for shadows
   });
 
-  it("keeps the laptop under 14 draws: one per texture, and at most two for everything else", () => {
+  it("keeps the laptop under 12 draws: one per texture, and at most two for everything else", () => {
     const real = parseGlb(readFileSync(path.join(process.cwd(), "public/models/mbp13.glb")).buffer as ArrayBuffer);
     const merged = mergePrims(real);
-    expect(real.prims.length).toBe(299);
-    // twelve images (five stickers, five windows, the print sheet, the ballot), one batch each; the rest is one batch, or two while some
-    // parts (the six coloured caps) are single-sided. Nothing is blended, so each batch is one draw call
+    expect(real.prims.length).toBe(295);
+    // ten images (four stickers, four windows, the print sheet, the ballot), one batch each; the rest is one batch, or two while some
+    // parts (the five coloured caps) are single-sided. Nothing is blended, so each batch is one draw call
     const plain = merged.batches.filter((b) => b.image === null && b.emissiveImage === null);
     expect(new Set(plain.map((b) => b.doubleSided)).size).toBe(plain.length);
-    expect(merged.batches.length).toBe(12 + plain.length);
+    expect(merged.batches.length).toBe(10 + plain.length);
     expect(merged.batches.some((b) => b.blend)).toBe(false);
-    expect(merged.batches.length).toBeLessThan(14);
+    expect(merged.batches.length).toBeLessThan(12);
     expect(merged.batches.reduce((n, b) => n + b.index.length, 0)).toBe(real.prims.reduce((n, p) => n + p.index.length, 0));
   });
 });

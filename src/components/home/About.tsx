@@ -5,8 +5,9 @@ import styles from "./About.module.css";
 
 /**
  * About, at night. The film's last print (Print.tsx) grows into this picture, so the scene begins on the same frame in
- * the same place: full width, 16:9, at the very top of the section. Then the person at the desk turns round and talks
- * (AboutDesk, AboutDeskLayer, AboutTalk): over the picture's empty corner on a wide screen, under the picture on others.
+ * the same place: full width, 16:9, at the very top of the section. The person goes on coding at the desk until the
+ * visitor says hi, then turns round and talks (AboutDesk, AboutDeskLayer, AboutTalk): over the picture's empty corner on
+ * a wide screen, under the picture on others.
  * Without JavaScript the room stands still, and what they would have said is written under it.
  */
 export function About() {

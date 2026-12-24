@@ -25,9 +25,11 @@ export const skills = [
   "Workbox and PWAs",
   "Cloudflare Workers",
   "PixiJS, WebGL2 and GLSL",
+  "GSAP and React Three Fiber",
   "Zod",
 ];
 
+/** The showcase: the four the film stops at, in its order. */
 export const projects: readonly ProjectSummary[] = [
   // the figures of real use are counted from the two events' own data: see FORMA_IN_USE in case-studies.ts
   {
@@ -80,6 +82,36 @@ export const projects: readonly ProjectSummary[] = [
     clip: { src: "/media/arus/expense", label: "Arus on a local build with demo data: an expense of Rp 85.000 is added under Transport from the GoPay account, and the household's balance, streak and recent activity update." },
     caseStudy: true,
   },
+  // one page, so it has no case study. Its facts are from its source: src/components/motion/SmoothScroll.tsx,
+  // src/sections/Globe.tsx and the reduced-motion branches of its sections. Its live address answers with a maintenance page
+  // (wrangler.jsonc, 22 December 2026), so only the source is linked. Built solo: all its commits are the owner's
+  {
+    slug: "atlas",
+    name: "Atlas",
+    type: "Travel landing page",
+    lead: "A landing page. Literally.",
+    line: "For travel agencies: a story told by scrolling, six destinations on a globe you can turn, and a form to plan the trip.",
+    facts: [
+      "One clock drives the smooth scroll and every scroll scene",
+      "The globe stops drawing off screen and in a hidden tab",
+      "Reduced motion drops smooth scroll, pins and parallax",
+    ],
+    stack: ["React", "TypeScript", "GSAP", "React Three Fiber"],
+    repository: "https://github.com/frzwarman/atlas",
+    clip: { src: "/media/atlas/scroll", label: "Atlas on a local build, scrolled from its opening mountain through three landscapes, the globe turning to Italy, a gallery of destinations and the story of a journey to the sunset at its end." },
+    credit: [
+      "Earth texture: ",
+      { label: "Solar System Scope / INOVE", href: "https://www.solarsystemscope.com/textures/" },
+      ", ",
+      { label: "CC BY 4.0", href: "https://creativecommons.org/licenses/by/4.0/" },
+      ", modified. Photos: Unsplash.",
+    ],
+    caseStudy: false,
+  },
+];
+
+/** Two more products with a case study each. Their prints open the wall of Earlier work. */
+export const earlier: readonly ProjectSummary[] = [
   {
     slug: "siteos",
     name: "SiteOS",
@@ -115,27 +147,11 @@ export const projects: readonly ProjectSummary[] = [
   },
 ];
 
-/**
- * The newest piece: one page, so it has no case study. Its facts are from its source: src/components/motion/SmoothScroll.tsx,
- * src/sections/Globe.tsx and the reduced-motion branches of its sections. Its live address answers with a maintenance page
- * (wrangler.jsonc, 22 December 2026), so only the source is linked. The recording shows its globe, whose texture is CC BY
- * 4.0: the credit stays wherever the recording is.
- */
-export const landing = {
-  name: "Atlas",
-  line: "For travel agencies: a story told by scrolling, six destinations on a globe you can turn, and a form to plan the trip.",
-  type: "Travel landing page",
-  stack: ["React", "TypeScript", "GSAP", "React Three Fiber"],
-  facts: [
-    "One clock drives the smooth scroll and every scroll scene",
-    "The globe stops drawing off screen and in a hidden tab",
-    "Reduced motion drops smooth scroll, pins and parallax",
-  ],
-  repository: "https://github.com/frzwarman/atlas",
-  clip: { src: "/media/atlas/scroll", label: "Atlas on a local build, scrolled from its opening mountain through three landscapes, the globe turning to Italy, a gallery of destinations and the story of a journey to the sunset at its end." },
-} as const;
+/** Every product with a page of its own, in the order one leads to the next. */
+export const studies: readonly ProjectSummary[] = [...projects, ...earlier].filter((project) => project.caseStudy);
 
 export const archive: readonly ArchiveEntry[] = [
+  ...earlier.map(({ slug, name, line, href, gated, repository }) => ({ slug, name, note: line, href, gated, repository, loop: { src: `/media/earlier/${slug}.mp4`, poster: `/media/earlier/${slug}.webp` } })),
   {
     name: "3D Soda Can",
     note: "A follow-along of Prismic's Fizzi course, re-skinned.",

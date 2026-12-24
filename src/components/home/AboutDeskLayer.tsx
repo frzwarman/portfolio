@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { education, experience, owner, projects, skills } from "@/config/portfolio";
+import { education, experience, owner, skills, studies } from "@/config/portfolio";
 import { CHORD, type ChordEvent } from "@/laptop/film";
 import { switchSound, useSound } from "@/sound/SoundKey";
-import { Cap, Talk, TALK } from "./AboutTalk";
+import { atWork, Cap, Talk, TALK } from "./AboutTalk";
 import s from "./AboutDesk.module.css";
 
 /** A box in the picture's own pixels (1440 x 810), as percent custom properties. */
@@ -18,9 +18,9 @@ const box = (x0: number, y0: number, x1: number, y1: number) =>
     "--h": `${((y1 - y0) / 810) * 100}%`,
   }) as CSSProperties;
 
-const byName = (slug: string) => projects.find((p) => p.slug === slug)!;
+const byName = (slug: string) => studies.find((p) => p.slug === slug)!;
 
-/** One fact per product, taken as written from config.projects. */
+/** What each product with a case study says for itself, as written in the config. */
 const tracks = [
   { slug: "forma", fact: 2 },
   { slug: "takar", fact: 1 },
@@ -53,9 +53,9 @@ export const SPOTS: readonly Spot[] = [
       </ul>
     </>
   )),
-  spot("frames", "Frames", "The work", [245, 16, 632, 112], () => (
+  spot("frames", "Frames", "Case studies", [245, 16, 632, 112], () => (
     <ul className={`${s.rows} ${s.pairs}`}>
-      {projects.map((p) => (
+      {studies.map((p) => (
         <li key={p.slug}>
           <Link href={`/projects/${p.slug}`}>{p.name}</Link>
           <span className={s.soft}>{p.type}</span>
@@ -76,7 +76,7 @@ export const SPOTS: readonly Spot[] = [
   // the Lab's own words (src/app/lab/page.tsx)
   spot("screens", "Screens", "How this page is made", [580, 302, 860, 495], () => (
     <ul className={s.rows}>
-      <li>The laptop began in Blender, and scripts rebuilt most of its parts: 299 primitives, merged into 13 draw calls.</li>
+      <li>The laptop began in Blender, and scripts rebuilt most of its parts: 295 primitives, merged into 11 draw calls.</li>
       <li>Its light is a baked studio panorama and one lamp, whose shadows are real.</li>
       <li>It is drawn in raw WebGL2, with no 3D library.</li>
       <li>
@@ -141,6 +141,8 @@ export const backFrame = (t: number, last = LAST) => Math.round(last * (1 - t * 
 
 /** The figure covers the chair and the person in both frame 00 and frame 12, stopping short of the monitor's box. */
 const ME = box(380, 300, 552, 790);
+/** Just over their head, as a share of the room's height. */
+const HEAD = 0.35;
 
 /** The black guitar over the screens: a strum in the harmony of the moment. */
 const GUITAR = box(604, 118, 694, 304);
@@ -187,8 +189,7 @@ export default function AboutDeskLayer({ here = true }: { here?: boolean }) {
   const [near, setNear] = useState(false); // at least half of the scene, or of the screen, is the scene
   const [front, setFront] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [noticed, setNoticed] = useState(false); // the "!" over their head
-  const [at, setAt] = useState<string | null>(null); // the line of the talk; none until they have turned round once
+  const [at, setAt] = useState("desk"); // the line of the talk
   const [asked, setAsked] = useState<ReadonlySet<string>>(new Set());
   const [look, setLook] = useState<string | null>(null); // the thing in the room that is being looked at, in the talk's place
   const [seen, setSeen] = useState<string[]>([]);
@@ -243,7 +244,7 @@ export default function AboutDeskLayer({ here = true }: { here?: boolean }) {
     sync();
     setFront(toFront);
     if (wanted.current !== toFront) return void turn(wanted.current);
-    setAt((line) => (!toFront ? "bye" : line === null ? "hello" : line === "bye" ? "more" : line));
+    setAt((line) => (toFront ? (line === "desk" ? "hello" : line === "bye" ? "more" : line) : line === "desk" ? line : "bye")); // turned by hand
   };
   /** Starts a turn: the film fades out over the resting frame (see .loop), each film rewinds to its resting frame. The lamp goes back on: the turn has no pictures in the dark. */
   const leave = () => {
@@ -313,6 +314,7 @@ export default function AboutDeskLayer({ here = true }: { here?: boolean }) {
     try {
       await load(i);
       if (!reduced()) await nextFrame();
+      if (!turning.current) return false; // the film took the scene back meanwhile
       draw(i);
       return true;
     } catch {
@@ -325,15 +327,16 @@ export default function AboutDeskLayer({ here = true }: { here?: boolean }) {
     if (turning.current || toFront === settled.current) return;
     leave();
     const duration = ms(root.current!, "--about-swivel");
+    const hold = ms(root.current!, "--about-hold"); // the "!" first
     let ok = true;
-    if (allFrames() && duration && !live.current.stopped && !reduced()) await play(toFront ? duration : duration * 0.75, toFront ? swivelFrame : backFrame);
+    if (allFrames() && duration && !live.current.stopped && !reduced())
+      await (toFront ? play(hold + duration, (t) => swivelFrame((t * (hold + duration) - hold) / duration)) : play(duration * 0.75, backFrame));
     else ok = await jump(toFront ? LAST : 0);
     if (!turning.current) return; // the film took the scene back meanwhile
     if (ok) return rest(toFront);
     turning.current = false;
     away.current = settled.current = !toFront;
     sync();
-    setAt((line) => line ?? "hello");
   };
 
   // the swivel's frames: the resting one first, then the front one (what a quick click needs), then the rest when idle
@@ -407,37 +410,12 @@ export default function AboutDeskLayer({ here = true }: { here?: boolean }) {
       for (const v of [video.current, facing.current]) if (v?.readyState) v.currentTime = 0;
       setFront(false);
       setLook(null);
-      setAt((line) => (line === "bye" ? line : null)); // the box comes with the turn, the next time too
+      setAt((line) => (line === "bye" ? line : "desk"));
       setLit(true);
       draw(0);
     }, ms(root.current!, "--about-leave"));
     return () => clearTimeout(unseen);
   }, [here]);
-
-  // they notice the visitor: a moment at the desk, "!", and round they come. Not after they have been let go back to work
-  const greet = here && near && !front && at !== "bye";
-  useEffect(() => {
-    if (!greet) return;
-    const calm = reduced() || live.current.stopped;
-    let gone = false;
-    setNoticed(!calm);
-    const wait = setTimeout(
-      async () => {
-        for (let i = 0; !calm && !allFrames() && i < 30 && !gone; i++) await new Promise((r) => setTimeout(r, 100)); // the turn's frames, up to 3 s
-        if (gone) return;
-        setNoticed(false);
-        setAt((line) => line ?? "hello"); // hello comes with the turn, not after it
-        void turn(true);
-      },
-      calm ? 0 : ms(root.current!, "--about-hold"),
-    );
-    return () => {
-      gone = true;
-      clearTimeout(wait);
-      setNoticed(false);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- turn() reads refs only, so the one of this render will do
-  }, [greet]);
 
   // each thing looked at counts once a visit
   useEffect(() => {
@@ -454,6 +432,11 @@ export default function AboutDeskLayer({ here = true }: { here?: boolean }) {
     });
   }, [look]);
 
+  // the title's line makes way for the talk where the two share a column (About.module.css): before the page goes anywhere
+  useEffect(() => {
+    document.getElementById("about")?.toggleAttribute("data-talking", !atWork(at));
+  }, [at]);
+
   // the visitor said or picked something: focus goes to what came of it, and the page follows only if that is off the screen
   useEffect(() => {
     const to = byHand.current;
@@ -461,14 +444,14 @@ export default function AboutDeskLayer({ here = true }: { here?: boolean }) {
     if (!to) return;
     const el = to === "box" ? talkBox.current : to;
     el?.focus({ preventScroll: true });
-    // "nearest" would leave a box that is taller than the screen at its foot
-    el?.scrollIntoView?.({ block: el.getBoundingClientRect().top < 0 ? "start" : "nearest", behavior: reduced() ? "auto" : "smooth" });
+    if (!el) return;
+    const behavior = reduced() ? "auto" : "smooth", { top, bottom } = el.getBoundingClientRect();
+    if (!settled.current && !atWork(at) && !look && to === "box") {
+      // they are turning round: no further than their head, though on a small phone the box's foot is still below the screen
+      const room = root.current!.getBoundingClientRect(), by = Math.min(room.top + room.height * HEAD, Math.max(0, bottom - window.innerHeight));
+      if (by) window.scrollBy({ top: by, behavior });
+    } else el.scrollIntoView?.({ block: top < 0 ? "start" : "nearest", behavior }); // "nearest" would leave a box that is taller than the screen at its foot
   }, [at, look, asked]); // asked: the answer can be the line that stands there already
-
-  // the title's line makes way for the talk where the two share a column (About.module.css)
-  useEffect(() => {
-    document.getElementById("about")?.toggleAttribute("data-talking", at !== null);
-  }, [at]);
 
   /** The visitor says something: line `to` is the answer. `key` is the reply's number, which also sounds. */
   const say = (to: string, key: number) => {
@@ -507,14 +490,14 @@ export default function AboutDeskLayer({ here = true }: { here?: boolean }) {
     if (look) return key === "Escape" ? close() : undefined;
     if (key === "Escape") return say("bye", 0);
     if (key === "0") return say("more", 0);
-    const reply = TALK[at!].ask[Number(key) - 1];
+    const reply = TALK[at].ask[Number(key) - 1];
     if (reply) say(reply[1], Number(key));
   };
   // while the scene is on the screen, or the section is and has the focus, the talk's keys are its own: the film's
-  // (LaptopStage) and the footer's esc listen one step further out. After the goodbye only "1 Say hi" is left
+  // (LaptopStage) and the footer's esc listen one step further out. While they work that is only "1 Say hi"
   useEffect(() => {
-    if (!here || (look === null && at === null)) return;
-    const keys = look === null && at === "bye" ? /^1$/ : /^([0-5]|Escape)$/;
+    if (!here) return;
+    const keys = look === null && atWork(at) ? /^1$/ : /^([0-5]|Escape)$/;
     const onKey = (e: KeyboardEvent) => {
       if (!keys.test(e.key) || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
       const from = e.target as HTMLElement;
@@ -540,18 +523,18 @@ export default function AboutDeskLayer({ here = true }: { here?: boolean }) {
             // eslint-disable-next-line @next/next/no-img-element
             <img key={pose} className={s.dark} src={lampSrc(pose)} alt="" data-shown={(!lit && front === (pose === "front")) || undefined} />
           ))}
-        {noticed && (
+        {/* spoken to, and not round yet */}
+        {!front && !atWork(at) && (
           <i className={s.notice} aria-hidden="true">
             !
           </i>
         )}
         <div className={s.figure} style={ME} data-front={front || undefined}>
-          {/* one name and one meaning, whichever way they face: they turn round by themselves, and a press on "Talk" must not
-              arrive as a goodbye. Bye, Escape and the drag send them back */}
+          {/* one name and one meaning, whichever way they face: it says hi, never bye. Bye, Escape and the drag send them back */}
           <button
             type="button"
             className={s.spot}
-            onClick={() => (dragged.current ? void (dragged.current = false) : say(at === null || at === "hello" ? "hello" : "more", 0))}
+            onClick={() => (dragged.current ? void (dragged.current = false) : say(at === "desk" || at === "hello" ? "hello" : "more", 0))}
             onPointerDown={grab}
             onPointerMove={scrub}
             onPointerUp={drop}
@@ -575,37 +558,35 @@ export default function AboutDeskLayer({ here = true }: { here?: boolean }) {
       </button>
       {slot &&
         createPortal(
-          <div className={s.talk} data-still={paused || undefined} data-over={(!thing && at === "bye") || undefined}>
-            {(thing || at) && (
-              // a new thing is a new box; the talk's own box stays, so its live line is heard as it changes
-              <div ref={talkBox} key={thing?.id ?? "talk"} className={s.box} role={thing ? "dialog" : "group"} aria-labelledby="about-who" tabIndex={-1} data-thing={thing?.id}>
-                {thing ? (
-                  <>
-                    <div className={s.bubble}>
-                      <h3 id="about-who" className={s.who}>
-                        {thing.object}
-                        <span className="sr-only">, {thing.title}</span>
-                      </h3>
-                      <p className={s.what} aria-hidden="true">
-                        {thing.title}
-                      </p>
-                      {thing.body()}
-                    </div>
-                    <div className={s.foot}>
-                      <p className={s.exits}>
-                        <button type="button" className={s.reply} aria-keyshortcuts="Escape" onClick={close}>
-                          <Cap>esc</Cap>
-                          Close
-                        </button>
-                        <span className={s.count}>{seen.length < SPOTS.length ? `${seen.length} of ${SPOTS.length} things found` : <a href="#contact">All {SPOTS.length} found. Say hello</a>}</span>
-                      </p>
-                    </div>
-                  </>
-                ) : (
-                  <Talk at={at!} asked={asked} onSay={say} onLook={(id) => inspect(id, null)} />
-                )}
-              </div>
-            )}
+          <div className={s.talk} data-still={paused || undefined} data-over={(!thing && atWork(at)) || undefined}>
+            {/* a new thing is a new box; the talk's own box stays, so its live line is heard as it changes */}
+            <div ref={talkBox} key={thing?.id ?? "talk"} className={s.box} role={thing ? "dialog" : "group"} aria-labelledby="about-who" tabIndex={-1} data-thing={thing?.id}>
+              {thing ? (
+                <>
+                  <div className={s.bubble}>
+                    <h3 id="about-who" className={s.who}>
+                      {thing.object}
+                      <span className="sr-only">, {thing.title}</span>
+                    </h3>
+                    <p className={s.what} aria-hidden="true">
+                      {thing.title}
+                    </p>
+                    {thing.body()}
+                  </div>
+                  <div className={s.foot}>
+                    <p className={s.exits}>
+                      <button type="button" className={s.reply} aria-keyshortcuts="Escape" onClick={close}>
+                        <Cap>esc</Cap>
+                        Close
+                      </button>
+                      <span className={s.count}>{seen.length < SPOTS.length ? `${seen.length} of ${SPOTS.length} things found` : <a href="#contact">All {SPOTS.length} found. Say hello</a>}</span>
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <Talk at={at} here={here} asked={asked} onSay={say} onLook={(id) => inspect(id, null)} />
+              )}
+            </div>
           </div>,
           slot,
         )}
