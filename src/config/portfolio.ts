@@ -1,7 +1,7 @@
 import type { ArchiveEntry, ProjectSummary } from "./project-types";
 
 // Absolute base for Open Graph, sitemap, and JSON-LD; set NEXT_PUBLIC_SITE_URL on the host.
-export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://portfolio-3d-pi-wine.vercel.app").replace(/\/$/, "");
+export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://farizwarman.id").replace(/\/$/, "");
 
 export const owner = {
   name: "Muhamad Fariz Warman",
@@ -60,7 +60,7 @@ export const projects: readonly ProjectSummary[] = [
       "A retry never becomes a second order",
     ],
     stack: ["React", "TypeScript", "TanStack Router", "Dexie", "Supabase", "Workbox", "Cloudflare Workers"],
-    href: "https://possum.farizz-a.workers.dev/",
+    href: "https://takar.farizwarman.id/",
     repository: "https://github.com/frzwarman/possum",
     clip: { src: "/media/takar/ready", label: "Takar's kitchen station in the demo: a ticket for two dishes is marked ready, then taken back." },
     caseStudy: true,
@@ -76,7 +76,7 @@ export const projects: readonly ProjectSummary[] = [
       "Balances derived from every transaction, never stored",
     ],
     stack: ["React", "TypeScript", "TanStack Router", "TanStack Query", "Supabase", "Recharts", "Cloudflare Workers"],
-    href: "https://arus-finance.farizz-a.workers.dev/",
+    href: "https://arus.farizwarman.id/",
     gated: true,
     repository: "https://github.com/frzwarman/arus-finance",
     clip: { src: "/media/arus/expense", label: "Arus on a local build with demo data: an expense of Rp 85.000 is added under Transport from the GoPay account, and the household's balance, streak and recent activity update." },
@@ -123,7 +123,7 @@ export const earlier: readonly ProjectSummary[] = [
       "Each publish writes a numbered, immutable version",
     ],
     stack: ["React", "Astro", "TypeScript", "Zod", "Supabase", "Cloudflare", "Turborepo"],
-    href: "https://siteos-studio.farizz-a.workers.dev/",
+    href: "https://siteos.farizwarman.id/",
     gated: true,
     repository: "https://github.com/frzwarman/busyness-cms",
     clip: { src: "/media/siteos/editor", label: "SiteOS on a local build with a demo cafe site: the editor beside its live preview, the hero section switched to the full-background layout, and the preview narrowed to a phone's width." },
@@ -140,7 +140,7 @@ export const earlier: readonly ProjectSummary[] = [
       "Original file stored once; edits saved as settings",
     ],
     stack: ["React", "TypeScript", "PixiJS", "WebGL2", "GLSL", "Dexie", "PWA"],
-    href: "https://pixys.farizz-a.workers.dev/",
+    href: "https://pixy.farizwarman.id/",
     repository: "https://github.com/frzwarman/pixy",
     clip: { src: "/media/pixy/film", label: "Pixy in the browser: the sample photo open in the editor, film looks tried one after another, and the last look's intensity turned down." },
     caseStudy: true,
@@ -155,7 +155,7 @@ export const archive: readonly ArchiveEntry[] = [
   {
     name: "3D Soda Can",
     note: "A follow-along of Prismic's Fizzi course, re-skinned.",
-    href: "https://3d-soda-can-gilt.vercel.app/",
+    href: "https://soda.farizwarman.id/",
     repository: "https://github.com/frzwarman/sodacan-cms",
     loop: { src: "/media/earlier/soda-can.mp4", poster: "/media/earlier/soda-can.webp" },
   },
@@ -170,7 +170,7 @@ export const archive: readonly ArchiveEntry[] = [
   {
     name: "Orbit",
     note: "An AI coworker in the browser: streaming chat, saved conversations and a 3D office.",
-    href: "https://orbit-ai-virid-three.vercel.app",
+    href: "https://orbit.farizwarman.id",
     repository: "https://github.com/frzwarman/orbit-AI",
     loop: { src: "/media/earlier/orbit.mp4", poster: "/media/earlier/orbit.webp" },
   },
