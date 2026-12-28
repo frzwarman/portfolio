@@ -6,10 +6,10 @@ import { stepAt, STEPS } from "@/laptop/beats";
 import { corners, heldAt, lay, show, sizeOf, type Overlays, type Place } from "./overlay";
 import s from "./LaptopStage.module.css";
 
-/** Where a project's window leads: its case study or, where it has none, its source. */
+/** Where a project's window leads: its case study or, where it has none, its live site. */
 const leads = (slug: string) => {
-  const { caseStudy, repository } = projects.find((project) => project.slug === slug)!;
-  return caseStudy ? { href: `/projects/${slug}`, text: "Case study →" } : { href: repository!, text: "Source →" };
+  const { caseStudy, href } = projects.find((project) => project.slug === slug)!;
+  return caseStudy ? { href: `/projects/${slug}`, text: "Case study →" } : { href: href!, text: "Live demo →" };
 };
 const PAUSE = "Pause the recording";
 const PLAY = "Play the recording";

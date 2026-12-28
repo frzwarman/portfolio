@@ -83,8 +83,8 @@ export const projects: readonly ProjectSummary[] = [
     caseStudy: true,
   },
   // one page, so it has no case study. Its facts are from its source: src/components/motion/SmoothScroll.tsx,
-  // src/sections/Globe.tsx and the reduced-motion branches of its sections. Its live address answers with a maintenance page
-  // (wrangler.jsonc, 22 December 2026), so only the source is linked. Built solo: all its commits are the owner's
+  // src/sections/Globe.tsx and the reduced-motion branches of its sections. Its links lead to the default layout, the branch
+  // showcase; nforjelajah.com is a client site on a branch of its own and is not linked. Built solo: all its commits are the owner's
   {
     slug: "atlas",
     name: "Atlas",
@@ -97,7 +97,8 @@ export const projects: readonly ProjectSummary[] = [
       "Reduced motion drops smooth scroll, pins and parallax",
     ],
     stack: ["React", "TypeScript", "GSAP", "React Three Fiber"],
-    repository: "https://github.com/frzwarman/atlas",
+    href: "https://atlas.farizwarman.id/",
+    repository: "https://github.com/frzwarman/atlas/tree/showcase",
     clip: { src: "/media/atlas/scroll", label: "Atlas on a local build, scrolled from its opening mountain through three landscapes, the globe turning to Italy, a gallery of destinations and the story of a journey to the sunset at its end." },
     credit: [
       "Earth texture: ",
