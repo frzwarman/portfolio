@@ -507,11 +507,11 @@ describe("what lies over the picture", () => {
     expect(screen.queryAllByRole("link").includes(link)).toBe(false);
   });
 
-  it("leads to the source where a project has no case study, and says so", async () => {
+  it("leads to the live site where a project has no case study, and says so", async () => {
     const { container } = await liveAt(BEATS.atlas);
     const link = container.querySelector<HTMLElement>("[data-window-link]")!;
-    expect(link).toHaveAttribute("href", "https://github.com/frzwarman/atlas");
-    expect(link.nextElementSibling).toHaveTextContent("Source →");
+    expect(link).toHaveAttribute("href", "https://atlas.farizwarman.id/");
+    expect(link.nextElementSibling).toHaveTextContent("Live demo →");
     at(BEATS.arus, there);
     expect(link).toHaveAttribute("href", "/projects/arus");
     expect(link.nextElementSibling).toHaveTextContent("Case study →");

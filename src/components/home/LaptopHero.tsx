@@ -142,7 +142,7 @@ export function LaptopHero() {
                     </CaseLink>
                   )}
                   {project.href && (
-                    <ExternalLink href={project.href}>
+                    <ExternalLink href={project.href} className={project.caseStudy ? undefined : styles.pill}>
                       <span>
                         <span className="sr-only">Open the </span>
                         <span className={styles.live}>live </span>
@@ -152,7 +152,7 @@ export function LaptopHero() {
                     </ExternalLink>
                   )}
                   {project.repository && (
-                    <ExternalLink href={project.repository} className={project.caseStudy ? undefined : styles.pill}>
+                    <ExternalLink href={project.repository}>
                       <span>
                         <span className="sr-only">View the </span>source<span className="sr-only"> of {project.name}</span>
                       </span>

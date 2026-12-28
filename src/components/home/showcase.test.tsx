@@ -120,12 +120,12 @@ describe("the showcase", () => {
   });
 
   // Atlas has no case study: its window leads where its card's own link does, in a tab of its own like every way out
-  it("opens the source from the window of a project without a case study, through the card's own link", async () => {
+  it("opens the live site from the window of a project without a case study, through the card's own link", async () => {
     const { container } = await live();
     act(() => engine().onProgress!(HOLD.atlas, "atlas", windows, HOLD.atlas));
     const link = container.querySelector<HTMLAnchorElement>("[data-window-link]")!;
-    expect(link).toHaveAttribute("href", "https://github.com/frzwarman/atlas");
-    const card = within(container.querySelector<HTMLElement>("#atlas")!).getByRole("link", { name: /^View the source of Atlas/ });
+    expect(link).toHaveAttribute("href", "https://atlas.farizwarman.id/");
+    const card = within(container.querySelector<HTMLElement>("#atlas")!).getByRole("link", { name: /^Open the live demo of Atlas/ });
     expect(card).toHaveAttribute("target", "_blank");
     const clicked = vi.fn((e: Event) => e.preventDefault());
     card.addEventListener("click", clicked);

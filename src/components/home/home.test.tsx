@@ -94,9 +94,10 @@ describe("Home page without JavaScript", () => {
     for (const slug of ["siteos", "pixy"]) for (const id of [slug, `project-${slug}`]) expect(container.querySelector(`#earlier #${id}`), id).toBeInTheDocument();
   });
 
-  it("links to five case studies and four live sites that open safely, and says which ones only show a sign-in", () => {
+  it("links to five case studies and five live sites that open safely, and says which ones only show a sign-in", () => {
     renderHome();
     expect(screen.queryByRole("link", { name: "Read the case study of Atlas" })).toBeNull(); // there is none
+    expect(screen.getByRole("link", { name: /^Open the live demo of Atlas/ })).toHaveAttribute("href", "https://atlas.farizwarman.id/");
     for (const name of ["Forma", "Takar", "Arus", "SiteOS", "Pixy"]) {
       expect(screen.getByRole("link", { name: `Read the case study of ${name}` })).toHaveAttribute("href", `/projects/${name.toLowerCase()}`);
       if (name === "Forma") { // its site is the guest book of its events: nothing here leads there
