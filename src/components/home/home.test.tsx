@@ -186,7 +186,7 @@ describe("Home page without JavaScript", () => {
     renderHome();
     const tiles = within(screen.getByRole("list", { name: "Earlier work" })).getAllByRole("listitem");
     expect(tiles).toHaveLength(6);
-    expect(within(tiles[4]).getByRole("link", { name: /^Open the live demo of Orbit/ })).toHaveAttribute("href", "https://orbit-ai-virid-three.vercel.app");
+    expect(within(tiles[4]).getByRole("link", { name: /^Open the live demo of Orbit/ })).toHaveAttribute("href", "https://orbit.farizwarman.id");
     expect(within(tiles[5]).getByRole("link", { name: /^View the source of React Kit/ })).toBeInTheDocument();
     expect(within(tiles[5]).getByRole("link", { name: /^View on npm: React Kit/ })).toHaveAttribute("href", "https://www.npmjs.com/package/universe-react-kit");
     expect(within(tiles[2]).getByRole("heading", { level: 3 })).toHaveTextContent("3D Soda Can");
