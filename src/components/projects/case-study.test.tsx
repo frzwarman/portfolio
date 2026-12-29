@@ -179,7 +179,7 @@ describe("Forma case study", () => {
     const words = page().querySelector(".case-hero__text")!;
     const said = Array.from(words.querySelectorAll(".case-opening, .case-positioning")).map((line) => line.textContent);
     expect(said[0]).toBe("404 guests. All found.");
-    expect(said[1]).toMatch(/^A web guest book and one live vote on seating, used at two events of Bawaslu, Indonesia's election supervisory agency, in November and December 2026\.$/);
+    expect(said[1]).toMatch(/^A web guest book and one live vote on seating, used at two government events in Indonesia, in November and December 2026\.$/);
     expect(generateMetadata({ params: { slug: "forma" } }).description).toBe(said.join(" "));
   });
 
