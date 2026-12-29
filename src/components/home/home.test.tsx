@@ -94,14 +94,13 @@ describe("Home page without JavaScript", () => {
     for (const slug of ["siteos", "pixy"]) for (const id of [slug, `project-${slug}`]) expect(container.querySelector(`#earlier #${id}`), id).toBeInTheDocument();
   });
 
-  it("links to five case studies and six live sites that open safely, and says which ones only show a sign-in", () => {
+  it("links to five case studies and six live sites that open safely, with a demo behind each", () => {
     renderHome();
     expect(screen.queryByRole("link", { name: "Read the case study of Atlas" })).toBeNull(); // there is none
     expect(screen.getByRole("link", { name: /^Open the live demo of Atlas/ })).toHaveAttribute("href", "https://atlas.farizwarman.id/");
     for (const name of ["Forma", "Takar", "Arus", "SiteOS", "Pixy"]) {
       expect(screen.getByRole("link", { name: `Read the case study of ${name}` })).toHaveAttribute("href", `/projects/${name.toLowerCase()}`);
-      const live = name === "Arus" || name === "SiteOS" ? "app \\( ?sign-in ?\\)" : "demo"; // the test's name puts a space round every span
-      const demo = screen.getByRole("link", { name: new RegExp(`^Open the live ${live} of ${name} \\(opens in a new tab\\)$`) });
+      const demo = screen.getByRole("link", { name: new RegExp(`^Open the live demo of ${name} \\(opens in a new tab\\)$`) });
       expect(demo.getAttribute("rel")).toContain("noreferrer");
       expect(screen.getByRole("link", { name: `View the source of ${name} (opens in a new tab)` })).toBeInTheDocument();
     }
@@ -119,7 +118,7 @@ describe("Home page without JavaScript", () => {
       const article = container.querySelector<HTMLElement>(`#${slug}`)!;
       const folds = article.querySelectorAll("details");
       expect(folds).toHaveLength(1);
-      const { href, gated, caseStudy, credit } = projects.find((p) => p.slug === slug)!;
+      const { href, caseStudy, credit } = projects.find((p) => p.slug === slug)!;
       expect(Array.from(folds[0].children, (el) => el.tagName)).toEqual(["SUMMARY", "OL", ...(credit ? ["P"] : [])]);
       // the words on show are part of the accessible name (WCAG 2.5.3)
       const links = Array.from(article.querySelectorAll("p > a")).filter((link) => !link.closest("details")); // the credit in the fold is not the card's
@@ -128,7 +127,7 @@ describe("Home page without JavaScript", () => {
         copy.querySelectorAll(".sr-only").forEach((el) => el.remove());
         return copy.textContent!.trim();
       });
-      expect(shown).toEqual([...(caseStudy ? ["case study"] : []), ...(href ? [gated ? "live app (sign-in)" : "live demo"] : []), "source"]);
+      expect(shown).toEqual([...(caseStudy ? ["case study"] : []), ...(href ? ["live demo"] : []), "source"]);
       links.forEach((link, i) => expect(link.textContent!.toLowerCase()).toContain(shown[i]));
     }
   });
@@ -185,7 +184,7 @@ describe("Home page without JavaScript", () => {
     expect(tiles).toHaveLength(6);
     expect(within(tiles[4]).getByRole("link", { name: /^Open the live demo of Orbit/ })).toHaveAttribute("href", "https://orbit.farizwarman.id");
     expect(within(tiles[5]).getByRole("link", { name: /^View the source of React Kit/ })).toBeInTheDocument();
-    expect(within(tiles[5]).getByRole("link", { name: /^View on npm: React Kit/ })).toHaveAttribute("href", "https://www.npmjs.com/package/universe-react-kit");
+    expect(within(tiles[5]).getByRole("link", { name: /^Open the live demo of React Kit/ })).toHaveAttribute("href", "https://frzwarman.github.io/react-kit/");
     expect(within(tiles[2]).getByRole("heading", { level: 3 })).toHaveTextContent("3D Soda Can");
     expect(within(tiles[2]).getByRole("link", { name: /^Open the live demo of 3D Soda Can/ })).toBeInTheDocument();
     expect(within(tiles[3]).getByRole("link", { name: /^View the source of Pokédex/ })).toBeInTheDocument();

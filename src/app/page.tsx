@@ -41,7 +41,7 @@ function EarlierWork() {
           <p className={styles.earlierLead}>SiteOS and Pixy are full products, each with a case study. The other four are smaller pieces, each credited as what it is.</p>
         </header>
         <ul className={styles.tiles} aria-labelledby="earlier-heading">
-          {archive.map(({ slug, name, note, href, gated, verb, repository, loop }, i) => (
+          {archive.map(({ slug, name, note, href, repository, loop }, i) => (
             // the id is on the tile, which hangs straight, so a link to it lands in the same place whatever the print's tilt
             <li key={name} id={slug} className={`${styles.tile} ${loop ? styles.reel : styles.type} ${slug ? styles.near : ""}`} style={{ "--over": archive.length - i } as CSSProperties}>
               {slug && <span id={`project-${slug}`} className={styles.anchor} />}
@@ -70,12 +70,12 @@ function EarlierWork() {
                       <CaseLink className={`${styles.view} ${styles.whole}`} href={`/projects/${slug}`}>
                         <span className="sr-only">Read the </span>case study<span className="sr-only"> of {name}</span>
                       </CaseLink>
-                      {href && <Out href={href} before="Open the " verb={gated ? "live app (sign-in)" : "live demo"} rest={` of ${name}`} />}
+                      {href && <Out href={href} before="Open the " verb="live demo" rest={` of ${name}`} />}
                       {repository && <Out href={repository} before="View the " verb="source" rest={` of ${name}`} />}
                     </p>
                   ) : (
                     <p className={styles.links}>
-                      {href && <Out whole href={href} {...(verb ? { verb, rest: `: ${name}` } : { before: "Open the ", verb: "live demo", rest: ` of ${name}` })} />}
+                      {href && <Out whole href={href} before="Open the " verb="live demo" rest={` of ${name}`} />}
                       {repository && <Out whole={!href} href={repository} before="View the " verb="source" rest={` of ${name}`} />}
                     </p>
                   )}

@@ -26,6 +26,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
     status: "Used at both events; static files on Cloudflare Workers, data in Supabase.",
     overview: `A guest opens a link on their own phone and fills in one form, in Bahasa Indonesia. Everything behind it is one dashboard for the organizers: the live list, sessions, check-out, officials' hotel rooms and flights, prize draws, e-mails, exports and a report to print. I committed the design on 26 October 2026, and the first event opened on 31 October. HADIR, the word the crowd at the top of this page is drawn with, means "present", and who is present is a question well beyond these two events. The name, look and questions are settings, so the same check-in fits a conference, a training course or a school day. It also fits staff attendance, which is where Forma started: as a prototype with clock-in, shifts and leave.`,
     recordings: {
+      title: "Front row, backstage",
       lead: "What a guest sees fits on a phone. The organizers get the big screen, the wheel and the report.",
       phone: {
         src: "/media/forma/guest",
@@ -444,8 +445,22 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       "Database schema and policies",
       "Front-end engineering"
     ],
-    status: "Implements sign-in, shared workspaces, ledger, budgets, reports and exports; configured for Cloudflare Workers Static Assets.",
+    status: "Implements sign-in, shared workspaces, ledger, budgets, reports and exports. The live site is a sample household in the browser, with no sign-in and no database.",
     overview: "Arus is a phone-first web app for a household or a small group of invited people who want one shared record of their money. It records income, expenses and transfers in whole rupiah across cash, bank and e-wallet accounts, with monthly budgets and reports. There is no application server. The browser talks to Postgres through Supabase with a publishable key, so the database itself has to decide who may read or change a row and what a valid row is. That is the hard part.",
+    recordings: {
+      title: "In the hand, on the desk",
+      lead: "A phone at the shop, a bigger screen at the end of the month. The household is made up.",
+      phone: {
+        src: "/media/arus/phone",
+        label: "On a phone: the months flow past, then the sample household opens on its balance and the month's river of spending."
+      },
+      screens: [
+        {
+          src: "/media/arus/ledger",
+          label: "On a desk: from the home page to the list of transactions, with who added each one."
+        }
+      ]
+    },
     problem: "A household's money sits in several places: cash, a bank account, an e-wallet. Members need one record they can trust, without a bank integration and without paying for a server. Arus is built for a narrow job: record what it is told and add it up correctly. The browser holds only a publishable key, so the rules on who sees a household's money and what counts as a valid entry have to hold against a request written by hand.",
     constraints: [
       {
@@ -480,15 +495,15 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
             branches: [
               {
                 label: "Signed out",
-                detail: "The sign-in screen offers Google sign-in."
+                detail: "In a build with a database, the first page offers Google sign-in and the sample household."
               },
               {
                 label: "Email not verified",
                 detail: "bootstrap_me() reports the person as not approved and creates no workspace. The gate shows \"Verify your email address\"."
               },
               {
-                label: "Supabase not configured",
-                detail: "With the variables absent, the app shows \"Supabase is not configured\". A variable that exists but is empty builds a bundle that renders a blank page."
+                label: "No database in the build",
+                detail: "Nobody can sign in, and the first page offers only the sample household. There supabase-js is given a stand-in in the browser instead of a server: the screens run their real queries against made-up data, and a reload starts over. The live site is this build."
               },
               {
                 label: "Approved",
@@ -602,9 +617,10 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
     ],
     results: [
       "Arus records income, expenses and transfers across cash, bank and e-wallet accounts, with monthly budgets that copy forward, reports, and CSV or .xlsx export written in the browser.",
+      "Anyone can look around a sample household as its owner, editor or viewer, without an account.",
       "A household can share a workspace through single-use, expiring invitations with owner, editor and viewer roles, and a quick-add endpoint parses the text of a bank receipt sent from an iPhone Shortcut."
     ],
-    limitations: "I have not yet verified Google sign-in on the hosted app, and not every layout has been inspected in a browser. The bundle is one unsplit chunk. Receipt parsing is tuned for BCA-style receipts. I have no usage or performance numbers yet.",
+    limitations: "The hosted database is switched off on purpose, so the live site shows the sample only. The sample imitates the role rules in JavaScript; the Postgres policies are exercised by the database tests, not by the live site. I have not verified Google sign-in on a hosted build, and not every layout has been inspected in a browser. Receipt parsing is tuned for BCA-style receipts. I have no usage or performance numbers yet.",
     sources: [
       {
         label: "Security migration: revokes, row policies, column grants",
@@ -625,6 +641,10 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       {
         label: "Client cache rules",
         path: "src/app/query.ts"
+      },
+      {
+        label: "The sample household's stand-in backend",
+        path: "src/demo/backend.ts"
       }
     ]
   },
@@ -635,8 +655,22 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       "Sole developer",
       "Built with AI coding agents"
     ],
-    status: "Studio, renderer and edge worker are configured as three Cloudflare Workers, and all nine roadmap milestones are marked done.",
+    status: "The live site is a demo without accounts: the Studio and the renderer run, and the hosted database is off on purpose. The full setup is three Cloudflare Workers and Supabase, and all nine roadmap milestones are marked done.",
     overview: "SiteOS is a headless CMS and visual site builder for the owners and marketing staff of small and medium businesses. Owners build pages from 24 typed section types, such as Hero, Menu and Opening hours, and edit copy, layout variant and theme in a three-panel Studio with a live preview. Sixteen business packs, from cafe to law firm, propose a starting site. The hard part is keeping the preview true to the public page, and keeping a draft apart from the version visitors see until the owner publishes.",
+    recordings: {
+      title: "Pick it, then change it",
+      lead: "Pick a business, then change its words. No account, and nothing leaves the visitor's browser but the page being drawn.",
+      phone: {
+        src: "/media/siteos/phone",
+        label: "On a phone: a cafe, a barbershop, a photographer and a hotel, then the hotel's heading is rewritten in the Studio."
+      },
+      screens: [
+        {
+          src: "/media/siteos/studio",
+          label: "In the Studio: the hotel's heading becomes 'Sleep above the clouds', and the page beside it follows."
+        }
+      ]
+    },
     problem: "A small business needs a professional website it can edit itself, without touching CSS or breaking the layout. The preview should match the page visitors get as closely as it can. SiteOS stores each page as typed JSON sections with a schema version, never as HTML, and renders drafts and published pages through the same Astro components. A mutable draft sits apart from numbered published versions, so visitors keep seeing the live version until the owner publishes.",
     constraints: [
       {
@@ -706,14 +740,14 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
     hardProblem: {
       title: "A preview built from the public site's components",
       problem: "The Studio is a React single-page app. The public site is Astro, rendered on a Cloudflare Worker at another origin. A second preview written in React would drift from what visitors see. So every edit has to reach the real Astro components across origins, keep up with typing, refuse untrusted messages, and still let a click in the preview select the right field.",
-      solution: "The Studio embeds the renderer's own preview shell in an iframe. Both sides check the exact origin of every message and validate it with shared Zod schemas. The shell posts the draft to a render route on its own origin, which renders it with Site.astro and PageRenderer.astro, and swaps the returned main element into place. The preview still differs in small ways. It uses the draft theme, a fixed site name, noindex headers, and a striped placeholder for an invalid section that the public route skips.",
+      solution: "The Studio embeds the renderer's own preview shell in an iframe. Both sides check the exact origin of every message and validate it with shared Zod schemas. The shell posts the draft to a render route on its own origin, which renders it with Site.astro and PageRenderer.astro, and swaps the returned main element into place. The preview still differs in small ways. It uses the draft theme, a fixed site name, noindex headers, and a dark notice in place of an invalid section, which the public route skips.",
       steps: [
-        "The iframe loads the preview shell and announces that it is ready to the configured Studio origin.",
+        "The iframe loads the preview shell and announces that it is ready to the Studio origin that opened it, one of a configured list.",
         "The Studio ignores any message from another origin, from another window, or that fails its schema.",
         "Content and theme changes send a render after a 120 ms debounce, and selection changes only move the outline, with no re-render.",
         "The render route accepts only POST, validates the payload again and renders the page with the same Astro section components as the public site.",
         "The shell parses the returned HTML with DOMParser, adds missing stylesheets and replaces its content, and a sequence counter drops responses that a newer render has superseded.",
-        "A click in the preview finds the nearest section and field and focuses that field in the Studio inspector."
+        "A click in the preview finds the nearest section and field and brings up that field in the Studio inspector, focused unless the device is a touch screen."
       ]
     },
     decisions: [
@@ -754,7 +788,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       },
       {
         trigger: "A section has an unknown type, a newer schema version, a missing migration step or invalid props.",
-        response: "The section is kept and flagged. The preview shows a striped notice, public pages skip it, and the Publish dialog refuses to publish."
+        response: "The section is kept and flagged. The preview shows a notice in its place, public pages skip it, and the Publish dialog refuses to publish."
       },
       {
         trigger: "Uploaded bytes do not match the declared type, or the upload ticket is invalid or expired.",
@@ -772,7 +806,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       },
       {
         strategy: "Responsive images prepared at upload",
-        detail: "The URLs of WebP variants at 1920, 960 and 320 px are stored in the section, so the page emits srcset with explicit width and height and no database lookup. Only the first section's media loads eagerly."
+        detail: "The URLs of WebP variants at 1920, 960 and 320 px are stored in the section, so the page emits srcset with explicit width and height and no database lookup. Only the media of the first section below the navigation loads eagerly."
       },
       {
         strategy: "Almost no client JavaScript",
@@ -785,9 +819,10 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
     ],
     results: [
       "An owner can compose a page from typed sections, check it in a preview built from the same Astro components as the public site, and publish a numbered version that a server-rendered Astro site serves with shared-cache headers.",
+      "Without an account, a visitor picks one of 16 businesses and seven styles, edits the finished site in the real Studio and publishes it. A stand-in backend keeps it all in their own browser, so nobody else can open it.",
       "The Studio can also start a multi-page site from a business pack, switch among seven theme presets without changing content, upload images and collect form submissions."
     ],
-    limitations: "I have checked image uploads only against a local R2 simulation, and the database and end-to-end tests skip without secrets. There is no real-time collaboration and no custom domains yet, and the interface is English only.",
+    limitations: "The live demo does not exercise sign-in, roles, row-level security, uploads to R2 or the public routes. I have checked image uploads only against a local R2 simulation, and the database and end-to-end tests skip without secrets. There is no real-time collaboration and no custom domains yet, and the interface is English only.",
     sources: [
       {
         label: "Shared page renderer",
@@ -808,6 +843,10 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       {
         label: "Edge worker for uploads and forms",
         path: "apps/edge/src/index.ts"
+      },
+      {
+        label: "The demo's backend in the browser",
+        path: "apps/studio/src/demo/backend.ts"
       }
     ]
   },
@@ -820,6 +859,20 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
     ],
     status: "Runs in the browser; import, eight editing tools including 39 looks, undo, autosave and export are implemented, with a Cloudflare Worker deploy configured.",
     overview: "Pixy is a photo editor that runs in a browser tab. It imports JPEG, PNG, WebP and, where the browser decodes it, AVIF files. It edits them on the GPU through WebGL2 and exports the result without sending the photo to a server. Its stated audience is people who want to edit personal photos without an account or upload, on ordinary Android phones first and desktop second. The hard part is doing a server's work in a phone browser, including exporting images larger than one GPU render target.",
+    recordings: {
+      title: "One photo, every look",
+      lead: "The first page is the engine at work: one photo, every look, before anything is opened.",
+      phone: {
+        src: "/media/pixy/phone",
+        label: "On a phone: the photo in tiles, then the Neon and Golden Hour looks with a line to pull across them."
+      },
+      screens: [
+        {
+          src: "/media/pixy/line",
+          label: "The Teal Night look: the line is pulled aside, and the original comes back under it."
+        }
+      ]
+    },
     problem: "The goal is strong editing and film looks without sending private photos to a server. Decoding, rendering, export and storage all happen in a browser tab, and the README names ordinary Android phones as the first target. Large files must be decoded within a size cap and fail with a clear message when memory runs out. Slider drags must stay interactive on a limited GPU. Exports can be larger than one GPU render target. Projects must persist with no backend.",
     constraints: [
       {
@@ -862,7 +915,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
           },
           {
             label: "Apply a look",
-            detail: "A look is blended onto the user's own settings as base plus preset times intensity, with curves interpolated toward the preset curve. Look thumbnails are drawn by the same renderer from a 200 px copy of the preview."
+            detail: "A look is blended onto the user's own settings as base plus preset times intensity, with curves interpolated toward the preset curve. Look thumbnails are drawn by the same renderer from a 320 px copy of the preview."
           },
           {
             label: "Track the histogram",
@@ -934,7 +987,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       },
       {
         trigger: "The WebGL context is lost during a session.",
-        response: "The editor shows 'The graphics context was lost. Reload the page to continue editing.' There is no automatic restore."
+        response: "The editor builds a new renderer from the same edit. If the context is lost four times within a minute, it stops and shows 'The graphics context was lost. Reload the page to continue editing.'"
       },
       {
         trigger: "The file is unsupported, corrupt, above 120 megapixels, or runs out of memory while decoding.",
@@ -942,7 +995,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       },
       {
         trigger: "Browser storage is full while creating or saving a project.",
-        response: "The user sees 'Local storage is full. Export or remove old projects before continuing.' A failed create deletes the files it already wrote, and autosave shows the error in place of 'Saved on this device'."
+        response: "The user sees 'Local storage is full. Export or remove old projects before continuing.' If the project record cannot be saved, the files already written are deleted, and autosave shows the error in place of 'Saved on this device'."
       },
       {
         trigger: "A project's original photo was cleared by the browser, or the record is unreadable or from a newer version.",
@@ -964,14 +1017,14 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       },
       {
         strategy: "Split the GPU engine from the rest",
-        detail: "PixiJS sits in its own chunk, though the current build still fetches it on the home page. The editor and its presets load on demand, decoding and histogram binning run in workers, and look thumbnails render one per frame only when scrolled near view."
+        detail: "PixiJS sits in its own chunk. The home page shows its photo first, then fetches PixiJS to draw the looks. The editor loads on demand, decoding and histogram binning run in workers, and look thumbnails render one per frame only when scrolled near view."
       }
     ],
     results: [
-      "Pixy imports a photo, edits it with eight tools and 39 looks with undo and a hold-to-compare view, and is built to export JPEG, PNG or WebP, in tiles when the image is larger than one GPU render target, where the browser can encode the format.",
+      "Pixy imports a photo, edits it with eight tools and 39 looks with undo, hold-to-compare and a before-and-after line, and is built to export JPEG, PNG or WebP, in tiles when the image is larger than one GPU render target, where the browser can encode the format.",
       "Projects autosave to the device and reopen from a project list, and the app is set up as an installable PWA that updates only when the user chooses 'Update now'."
     ],
-    limitations: "Pixy needs WebGL2: there is no CPU fallback and no recovery from a lost graphics context. Masks, layers and LUT looks exist only as types or unused code so far. My tiled-export seam test samples a single row, so it cannot prove seam-free output, and I have not yet recorded testing on real devices.",
+    limitations: "Pixy needs WebGL2: there is no CPU fallback. I have no automated test for recovering a lost graphics context. Masks, layers and LUT looks exist only as types or unused code so far. My tiled-export seam test samples a single row, so it cannot prove seam-free output, and I have not yet recorded testing on real devices.",
     sources: [
       {
         label: "Project README",

@@ -1099,9 +1099,6 @@
 /* the narrowest columns: a card's links keep to one row, clear of the sound key, and so do the two closing buttons */
 @media (width < 22.5rem),
   screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (aspect-ratio < 8/7) and (width < 37.5rem) and (height >= 35rem) and (height < 40rem) {
-  .app {
-    font-size: 0; /* "sign-in" is left of "app (sign-in)", which is still what is read out */
-  }
   .links,
   .links.ask {
     column-gap: var(--s-2);
