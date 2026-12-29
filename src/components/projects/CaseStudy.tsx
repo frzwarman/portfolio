@@ -128,7 +128,7 @@ export function CaseStudy({ project, study }: CaseStudyProps) {
             <p className="case-hero__links">
               {project.href && (
                 <a className="case-pill" href={project.href} target="_blank" rel="noreferrer">
-                  Visit {project.name}{project.gated && " (sign-in)"}<span className="sr-only"> (opens in a new tab)</span>
+                  Visit {project.name}<span className="sr-only"> (opens in a new tab)</span>
                 </a>
               )}
               {project.repository && (
@@ -168,7 +168,7 @@ export function CaseStudy({ project, study }: CaseStudyProps) {
 
             {study.recordings && (
               <section id="recordings" className="case-section" aria-labelledby="recordings-heading">
-                <h2 id="recordings-heading">Front row, backstage</h2>
+                <h2 id="recordings-heading">{study.recordings.title}</h2>
                 <p className="case-lead">{study.recordings.lead}</p>
                 <div className="case-recordings">
                   <CaseClip {...study.recordings.phone} width={780} height={1688} />

@@ -79,9 +79,8 @@ export const projects: readonly ProjectSummary[] = [
     ],
     stack: ["React", "TypeScript", "TanStack Router", "TanStack Query", "Supabase", "Recharts", "Cloudflare Workers"],
     href: "https://arus.farizwarman.id/",
-    gated: true,
     repository: "https://github.com/frzwarman/arus-finance",
-    clip: { src: "/media/arus/expense", label: "Arus on a local build with demo data: an expense of Rp 85.000 is added under Transport from the GoPay account, and the household's balance, streak and recent activity update." },
+    clip: { src: "/media/arus/river", label: "Arus with its sample household: the money of January, February and March runs from one river into bills, transport, groceries and what is kept, then the household's home page opens." },
     caseStudy: true,
   },
   // one page, so it has no case study. Its facts are from its source: src/components/motion/SmoothScroll.tsx,
@@ -92,16 +91,16 @@ export const projects: readonly ProjectSummary[] = [
     name: "Atlas",
     type: "Travel landing page",
     lead: "A landing page. Literally.",
-    line: "For travel agencies: a story told by scrolling, six destinations on a globe you can turn, and a form to plan the trip.",
+    line: "For travel agencies: a flight told by scrolling, six destinations on a globe you can turn, and a form that makes a boarding pass.",
     facts: [
       "One clock drives the smooth scroll and every scroll scene",
       "The globe stops drawing off screen and in a hidden tab",
-      "Reduced motion drops smooth scroll, pins and parallax",
+      "Reduced motion swaps the flight for a still opening",
     ],
-    stack: ["React", "TypeScript", "GSAP", "React Three Fiber"],
+    stack: ["React", "TypeScript", "GSAP", "Three.js"],
     href: "https://atlas.farizwarman.id/",
     repository: "https://github.com/frzwarman/atlas/tree/showcase",
-    clip: { src: "/media/atlas/scroll", label: "Atlas on a local build, scrolled from its opening mountain through three landscapes, the globe turning to Italy, a gallery of destinations and the story of a journey to the sunset at its end." },
+    clip: { src: "/media/atlas/flight", label: "Atlas, scrolled: from a mountain in a plane's window up to the whole Earth, down to Japan and Indonesia, over the last of its six places and back out to all of them on the globe." },
     credit: [
       "Earth texture: ",
       { label: "Solar System Scope / INOVE", href: "https://www.solarsystemscope.com/textures/" },
@@ -127,9 +126,8 @@ export const earlier: readonly ProjectSummary[] = [
     ],
     stack: ["React", "Astro", "TypeScript", "Zod", "Supabase", "Cloudflare", "Turborepo"],
     href: "https://siteos.farizwarman.id/",
-    gated: true,
     repository: "https://github.com/frzwarman/busyness-cms",
-    clip: { src: "/media/siteos/editor", label: "SiteOS on a local build with a demo cafe site: the editor beside its live preview, the hero section switched to the full-background layout, and the preview narrowed to a phone's width." },
+    clip: { src: "/media/siteos/door", label: "SiteOS's first page: a website for a cafe, a barbershop, a photographer and a hotel, each drawn whole as its name is picked." },
     caseStudy: true,
   },
   {
@@ -145,7 +143,7 @@ export const earlier: readonly ProjectSummary[] = [
     stack: ["React", "TypeScript", "PixiJS", "WebGL2", "GLSL", "Dexie", "PWA"],
     href: "https://pixy.farizwarman.id/",
     repository: "https://github.com/frzwarman/pixy",
-    clip: { src: "/media/pixy/film", label: "Pixy in the browser: the sample photo open in the editor, film looks tried one after another, and the last look's intensity turned down." },
+    clip: { src: "/media/pixy/looks", label: "Pixy's first page: one photo in forty tiles, each in a look of its own; one look takes the whole photo, and a line drawn across it shows the original." },
     caseStudy: true,
   },
 ];
@@ -154,35 +152,38 @@ export const earlier: readonly ProjectSummary[] = [
 export const studies: readonly ProjectSummary[] = [...projects, ...earlier].filter((project) => project.caseStudy);
 
 export const archive: readonly ArchiveEntry[] = [
-  ...earlier.map(({ slug, name, line, href, gated, repository }) => ({ slug, name, note: line, href, gated, repository, loop: { src: `/media/earlier/${slug}.mp4`, poster: `/media/earlier/${slug}.webp` } })),
+  ...earlier.map(({ slug, name, line, href, repository, clip }) => {
+    const cut = `/media/earlier/${slug}-${clip!.src.split("/").pop()}`;
+    return { slug, name, note: line, href, repository, loop: { src: `${cut}.mp4`, poster: `${cut}.webp` } };
+  }),
   {
     name: "3D Soda Can",
     note: "A follow-along of Prismic's Fizzi course, re-skinned.",
     href: "https://soda.farizwarman.id/",
     repository: "https://github.com/frzwarman/sodacan-cms",
-    loop: { src: "/media/earlier/soda-can.mp4", poster: "/media/earlier/soda-can.webp" },
+    loop: { src: "/media/earlier/soda-cans.mp4", poster: "/media/earlier/soda-cans.webp" },
   },
   {
     name: "Pokédex",
-    note: "A take-home exercise: search, filter and compare with GraphQL.",
+    note: "A take-home exercise that became a game: name a Pokémon by its shadow, then search, filter and compare them all with GraphQL.",
     href: "https://pensieve-test-two.vercel.app/",
     repository: "https://github.com/frzwarman/pensieve-test",
-    loop: { src: "/media/earlier/pokedex.mp4", poster: "/media/earlier/pokedex.webp" },
+    loop: { src: "/media/earlier/pokedex-shadow.mp4", poster: "/media/earlier/pokedex-shadow.webp" },
   },
   // the two below come from their repositories' READMEs and package.json files
   {
     name: "Orbit",
-    note: "An AI coworker in the browser: streaming chat, saved conversations and a 3D office.",
+    note: "Two robot coworkers in a 3D office in space. Ask them about me, no account needed; an AI answers the rest once you sign in.",
     href: "https://orbit.farizwarman.id",
     repository: "https://github.com/frzwarman/orbit-AI",
-    loop: { src: "/media/earlier/orbit.mp4", poster: "/media/earlier/orbit.webp" },
+    loop: { src: "/media/earlier/orbit-robots.mp4", poster: "/media/earlier/orbit-robots.webp" },
   },
   {
     name: "React Kit",
     note: "A team's React component library that I published on npm as universe-react-kit: form, data table and page builders, pickers and an admin layout, documented in Storybook.",
-    href: "https://www.npmjs.com/package/universe-react-kit",
-    verb: "View on npm",
+    href: "https://frzwarman.github.io/react-kit/",
     repository: "https://github.com/frzwarman/react-kit",
+    loop: { src: "/media/earlier/react-kit.mp4", poster: "/media/earlier/react-kit.webp" },
   },
 ];
 

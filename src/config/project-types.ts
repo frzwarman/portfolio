@@ -11,8 +11,6 @@ export type ProjectSummary = {
   stack: readonly string[];
   /** Where it runs. Forma's is its showcase, with an invented event; nothing here links to the guest book of the real ones. */
   href?: string;
-  /** The live site shows a visitor nothing but its sign-in, and the links to it say so. */
-  gated?: true;
   repository?: string;
   /**
    * A short screen recording in public/media: `${src}.av1.mp4`, `${src}.h264.mp4` and `${src}.jpg` (1280 x 800). A new cut
@@ -31,10 +29,6 @@ export type ArchiveEntry = {
   name: string;
   note: string;
   href?: string;
-  /** As in ProjectSummary: the live site shows a visitor nothing but its sign-in. */
-  gated?: true;
-  /** What its link says when "Visit" does not fit. */
-  verb?: string;
   repository?: string;
   /**
    * A few seconds of an old screen recording in public/media/earlier: an H.264 loop and its poster frame (2:1). The files
@@ -64,7 +58,7 @@ export type ProjectCaseStudy = {
   status: string;
   overview: string;
   /** More recordings, in a section of their own: one of a phone (780 x 1688), the others like `clip`. */
-  recordings?: { lead: string; phone: NonNullable<ProjectSummary["clip"]>; screens: readonly NonNullable<ProjectSummary["clip"]>[] };
+  recordings?: { title: string; lead: string; phone: NonNullable<ProjectSummary["clip"]>; screens: readonly NonNullable<ProjectSummary["clip"]>[] };
   problem: string;
   constraints: readonly { title: string; description: string }[];
   architecture: readonly ArchitectureFlow[];

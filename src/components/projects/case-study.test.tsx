@@ -27,7 +27,7 @@ describe.each(studies.map((project) => [project.slug, project] as const))("case 
     const study = caseStudies.find((item) => item.slug === slug)!;
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "Overview",
-      ...(study.recordings ? ["Front row, backstage"] : []),
+      ...(study.recordings ? [study.recordings.title] : []),
       "The problem",
       "Constraints",
       "Architecture",
@@ -193,7 +193,7 @@ describe("Forma case study", () => {
     expect(container.textContent!.match(/not an election/g)).toHaveLength(1);
   });
 
-  it("shows the guest's phone and the organizers' screens, and only Forma does", () => {
+  it("shows the guest's phone and the organizers' screens", () => {
     const { recordings } = caseStudies.find((study) => study.slug === "forma")!;
     const videos = Array.from(page().querySelectorAll<HTMLVideoElement>("#recordings video"));
     const clips = [recordings!.phone, ...recordings!.screens];
@@ -204,7 +204,6 @@ describe("Forma case study", () => {
     // each caption is the video's name already: heard once
     for (const video of videos) expect(video.closest("figure")!.querySelector("figcaption")).toHaveAttribute("aria-hidden", "true");
     expect(within(screen.getByRole("navigation", { name: "Case study sections" })).getByRole("link", { name: "Recordings" })).toHaveAttribute("href", "#recordings");
-    expect(caseStudies.filter((study) => study.recordings).map((study) => study.slug)).toEqual(["forma"]);
   });
 
   it("asks for the recordings' stills once the page's first picture is there: on a slow line it had to share with all of them", async () => {

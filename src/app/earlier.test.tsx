@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ usePathname: vi.fn(() => "/"), useRouter: ()
 const tiles = () => within(screen.getByRole("list", { name: "Earlier work" })).getAllByRole("listitem");
 
 describe("Earlier work", () => {
-  it("gives the recorded pieces a quiet loop as decoration (the note describes the piece), and the rest none", () => {
+  it("gives each recorded piece a quiet loop as decoration: the note describes the piece", () => {
     render(<Home />);
     tiles().forEach((tile, i) => {
       const entry = archive[i];
@@ -26,7 +26,7 @@ describe("Earlier work", () => {
       expect(video).not.toHaveAttribute("autoplay");
       expect(video).toHaveAttribute("aria-hidden", "true");
     });
-    expect(archive.filter((entry) => entry.loop).map((entry) => entry.name)).toEqual(["SiteOS", "Pixy", "3D Soda Can", "Pokédex", "Orbit"]);
+    expect(archive.filter((entry) => entry.loop).map((entry) => entry.name)).toEqual(["SiteOS", "Pixy", "3D Soda Can", "Pokédex", "Orbit", "React Kit"]);
   });
 
   it("ships each loop small, with its poster", () => {
@@ -60,7 +60,7 @@ describe("Earlier work", () => {
     for (const { name } of products) expect(lead).toHaveTextContent(name);
     const names = products.map((_, i) => within(tiles()[i]).getAllByRole("link").map((link) => link.getAttribute("aria-label") ?? link.textContent));
     expect(names).toEqual([
-      ["Read the case study of SiteOS", "Open the live app (sign-in) of SiteOS (opens in a new tab)", "View the source of SiteOS (opens in a new tab)"],
+      ["Read the case study of SiteOS", "Open the live demo of SiteOS (opens in a new tab)", "View the source of SiteOS (opens in a new tab)"],
       ["Read the case study of Pixy", "Open the live demo of Pixy (opens in a new tab)", "View the source of Pixy (opens in a new tab)"],
     ]);
   });

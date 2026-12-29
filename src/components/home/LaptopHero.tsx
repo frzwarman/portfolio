@@ -146,7 +146,7 @@ export function LaptopHero() {
                       <span>
                         <span className="sr-only">Open the </span>
                         <span className={styles.live}>live </span>
-                        {project.gated ? <><span className={styles.app}>app (</span>sign-in<span className={styles.app}>)</span></> : "demo"}
+                        demo
                         <span className="sr-only"> of {project.name}</span>
                       </span>
                     </ExternalLink>
