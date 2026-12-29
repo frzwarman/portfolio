@@ -51,7 +51,7 @@ describe.each(studies.map((project) => [project.slug, project] as const))("case 
     const { container } = render(<ProjectPage params={{ slug }} />);
     const sources = Array.from(container.querySelectorAll<HTMLAnchorElement>(".case-sources a"));
     expect(sources.length).toBeGreaterThanOrEqual(3);
-    for (const link of sources) expect(link.getAttribute("href")!.startsWith(`${project.repository}/`)).toBe(true);
+    for (const link of sources) expect(link.getAttribute("href")!.startsWith(`${project.repository!.replace("/tree/", "/blob/")}/`)).toBe(true);
   });
 
   it("ends on the next study, in its own face, and an email link", () => {
@@ -179,13 +179,14 @@ describe("Forma case study", () => {
     const words = page().querySelector(".case-hero__text")!;
     const said = Array.from(words.querySelectorAll(".case-opening, .case-positioning")).map((line) => line.textContent);
     expect(said[0]).toBe("404 guests. All found.");
-    expect(said[1]).toMatch(/^A web guest book and one live vote on seating, used at two government events in Indonesia, in November and December 2026\.$/);
+    expect(said[1]).toMatch(/^Check-in and guest management on the web, used at two government events in Indonesia, in November and December 2026\.$/);
     expect(generateMetadata({ params: { slug: "forma" } }).description).toBe(said.join(" "));
   });
 
-  it("tells the vote's story in the overview, and says once that it was no election", () => {
+  it("opens the overview with the guests and the dashboard, then the vote, and says once that it was no election", () => {
     const container = page();
     const overview = container.querySelector("#overview")!.textContent!;
+    expect(overview.indexOf("dashboard")).toBeLessThan(overview.indexOf("vote"));
     for (const told of ["13:22", "16:10", "108 phones, 54 of them within one minute", "55 to 53"]) expect(overview).toContain(told);
     expect(container.textContent!.match(/not an election/g)).toHaveLength(1);
   });
@@ -221,10 +222,13 @@ describe("Forma case study", () => {
     expect(page().querySelector(".case-crowd pre")!.textContent!.split("\n")).toHaveLength(Number(rows));
   });
 
-  it("links to the source and not to the live app", () => {
+  it("links to the showcase and its source, never to the guest book of the real events", () => {
     const links = Array.from(page().querySelectorAll<HTMLAnchorElement>(".case-hero__links a"));
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["https://github.com/frzwarman/forma-attendance"]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["https://forma.farizwarman.id/", "https://github.com/frzwarman/forma-attendance/tree/showcase"]);
     expect(links[0]).toHaveClass("case-pill");
+    const sources = Array.from(page().querySelectorAll<HTMLAnchorElement>(".case-sources a"), (link) => link.href);
+    expect(sources.length).toBeGreaterThan(0);
+    for (const href of sources) expect(href).toMatch(/^https:\/\/github\.com\/frzwarman\/forma-attendance\/blob\/showcase\/[^/]/);
   });
 });
 

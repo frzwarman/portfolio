@@ -94,16 +94,12 @@ describe("Home page without JavaScript", () => {
     for (const slug of ["siteos", "pixy"]) for (const id of [slug, `project-${slug}`]) expect(container.querySelector(`#earlier #${id}`), id).toBeInTheDocument();
   });
 
-  it("links to five case studies and five live sites that open safely, and says which ones only show a sign-in", () => {
+  it("links to five case studies and six live sites that open safely, and says which ones only show a sign-in", () => {
     renderHome();
     expect(screen.queryByRole("link", { name: "Read the case study of Atlas" })).toBeNull(); // there is none
     expect(screen.getByRole("link", { name: /^Open the live demo of Atlas/ })).toHaveAttribute("href", "https://atlas.farizwarman.id/");
     for (const name of ["Forma", "Takar", "Arus", "SiteOS", "Pixy"]) {
       expect(screen.getByRole("link", { name: `Read the case study of ${name}` })).toHaveAttribute("href", `/projects/${name.toLowerCase()}`);
-      if (name === "Forma") { // its site is the guest book of its events: nothing here leads there
-        expect(screen.queryByRole("link", { name: /of Forma \(opens/ })).toHaveAttribute("href", "https://github.com/frzwarman/forma-attendance");
-        continue;
-      }
       const live = name === "Arus" || name === "SiteOS" ? "app \\( ?sign-in ?\\)" : "demo"; // the test's name puts a space round every span
       const demo = screen.getByRole("link", { name: new RegExp(`^Open the live ${live} of ${name} \\(opens in a new tab\\)$`) });
       expect(demo.getAttribute("rel")).toContain("noreferrer");

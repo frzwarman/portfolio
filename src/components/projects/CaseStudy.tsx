@@ -270,7 +270,7 @@ export function CaseStudy({ project, study }: CaseStudyProps) {
                   <ul role="list">
                     {study.sources.map((source) => (
                       <li key={source.path}>
-                        <a href={`${project.repository}/blob/HEAD/${source.path}`} target="_blank" rel="noreferrer">
+                        <a href={`${project.repository!.includes("/tree/") ? project.repository!.replace("/tree/", "/blob/") : `${project.repository}/blob/HEAD`}/${source.path}`} target="_blank" rel="noreferrer">
                           <span>{source.label}</span> <code>{source.path.split(/(?<=[/_])/).map((part, i) => <Fragment key={i}>{part}<wbr /></Fragment>)}</code>
                           <span className="sr-only"> (opens in a new tab)</span>
                         </a>

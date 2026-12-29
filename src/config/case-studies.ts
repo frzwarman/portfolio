@@ -7,9 +7,9 @@ import type { ProjectCaseStudy } from "./project-types";
  */
 const FORMA_IN_USE = {
   opening: "404 guests. All found.",
-  events: "A web guest book and one live vote on seating, used at two government events in Indonesia, in November and December 2026.",
+  events: "Check-in and guest management on the web, used at two government events in Indonesia, in November and December 2026.",
   vote: "I committed the vote on 4 November 2026 at 13:22, during the first event, and at 16:10 the hall voted with it on how to seat the room: 108 phones, 54 of them within one minute. Round tables beat classroom tables 55 to 53.",
-  result: "At two events, 404 guests checked in some 2,000 times, and a hall answered a question about its chairs with a vote that was not three hours old.",
+  result: "At two events, 404 guests checked in some 2,000 times on their own phones, and 342 of them came back for more than one check-in.",
 };
 
 // Reading-page content stays out of the client bundle. Claims are grounded
@@ -24,7 +24,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       "Built with AI coding agents"
     ],
     status: "Used at both events; static files on Cloudflare Workers, data in Supabase.",
-    overview: `The vote was about chairs, and it was not in the plan. The plan was a guest book: a guest opens a link on their own phone and fills in one form, in Bahasa Indonesia, and organizers follow the list live, export it and draw prizes. HADIR, the word the crowd at the top of this page is drawn with, means "present". ${FORMA_IN_USE.vote} It was a show of hands, not an election. The hard part is that one minute: each phone has to count once, and no guest may wait while the vote is copied to a spreadsheet.`,
+    overview: `A guest opens a link on their own phone and fills in one form, in Bahasa Indonesia. Everything behind it is one dashboard for the organizers: the live list, sessions, check-out, officials' hotel rooms and flights, prize draws, e-mails, exports and a report to print. I committed the design on 26 October 2026, and the first event opened on 31 October. HADIR, the word the crowd at the top of this page is drawn with, means "present". It also grew while in use. ${FORMA_IN_USE.vote} It was a show of hands, not an election.`,
     recordings: {
       lead: "What a guest sees fits on a phone. The organizers get the big screen, the wheel and the report.",
       phone: {
