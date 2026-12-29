@@ -133,7 +133,7 @@ describe("at rest", () => {
     expect(l.run()).toBeGreaterThan(4);
   });
 
-  it("the hall votes on under a resting pointer: no cap is left hanging in the air", () => {
+  it("the hall fills on under a resting pointer: no cap is left hanging in the air", () => {
     const l = laptop(held("forma"));
     l.run(1);
     l.play.watch(true);
@@ -259,7 +259,7 @@ describe("a world's trick", () => {
     const l = laptop(held("forma"));
     l.run();
     const ink = node("Lp_Ink") * TRS + 7;
-    const seats = word("takar").concat(cap("Q"), cap("G")).map((i) => [i, l.spot(i)[0]] as const).filter(([, x]) => x > 0 && x < 1440).sort((a, b) => b[1] - a[1]);
+    const seats = word("takar").concat(cap("Q"), cap("F")).filter((i) => !word("forma").includes(i)).map((i) => [i, l.spot(i)[0]] as const).filter(([, x]) => x > 0 && x < 1440).sort((a, b) => b[1] - a[1]);
     typeIn(l, WORD.forma);
     const up = new Map<number, number>();
     for (let t = 0; t < 2; t += FRAME) {
@@ -273,7 +273,7 @@ describe("a world's trick", () => {
     l.go(held("arus"));
     l.run();
     expect(l.locals[ink]).toBe(1);
-    expect(laptop(held("forma")).locals[ink]).toBeLessThan(0.01); // clean until somebody has voted
+    expect(laptop(held("forma")).locals[ink]).toBeLessThan(0.01); // clean until somebody has checked in
   });
 
   it.each(WORLDS)("%s: plays again at once, from any moment of itself, without a jump", (w) => {

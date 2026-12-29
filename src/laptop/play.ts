@@ -204,7 +204,7 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
   let breath = 0; // seconds it has moved by itself since it arrived
   let watched = false;
   let greeted = false; // the tongue has wagged once by itself
-  let voted = false; // in Forma's hall, as everybody may once: the ink does not wash off
+  let stamped = false; // at Forma's door, like every guest: the ink does not wash off
 
   // ---- the hand, in the picture's px and in half-heights
   let hx = NaN, hy = NaN, ht = 0;
@@ -345,7 +345,7 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
       return [
         ...word.map((node, i): (typeof score)[number] => [i * 0.11, () => (hopOf("forma", node), say(i, word.length, 0.8))]),
         ...hall.map(([node, x], i): (typeof score)[number] => [0.5 + (0.85 * (first - x)) / wide, () => (hopOf("forma", node), say(i, hall.length, 0.5))]),
-        [1.5, () => (late.forEach((node) => hopOf("forma", node)), say(esc.index, esc.count, 0.9), void (voted = true))],
+        [1.5, () => (late.forEach((node) => hopOf("forma", node)), say(esc.index, esc.count, 0.9), void (stamped = true))],
       ];
     },
     // each part of the meal hops out of its place and back; on the H the chopsticks click
@@ -564,7 +564,7 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
           turn(l, o, 0, 0, way[w + 5] * hop.v[i] * grip);
         }
         const turned = clamp01(breath / BREATH);
-        // a vote, and another one: whoever has just cast one jumps up, once each while the count on the screen goes up
+        // a guest, and another one: whoever has just checked in jumps up, once each while the count on the screen goes up
         if (world === "forma" && turned < 1)
           for (let i = 0; i < caps.length; i += 2) {
             const { node } = caps[i], t = (breath - ((i * 0.618) % 1) * 4.2) / 0.5;
@@ -613,7 +613,7 @@ export function createPlay(model: Model, show: Show, project: Scene["project"]):
         turn(l, o, lean[node * 2 + 1] * PRESS.tilt * x, 0, -lean[node * 2] * PRESS.tilt * x, true);
       }
 
-      if (voted) l.fill(1, ink * TRS + 7, ink * TRS + 10);
+      if (stamped) l.fill(1, ink * TRS + 7, ink * TRS + 10);
       // the tongue: esc swings about the place where it leaves the lid, and slides out and in
       const out = 1 - span(shown, BEATS.tongue, LID_OFF);
       if (out > 0 && (tongue.x[0] !== 0 || tongue.x[1] !== 0)) {

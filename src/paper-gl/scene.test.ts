@@ -55,7 +55,7 @@ describe("mergePrims", () => {
     const real = parseGlb(readFileSync(path.join(process.cwd(), "public/models/mbp13.glb")).buffer as ArrayBuffer);
     const merged = mergePrims(real);
     expect(real.prims.length).toBe(295);
-    // ten images (four stickers, four windows, the print sheet, the ballot), one batch each; the rest is one batch, or two while some
+    // ten images (four stickers, four windows, the print sheet, the guest's phone), one batch each; the rest is one batch, or two while some
     // parts (the five coloured caps) are single-sided. Nothing is blended, so each batch is one draw call
     const plain = merged.batches.filter((b) => b.image === null && b.emissiveImage === null);
     expect(new Set(plain.map((b) => b.doubleSided)).size).toBe(plain.length);

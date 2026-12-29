@@ -312,7 +312,7 @@ describe("mbp13.glb", () => {
     }
     expect(m.materials.some((x) => x.metallic > 0.5)).toBe(true);
     expect(m.materials.some((x) => x.emissive.some((v) => v > 0))).toBe(true);
-    // Ten WebP images: the four lid stickers and the print sheet are base colours, the four app windows and the ballot are emissive.
+    // Ten WebP images: the four lid stickers and the print sheet are base colours, the four app windows and the guest's phone are emissive.
     expect(m.images.map((x) => x.mime)).toEqual(Array(10).fill("image/webp"));
     const names = (k: "image" | "emissiveImage") => m.materials.filter((x) => x[k] !== null).map((x) => x.name).sort();
     expect(names("image").filter((n) => /^Lp_Stk/.test(n))).toEqual(["Lp_StkMat_arus", "Lp_StkMat_atlas", "Lp_StkMat_forma", "Lp_StkMat_takar"]);
@@ -395,7 +395,7 @@ describe("mbp13.glb", () => {
       expect(Math.max(a, b) / Math.min(a, b), key).toBeGreaterThan(4.5);
     }
     expect(keys.filter(({ key }) => worlds[key])).toHaveLength(5);
-    const ink = m.materials.find(({ name }) => name === "Lp_Ink")!; // the voter's ink on the end of esc
+    const ink = m.materials.find(({ name }) => name === "Lp_Ink")!; // the guest's stamp on the end of esc
     linear("indelible", 18).forEach((v, i) => expect(ink.color[i]).toBeCloseTo(v, 4));
     expect(keys.filter(({ mats }) => !mats[1])).toHaveLength(1);
   });

@@ -29,7 +29,7 @@ const ROOT: Line["ask"] = [
 /** The hard part of each product with a case study, as it is told there, and the product to go on to. */
 const HARD = [
   ["takar", "In Takar, a tablet cannot tell a lost reply from a lost order. So every resend carries the same id, and the server returns the first result."],
-  ["forma", "In Forma, a hall that votes at once. Each phone makes one id and keeps it, and the table takes one vote for an id, so a second tap adds nothing."],
+  ["forma", "In Forma, guests check in at every session. The phone number is the guest, however it is typed, so a repeat adds a visit, not a person."],
   ["pixy", "In Pixy, exporting a photo bigger than the GPU can draw in one go. It draws tiles and joins them."],
   ["siteos", "In SiteOS, keeping the preview true to the public page, across two apps on two origins."],
   ["arus", "In Arus I found a hole: a signed-in user could invite themselves as owner of a workspace whose id they knew. I fixed it and added a test."],

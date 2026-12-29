@@ -1091,6 +1091,9 @@
   .lead ~ .more .facts {
     margin-top: var(--s-2); /* clear of the button's shadow */
   }
+  .lead ~ .links > a:nth-of-type(3) {
+    display: none; /* no room for a third link in that row: the source is linked at the top of the case study */
+  }
 }
 
 /* the narrowest columns: a card's links keep to one row, clear of the sound key, and so do the two closing buttons */

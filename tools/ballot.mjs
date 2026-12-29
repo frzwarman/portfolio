@@ -2,7 +2,7 @@
 // Gives the trackpad a display, for the world in which it is a guest's phone (film.mjs, the hall): a picture on a plane with
 // round corners, a child of Lp_Trackpad, so that it travels with it; and the same picture, small, to some of the caps, which
 // hold up phones of their own. They are far too small to see until a pose turns them on. And the ink on the end of esc, which
-// shows it has voted (play.ts turns that on).
+// shows it has checked in, like the stamp at a door (play.ts turns that on).
 //
 //   node tools/ballot.mjs public/models/mbp13.glb ballot.webp     (again with a new picture or another --indelible: only those change)
 import { readFileSync } from "node:fs";

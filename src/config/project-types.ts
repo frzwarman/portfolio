@@ -9,7 +9,7 @@ export type ProjectSummary = {
   line: string;
   facts: readonly [string, string, string];
   stack: readonly string[];
-  /** Where it runs. Forma's was made for its events and is their guest book, so nothing here links to it. */
+  /** Where it runs. Forma's is its showcase, with an invented event; nothing here links to the guest book of the real ones. */
   href?: string;
   /** The live site shows a visitor nothing but its sign-in, and the links to it say so. */
   gated?: true;

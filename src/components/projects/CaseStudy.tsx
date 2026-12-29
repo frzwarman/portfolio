@@ -29,7 +29,7 @@ const told = (text: string) => text.split(/'([^']+)'(?= \()/).map((part, i) => (
 const face = (slug: string) => ({ "--case-face": `var(--f-${slug})` }) as CSSProperties;
 /** What the laptop's parts are put together as on each poster. SiteOS's and Pixy's are from when they were worlds of the film too. */
 const OBJECT: Record<string, string> = {
-  forma: "an auditorium, with keys for an audience and a ballot on the phone that esc holds",
+  forma: "an auditorium, with keys for the guests and a finished check-in on the phone that esc holds",
   takar: "a packed lunch box",
   arus: "a boat on a sea of keys",
   siteos: "a shop front",
