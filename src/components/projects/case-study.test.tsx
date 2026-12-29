@@ -183,11 +183,13 @@ describe("Forma case study", () => {
     expect(generateMetadata({ params: { slug: "forma" } }).description).toBe(said.join(" "));
   });
 
-  it("opens the overview with the guests and the dashboard, then the vote, and says once that it was no election", () => {
+  it("opens with the check-in and where else it fits, and leaves the vote to a decision further down", () => {
     const container = page();
     const overview = container.querySelector("#overview")!.textContent!;
-    expect(overview.indexOf("dashboard")).toBeLessThan(overview.indexOf("vote"));
-    for (const told of ["13:22", "16:10", "108 phones, 54 of them within one minute", "55 to 53"]) expect(overview).toContain(told);
+    expect(overview).not.toContain("vote");
+    for (const told of ["conference", "training course", "staff attendance"]) expect(overview).toContain(told);
+    expect(container.textContent).toContain("used at events only"); // staff attendance is what it could do, not what it did
+    for (const told of ["13:22", "16:10", "108 phones, 54 of them within one minute", "55 to 53"]) expect(container.textContent).toContain(told);
     expect(container.textContent!.match(/not an election/g)).toHaveLength(1);
   });
 
@@ -196,7 +198,7 @@ describe("Forma case study", () => {
     const videos = Array.from(page().querySelectorAll<HTMLVideoElement>("#recordings video"));
     const clips = [recordings!.phone, ...recordings!.screens];
     expect(videos.map((video) => video.getAttribute("aria-label"))).toEqual(clips.map((clip) => clip.label));
-    expect(videos.map((video) => [video.width, video.height].join("x"))).toEqual(["780x1688", "1280x800", "1280x800"]);
+    expect(videos.map((video) => [video.width, video.height].join("x"))).toEqual(["780x1688", "1280x800", "1280x800", "1280x800"]);
     for (const { src } of clips) for (const end of [".jpg", ".av1.mp4", ".h264.mp4"]) expect(existsSync(`public${src}${end}`)).toBe(true);
     expect(recordings!.phone.label).toMatch(/invented/);
     // each caption is the video's name already: heard once
@@ -205,16 +207,16 @@ describe("Forma case study", () => {
     expect(caseStudies.filter((study) => study.recordings).map((study) => study.slug)).toEqual(["forma"]);
   });
 
-  it("asks for the recordings' stills once the page's first picture is there: on a slow line it had to share with all four", async () => {
+  it("asks for the recordings' stills once the page's first picture is there: on a slow line it had to share with all of them", async () => {
     let arrive!: () => void;
     const there = new Promise<void>((done) => (arrive = done));
     const decode = (HTMLImageElement.prototype.decode = vi.fn(() => there));
     const main = page();
     const stills = () => Array.from(main.querySelectorAll(".case-clip"), (clip) => [clip.querySelector("video")!.getAttribute("poster"), clip.querySelector("img")?.getAttribute("src")]);
     expect(new Set(decode.mock.contexts)).toEqual(new Set([main.querySelector(".world__still img")]));
-    expect(stills()).toEqual(Array(4).fill([null, undefined]));
+    expect(stills()).toEqual(Array(5).fill([null, undefined]));
     await act(async () => arrive());
-    expect(stills()).toEqual(["guest", "draw", "report", "results"].map((name) => [`/media/forma/${name}.jpg`, `/media/forma/${name}.jpg`]));
+    expect(stills()).toEqual(["guest", "draw", "report", "results", "checkin"].map((name) => [`/media/forma/${name}.jpg`, `/media/forma/${name}.jpg`]));
   });
 
   it("makes room for as many rows of the audience as it draws", () => {

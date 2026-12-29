@@ -40,14 +40,14 @@ export const projects: readonly ProjectSummary[] = [
     line: "Two government events in Indonesia: check-in, rooms, flights, prize draws.",
     facts: [
       "2,000 check-ins, no app to install",
-      "Every check-in copied to Google Sheets",
       "Organizers edit the form without code",
+      "Fits conferences, classes, staff attendance",
     ],
     stack: ["React Native Web", "Expo Router", "TypeScript", "TanStack Query", "Supabase", "Google Apps Script", "Cloudflare Workers"],
     // the showcase: the app with an invented event. The guest book of the real events is not linked
     href: "https://forma.farizwarman.id/",
     repository: "https://github.com/frzwarman/forma-attendance/tree/showcase",
-    clip: { src: "/media/forma/results", label: "Forma's big screen on a local build with invented guests: votes on how to seat the room come in, and four bars grow." },
+    clip: { src: "/media/forma/checkin", label: "Forma's check-in list on a local build with invented guests: new names arrive at the top, and the count goes from 96 to 104." },
     caseStudy: true,
   },
   {

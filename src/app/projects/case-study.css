@@ -494,7 +494,7 @@
 [data-case="forma"] .case-caps {
   z-index: 1;
   order: 1;
-  margin: calc(var(--case-cap) * -0.4) 0 0 var(--s-5); /* on a phone to the left, where esc's ballot is not in the way */
+  margin: calc(var(--case-cap) * -0.4) 0 0 var(--s-5); /* on a phone to the left, where esc's phone is not in the way */
 }
 .case-crowd {
   position: absolute;

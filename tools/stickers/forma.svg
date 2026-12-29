@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 830" data-mm="91" data-turn="5" data-at="93 40.5">
-  <!-- Vote: a full hall before the big screen; the one with the phone up is the esc key -->
+  <!-- Guest: a full hall before the list of who has come; the one checking in on a phone is the esc key -->
   <defs>
     <path id="f-cap" d="M-80 -58C-78 -80 -68 -90 -48 -90L48 -90C68 -90 78 -80 80 -58L97 64C99 83 88 92 70 92L-70 92C-88 92 -99 83 -97 64Z"/>
     <g id="f-far"><use href="#f-cap"/><path d="M-126 420V206C-126 156 -96 118 -40 118V80H40V118C96 118 126 156 126 206V420Z"/></g>
@@ -10,7 +10,8 @@
   <path fill="var(--bone)" d="M82 200H718V430L780 602H20L82 430Z"/>
   <rect x="90" y="10" width="620" height="264" rx="26" fill="var(--indelible)" stroke="var(--bone)" stroke-width="16"/>
   <path fill="var(--soot)" d="M600 101C606 101 623 97 634 97C645 96 657 97 668 97C679 97 696 96 702 96L702 108C696 108 679 108 668 108C657 108 645 108 634 107C623 106 606 102 600 101ZM630 126C634 125 646 121 654 120C662 119 670 121 678 121C686 121 698 120 702 120L702 133C698 133 686 132 678 131C670 131 662 133 654 132C646 131 634 127 630 126ZM560 151C566 150 584 146 596 145C607 145 619 145 631 145C643 145 655 146 667 146C678 146 696 145 702 144L702 157C696 157 678 156 667 156C655 156 643 157 631 157C619 157 607 157 596 156C584 155 566 152 560 151ZM614 175C619 174 634 171 643 170C653 169 663 169 673 170C682 170 697 170 702 170L702 182C697 182 682 180 673 180C663 180 653 182 643 181C634 180 619 176 614 175ZM520 200C526 199 544 197 556 196C569 196 581 196 593 195C605 195 617 194 629 194C641 194 653 196 666 196C678 196 696 194 702 193L702 206C696 206 678 205 666 205C653 205 641 206 629 206C617 207 605 206 593 206C581 205 569 206 556 205C544 204 526 200 520 200ZM590 225C596 224 615 220 627 219C640 218 652 219 665 219C677 219 696 219 702 219L702 230C696 230 677 230 665 230C652 230 640 232 627 231C615 230 596 226 590 225ZM490 250C497 249 518 245 532 244C547 243 561 242 575 242C589 242 603 243 617 244C631 244 645 244 660 244C674 244 695 244 702 244L702 255C695 255 674 254 660 254C645 254 631 255 617 255C603 256 589 255 575 254C561 254 547 254 532 254C518 253 497 250 490 250Z"/>
-  <g fill="var(--bone)"><rect x="130" y="40" width="540" height="36" rx="5"/><rect x="130" y="94" width="300" height="36" rx="5"/><rect x="130" y="148" width="200" height="36" rx="5"/><rect x="130" y="202" width="112" height="36" rx="5"/></g>
+  <g fill="var(--bone)"><rect x="196" y="40" width="300" height="36" rx="5"/><rect x="196" y="94" width="236" height="36" rx="5"/><rect x="196" y="148" width="270" height="36" rx="5"/><rect x="196" y="202" width="190" height="36" rx="5"/></g>
+  <path fill="none" stroke="var(--bone)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" d="M130 58L143 71L168 43M130 112L143 125L168 97M130 166L143 179L168 151M130 220L143 233L168 205"/>
   <g fill="var(--soot)"><use href="#f-far" transform="translate(134 352) rotate(-3) scale(0.46)"/><use href="#f-far" transform="translate(233 352) rotate(2) scale(0.46)"/><use href="#f-far" transform="translate(330 357) rotate(-2) scale(0.46)"/><use href="#f-far" transform="translate(660 350) rotate(3) scale(0.46)"/></g>
   <g fill="var(--soot)" stroke="var(--bone)" stroke-width="20" stroke-linejoin="round">
     <g transform="translate(93 447) rotate(3) scale(0.6)"><use href="#f-near"/><use href="#f-shine"/></g>
@@ -24,5 +25,5 @@
   <path fill="var(--soot)" d="M3 548Q400 650 797 548L780 784Q400 866 20 784Z"/>
   <path fill="none" stroke="var(--bone)" stroke-width="17" stroke-linecap="round" d="M12 550Q400 650 788 550"/>
   <path fill="var(--soot)" d="M112 552H262V650H112Z"/>
-  <g class="word" style="font-family:var(--f-forma);font-size:242px;letter-spacing:7px"><text class="back"><textPath href="#f-word" startOffset="50%"><tspan style="font-size:304px" dy="-5">V</tspan><tspan dy="5">ote</tspan></textPath></text><text class="front"><textPath href="#f-word" startOffset="50%"><tspan style="font-size:304px" dy="-5">V</tspan><tspan dy="5">ote</tspan></textPath></text></g>
+  <g class="word" style="font-family:var(--f-forma);font-size:214px;letter-spacing:3px"><text class="back"><textPath href="#f-word" startOffset="50%"><tspan style="font-size:270px" dy="-5">G</tspan><tspan dy="5">uest</tspan></textPath></text><text class="front"><textPath href="#f-word" startOffset="50%"><tspan style="font-size:270px" dy="-5">G</tspan><tspan dy="5">uest</tspan></textPath></text></g>
 </svg>

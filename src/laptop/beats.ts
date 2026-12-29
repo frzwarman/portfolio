@@ -56,7 +56,7 @@ export const STILLS = ["shut", "open", "boot", "desk", "bang", "forma", "takar",
 export type StillId = (typeof STILLS)[number];
 
 /** The render the stills came from: bump it whenever one of them is redone, or browsers keep showing the old one they cached (for a day, next.config.mjs). */
-const RENDER = 8;
+const RENDER = 9;
 /** A still's address: `wide` for a landscape stage, `tall` for a portrait one. */
 export const stillSrc = (shape: "wide" | "tall", name: string) => `/laptop/${shape}/${name}.webp?v=${RENDER}`;
 

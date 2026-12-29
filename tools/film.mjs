@@ -200,8 +200,8 @@ const TALL = 375 / 812; // the tall cameras are composed on a phone
 // ---- 1. Forma: the hall it was made for. The lid is the screen over the stage, the base its floor, the caps the seats, seen from the back
 /** The first row, as at any public event: the wide white ones, for the guests of honour. */
 const SOFAS = ["Lp_Key_r4_03", "Lp_Key_r1_00", "Lp_Key_r2_00", "Lp_Key_r3_00", "Lp_Key_r3_11", "Lp_Key_r2_12", "Lp_Key_r0_13", "Lp_Key_r4_05"];
-const CROWD = free("VOTE").filter((k) => !/r4_/.test(k));
-const PHONES = NAMES.filter((n) => /^Lp_Ballot_/.test(n)), holder = (n) => n.replace("Ballot", "Key");
+const CROWD = free("GUEST").filter((k) => !/r4_/.test(k));
+const holder = (n) => n.replace("Ballot", "Key"), PHONES = NAMES.filter((n) => /^Lp_Ballot_/.test(n) && !word("GUEST").includes(holder(n))); // one on the stage holds none
 /** The rows behind them, each on an arc round the stage: how far from it, how many seats, and by how many seats its middle is to the right: every other row looks through the gaps. */
 const ROWS = [[0.119, 11, 0], [0.149, 13, 1.5], [0.179, 15, 2]];
 /** Who has just jumped up in the picture that is held. */
@@ -235,7 +235,7 @@ function forma() {
   p.set(JUMPER, { ...seated, t: add(seated.t, [0, 0.021, 0]), q: qmul(seated.q, qaxis([0, 1, 0], 15)) });
   // a phone each, held up at the left shoulder, its display to the holder and so to us
   PHONES.forEach((n, i) => { const k = p.get(holder(n)); p.set(n, comp(inv(k), T(add(k.t, add(mul(c.up, 0.0125), add(mul(c.right, -0.0095), mul(c.back, 0.007)))), facing(c, -12 + 24 * golden(i)), 0.112))); });
-  word("VOTE").forEach((k, i) => p.set(k, T([(i - 1.5) * 0.044075, 0.0197, stage + 0.018], qaxis([1, 0, 0], 78), 2.15)));
+  word("GUEST").forEach((k, i) => p.set(k, T([(i - 2.15) * 0.03526, 0.0158, stage + 0.018], qaxis([1, 0, 0], 78), 1.72)));
   // near the lens, in the corner of the floor: esc, its hand up with its own phone, the trackpad
   p.set("Lp_Trackpad", T(at(c, 60, 54, 0.4), facing(c, -84), 0.74));
   p.set("Lp_Ballot", { ...p.get("Lp_Ballot"), s: 1 });
@@ -343,7 +343,7 @@ const low = (kind, beat, name, p) => ((upright[kind][beat] ??= {})[name] = toRow
 
 const ORDER = ["forma", "takar", "arus", "atlas"];
 /** As in src/laptop/worlds.ts. */
-const WORD = { forma: "VOTE", takar: "LUNCH", arus: "FLOW", atlas: "APE" };
+const WORD = { forma: "GUEST", takar: "LUNCH", arus: "FLOW", atlas: "APE" };
 /** Must match KEY in src/laptop/worlds.ts: the world opens as this square. */
 const KEY = { wide: 20, tall: 34 };
 const CHILDREN = NAMES.filter((n) => /^Lp_(LidShell|Glass|Diffuser|ScreenMark|Boot|Stk_|Win_|Ballot)/.test(n));
@@ -543,7 +543,7 @@ const BREAK = {
 /** How each object is put together, given its number key's beat k and its own w. */
 const BUILD = {
   // the floor slides in, the screen comes down over it, the guests of honour sit down, then row after row from the front;
-  // V O T E lands on the stage, the phones light up, and esc comes last and catches its own
+  // G U E S T lands on the stage, the phones light up, and esc comes last and catches its own
   forma(k, w) {
     const { up, back } = w.wide;
     G.base.forEach((n) => { start("forma", n, add$(w.pose.get(n), [-0.1, -0.02, 0.95])); cue("forma", n, 0, 0.42, "out"); });
@@ -554,7 +554,7 @@ const BUILD = {
     const sit = (names, from, each) => names.forEach((n, i) => fly("forma", k, w, n, from + Math.abs(i - (names.length - 1) / 2) * each, Math.min(1, from + 0.42 + Math.abs(i - (names.length - 1) / 2) * each), "inOut", { lift: 12, near: 0.8 }));
     sit(SOFAS, 0.16, 0.012);
     w.rows.forEach((names, r) => sit(names, 0.18 + r * 0.06, 0.012));
-    drop("forma", k, w, word("VOTE"), 0.06, 0.05, 0.75);
+    drop("forma", k, w, word("GUEST"), 0.06, 0.04, 0.75);
     PHONES.forEach((n, i) => cue("forma", n, 0.8 + i * 0.015, 0.86 + i * 0.015, "out"));
     // the phone comes up from under the picture, turning over once, and is on when esc has it
     const pad = w.pose.get("Lp_Trackpad"), below = (p, c) => ({ ...p, t: add(p.t, mul(c.up, -0.42)) });

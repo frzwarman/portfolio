@@ -24,7 +24,7 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       "Built with AI coding agents"
     ],
     status: "Used at both events; static files on Cloudflare Workers, data in Supabase.",
-    overview: `A guest opens a link on their own phone and fills in one form, in Bahasa Indonesia. Everything behind it is one dashboard for the organizers: the live list, sessions, check-out, officials' hotel rooms and flights, prize draws, e-mails, exports and a report to print. I committed the design on 26 October 2026, and the first event opened on 31 October. HADIR, the word the crowd at the top of this page is drawn with, means "present". It also grew while in use. ${FORMA_IN_USE.vote} It was a show of hands, not an election.`,
+    overview: `A guest opens a link on their own phone and fills in one form, in Bahasa Indonesia. Everything behind it is one dashboard for the organizers: the live list, sessions, check-out, officials' hotel rooms and flights, prize draws, e-mails, exports and a report to print. I committed the design on 26 October 2026, and the first event opened on 31 October. HADIR, the word the crowd at the top of this page is drawn with, means "present", and who is present is a question well beyond these two events. The name, look and questions are settings, so the same check-in fits a conference, a training course or a school day. It also fits staff attendance, which is where Forma started: as a prototype with clock-in, shifts and leave.`,
     recordings: {
       lead: "What a guest sees fits on a phone. The organizers get the big screen, the wheel and the report.",
       phone: {
@@ -39,6 +39,10 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
         {
           src: "/media/forma/report",
           label: "The report, ready to print, with arrivals by day and hour, the vote, the winners, and what guests wrote: good coffee, hard chairs."
+        },
+        {
+          src: "/media/forma/results",
+          label: "The big screen: votes on how to seat the room come in, and four bars grow."
         }
       ]
     },
@@ -79,12 +83,12 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
             detail: "A check-in calls one function, a vote another. Guests may not write to any table, so both functions check every value again and answer with a status the page can show.",
             branches: [
               {
-                label: "Already voted",
-                detail: "The phone gets its first picks back, and nothing is added."
+                label: "Not valid",
+                detail: "A phone number that cannot be one, or an answer that is too long. Nothing is stored, and the page says why."
               },
               {
-                label: "Closed or changed",
-                detail: "The organizers closed the vote or started a new one. The page says so and loads the current one."
+                label: "Already voted, or closed",
+                detail: "The phone gets its first picks back, or the page loads the current vote. Nothing is added."
               },
               {
                 label: "Recorded",
@@ -109,16 +113,16 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       }
     ],
     hardProblem: {
-      title: "A hall votes at once, and each phone counts once",
-      problem: "An organizer opens a vote and the hall answers within minutes. A double tap, a second tab or a retry after a lost answer must not add a vote, and a closed vote must take none. The voters are anonymous, so there is no account to check against. And every vote has a copy to make: a hundred of them within seconds, each sent to Google alone, would lose rows.",
-      solution: "The rule sits in the table, not in the page. The phone makes a random ID once and keeps it, and the primary key of a ballot is the vote plus that ID. One function locks the vote, looks for an earlier ballot and answers with a status. The sheet stays out of the voter's way: a trigger only puts the vote on a waiting list, and a job sends up to 100 of them in one request. The first version sent each copy alone; the list came the same night. The ID lives in the browser's storage, so a private window can vote again. That is fine for chairs, and it rules Forma out for a binding vote.",
+      title: "Guests come back all day, and nobody is on the list twice",
+      problem: "People check in again at every session, for days, and no guest has an account. The same person types 0812 in the morning and +62 812 after lunch, shortens a name or corrects an email. A new row each time would turn one guest into five. Matching too eagerly is worse: until 19 December an email counted as well, so two people who shared an office address became one, under one name.",
+      solution: "The phone number is the guest. Postgres reduces it to its digits, turns a leading 62 into 0 and keeps the result unique, so the rule sits in the table and not in the page. The first check-in makes the row. Every later one lands on it as one more visit, with the newest email and answers. The name stays as first given, because anyone can type someone else's number. When organizers start the next session, the page on each phone goes back to the form by itself.",
       steps: [
-        "The page makes 16 random bytes once, keeps them on the phone and sends them with every ballot.",
-        "guestbook_cast_ballot reads the current vote FOR SHARE, so an organizer who presses close waits for ballots already under way and none slips in after.",
-        "If this phone has a ballot in the vote, the function returns its first picks with the status 'already'. That answers a retry and a second tab.",
-        "The picks are checked against the vote: between one and the allowed number, all different, all existing options.",
-        "The insert ends in ON CONFLICT DO NOTHING. Two taps sent at the same moment leave one row, and the second gets the first one's picks.",
-        "A test casts 150 votes and checks that the sheet is sent two requests, of 100 and 50, with each vote once."
+        "Organizers press the button for the next session. Pressing it twice keeps the first start, so nobody is asked twice.",
+        "A phone that checked in before that moment shows the form again.",
+        "guestbook_check_in checks every field again and tries to insert a row. The unique phone key decides whether this is someone new.",
+        "For a known number it adds a visit to the row, undoes an earlier check-out and answers 'returning'.",
+        "The spreadsheet gets a row for every visit, in a tab named after the day and the session.",
+        "A test checks one guest in three times, with the number written in different ways, and finds one row with three visits. The same email with another phone makes a second guest."
       ]
     },
     decisions: [
@@ -128,9 +132,9 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
         tradeoff: "Someone has to press the button; nothing starts on its own."
       },
       {
-        decision: "Keep one row per guest, found by phone number, and welcome a repeat.",
-        why: "People check in at every session, so a repeat counts one more visit on the same row. An email used to match too, so guests who shared an office address landed on one row, under one name.",
-        tradeoff: "The database keeps a guest's first and latest visit and a count, not the visits in between. Two people who share a number share a row."
+        decision: "In a vote each phone counts once, and the table decides it.",
+        why: `Organizers can also ask the room a question. ${FORMA_IN_USE.vote} It was a show of hands, not an election. A ballot's key is the vote plus a random ID the phone keeps, so a double tap or a retry gets the first picks back.`,
+        tradeoff: "The ID lives in the browser's storage, so a private window can vote again. That is fine for chairs, and it rules Forma out for a binding vote."
       },
       {
         decision: "The database draws the winner, and the wheel only shows it.",
@@ -173,30 +177,11 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
     ],
     results: [
       FORMA_IN_USE.result,
-      "An organizer can change the form, the look and the vote without touching code, and leaves with an Excel file, a Google Sheet and a report to print."
+      "An organizer can change the form, the look and the vote without touching code, and leaves with an Excel file, a Google Sheet and a report to print.",
+      "Nothing in the check-in is tied to one kind of event. A conference, a course or an open day needs other questions, not other code. For a team that wants a simple record of who came in and who left, check-in and check-out are already there."
     ],
-    limitations: "My database tests run against an embedded Postgres, and none of them puts load on the hosted one; some bugs showed only in production, and have tests now. Without a connection nothing is sent, because there is no offline queue. Forma holds one event at a time, so someone who came to both counts as two guests.",
+    limitations: "My database tests run against an embedded Postgres, and none of them puts load on the hosted one; some bugs showed only in production, and have tests now. Without a connection nothing is sent, because there is no offline queue. Forma holds one event at a time, so someone who came to both counts as two guests. Two people who share a phone number share a row, and the database keeps the first and latest visit and a count, not the ones in between. So far it has been used at events only: as staff attendance it would still need shifts, leave and working hours, which stayed behind in the prototype.",
     sources: [
-      {
-        label: "The vote, commit 8f8d043 of 4 November, 13:22: one ballot per phone, closing",
-        path: "supabase/migrations/20261111000000_guestbook_evote.sql"
-      },
-      {
-        label: "The vote on a guest's phone",
-        path: "src/features/EVote.tsx"
-      },
-      {
-        label: "The vote on the big screen",
-        path: "src/features/admin/HasilEVote.tsx"
-      },
-      {
-        label: "Votes to the sheet in batches",
-        path: "supabase/migrations/20261115000000_guestbook_evote_sheet_batches.sql"
-      },
-      {
-        label: "Vote tests on an embedded Postgres",
-        path: "tests/database/evote.test.mjs"
-      },
       {
         label: "Check-in function: checks and one row per phone number",
         path: "supabase/migrations/20261223000000_guestbook_checkin_updates_email.sql"
@@ -208,6 +193,14 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       {
         label: "Check-ins to the sheet, after they are saved",
         path: "supabase/migrations/20261103000000_guestbook_sheet_sync.sql"
+      },
+      {
+        label: "Sessions, started by an organizer",
+        path: "supabase/migrations/20261109000000_guestbook_sessions.sql"
+      },
+      {
+        label: "Tests of the check-in on an embedded Postgres",
+        path: "tests/database/guestbook.test.mjs"
       },
       {
         label: "The noon check-out of 2 November, undone",
@@ -232,6 +225,30 @@ export const caseStudies: readonly ProjectCaseStudy[] = [
       {
         label: "The app as static files on Cloudflare Workers",
         path: "wrangler.jsonc"
+      },
+      {
+        label: "The vote, commit 8f8d043 of 4 November, 13:22: one ballot per phone, closing",
+        path: "supabase/migrations/20261111000000_guestbook_evote.sql"
+      },
+      {
+        label: "The vote on a guest's phone",
+        path: "src/features/EVote.tsx"
+      },
+      {
+        label: "The vote on the big screen",
+        path: "src/features/admin/HasilEVote.tsx"
+      },
+      {
+        label: "Votes to the sheet in batches",
+        path: "supabase/migrations/20261115000000_guestbook_evote_sheet_batches.sql"
+      },
+      {
+        label: "Vote tests on an embedded Postgres",
+        path: "tests/database/evote.test.mjs"
+      },
+      {
+        label: "Where it started: tables for employees, shifts and leave",
+        path: "supabase/migrations/20261024000000_workforce_foundation.sql"
       }
     ]
   },

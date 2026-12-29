@@ -487,9 +487,9 @@ describe("what lies over the picture", () => {
     const { container } = await liveAt(BEATS.forma);
     const hint = container.querySelector("[data-word]")!.parentElement!.lastElementChild!;
     expect(hint).toHaveAttribute("data-on");
-    fireEvent.keyDown(window, { key: "v" });
+    for (const key of "gues") fireEvent.keyDown(window, { key });
     expect(hint).toHaveAttribute("data-on");
-    fireEvent.keyDown(window, { key: "e" }); // VOTE is out
+    fireEvent.keyDown(window, { key: "t" }); // GUEST is out
     expect(hint).not.toHaveAttribute("data-on");
     at(BEATS.forma + BEAT_SLACK, there);
     at(BEATS.takar, there);

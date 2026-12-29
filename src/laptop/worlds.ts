@@ -14,7 +14,7 @@ export const WORLDS = ["forma", "takar", "arus", "atlas"] as const;
 export type World = (typeof WORLDS)[number];
 
 /** Atlas's stands behind esc, on the plane: esc A P E. */
-export const WORD: Record<World, string> = { forma: "VOTE", takar: "LUNCH", arus: "FLOW", atlas: "APE" };
+export const WORD: Record<World, string> = { forma: "GUEST", takar: "LUNCH", arus: "FLOW", atlas: "APE" };
 
 /**
  * The number key at its beat: square to the lens in the middle of the picture, `wide` or `tall` of the picture's width
