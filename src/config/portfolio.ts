@@ -35,16 +35,18 @@ export const projects: readonly ProjectSummary[] = [
   {
     slug: "forma",
     name: "Forma",
-    type: "Event guest book and live vote",
+    type: "Event check-in and guest management",
     lead: "404 guests. All found.",
-    line: "Two government events in Indonesia: a guest book, a vote on chairs.",
+    line: "Two government events in Indonesia: check-in, rooms, flights, prize draws.",
     facts: [
       "2,000 check-ins, no app to install",
-      "108 phones voted, 54 in one minute",
-      "Vote added at 13:22, in use by 16:10",
+      "Every check-in copied to Google Sheets",
+      "Organizers edit the form without code",
     ],
     stack: ["React Native Web", "Expo Router", "TypeScript", "TanStack Query", "Supabase", "Google Apps Script", "Cloudflare Workers"],
-    repository: "https://github.com/frzwarman/forma-attendance",
+    // the showcase: the app with an invented event. The guest book of the real events is not linked
+    href: "https://forma.farizwarman.id/",
+    repository: "https://github.com/frzwarman/forma-attendance/tree/showcase",
     clip: { src: "/media/forma/results", label: "Forma's big screen on a local build with invented guests: votes on how to seat the room come in, and four bars grow." },
     caseStudy: true,
   },
