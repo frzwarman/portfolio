@@ -7,7 +7,7 @@ import type { ProjectCaseStudy } from "./project-types";
  */
 const FORMA_IN_USE = {
   opening: "404 guests. All found.",
-  events: "A web guest book and one live vote on seating, used at two events of Bawaslu, Indonesia's election supervisory agency, in November and December 2026.",
+  events: "A web guest book and one live vote on seating, used at two government events in Indonesia, in November and December 2026.",
   vote: "I committed the vote on 4 November 2026 at 13:22, during the first event, and at 16:10 the hall voted with it on how to seat the room: 108 phones, 54 of them within one minute. Round tables beat classroom tables 55 to 53.",
   result: "At two events, 404 guests checked in some 2,000 times, and a hall answered a question about its chairs with a vote that was not three hours old.",
 };

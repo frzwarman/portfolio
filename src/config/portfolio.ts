@@ -37,7 +37,7 @@ export const projects: readonly ProjectSummary[] = [
     name: "Forma",
     type: "Event guest book and live vote",
     lead: "404 guests. All found.",
-    line: "Two events of Bawaslu, Indonesia's election watchdog: a guest book, a vote on chairs.",
+    line: "Two government events in Indonesia: a guest book, a vote on chairs.",
     facts: [
       "2,000 check-ins, no app to install",
       "108 phones voted, 54 in one minute",
