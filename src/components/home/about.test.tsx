@@ -148,7 +148,7 @@ describe("the hand-over from the film", () => {
     pin.remove();
   });
 
-  it("puts them back to work once the room has faded, and there they stay until somebody says hi again", async () => {
+  it("puts them back to work once the room has faded, keeps the talk, and turns them round again when the visitor is back", async () => {
     const { user } = await renderRoom();
     frame(1);
     await user.click(reply("Say hi"));
@@ -157,16 +157,29 @@ describe("the hand-over from the film", () => {
     expect(turned()).toBe(true); // while it fades nothing changes
     expect(says()).toBe(TALK.hello.say);
     await waitFor(() => expect(turned()).toBe(false));
-    expect(says()).toBe(TALK.desk.say);
-    expect(drawn.at(-1)).toBe(0);
+    expect(says()).toBe(TALK.hello.say);
+    expect(drawn.at(-1)).toBe(0); // as on the film's print
     expect(document.querySelector("#about-panel [aria-live]")).toHaveAttribute("aria-live", "off"); // nobody is there: not a word over the film
+    frame(1);
+    await waitFor(() => expect(turned()).toBe(true)); // no second hi
+    expect(says()).toBe(TALK.hello.say);
+    expect(drawn.at(-1)).toBeGreaterThan(0);
+    expect(document.querySelector("#about-panel [aria-live]")).toHaveAttribute("aria-live", "polite");
+  });
+
+  it("leaves them at work for a visitor who comes back after a goodbye", async () => {
+    const { user } = await renderRoom();
+    frame(1);
+    await user.click(reply("Say hi"));
+    await waitFor(() => expect(turned()).toBe(true));
+    await user.click(reply("Bye"));
+    await waitFor(() => expect(turned()).toBe(false));
+    frame(0.9);
+    await act(() => new Promise((r) => setTimeout(r, 100)));
     frame(1);
     await act(() => new Promise((r) => setTimeout(r, 200)));
     expect(turned()).toBe(false);
-    expect(document.querySelector("#about-panel [aria-live]")).toHaveAttribute("aria-live", "polite");
-    await user.click(reply("Say hi")); // as fresh as the first time
-    await waitFor(() => expect(turned()).toBe(true));
-    expect(drawn.at(-1)).toBeGreaterThan(0);
+    expect(says()).toBe(TALK.bye.say);
   });
 
   it("leaves them at work when the picture of a hi comes in after the visitor has gone", async () => {
@@ -185,7 +198,7 @@ describe("the hand-over from the film", () => {
     frame(1);
     await user.click(reply("Say hi"));
     frame(0.9);
-    await waitFor(() => expect(says()).toBe(TALK.desk.say));
+    await act(() => new Promise((r) => setTimeout(r, 100))); // the room has faded
     arrive();
     await act(() => new Promise((r) => setTimeout(r, 100)));
     expect(drawn.at(-1)).toBe(0);

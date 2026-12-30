@@ -398,11 +398,12 @@ export default function AboutDeskLayer({ here = true }: { here?: boolean }) {
   }, []);
 
   // back in the film the print shows the desk from behind: the section fades out over it (About.module.css), and only then
-  // does the scene go back to that frame, unseen, and wait. Who comes back sooner finds everything as it was
+  // does the scene go back to that frame, unseen, and wait. Who comes back sooner finds everything as it was; who comes back
+  // later to a talk that was not ended finds it where it stood, and the chair turns round to them again by itself
   useEffect(() => {
     live.current.here = here;
     sync();
-    if (here) return;
+    if (here) return void (!atWork(at) && turn(true));
     const unseen = setTimeout(() => {
       cancelAnimationFrame(raf.current);
       turning.current = away.current = settled.current = wanted.current = false;
@@ -410,11 +411,11 @@ export default function AboutDeskLayer({ here = true }: { here?: boolean }) {
       for (const v of [video.current, facing.current]) if (v?.readyState) v.currentTime = 0;
       setFront(false);
       setLook(null);
-      setAt((line) => (line === "bye" ? line : "desk"));
       setLit(true);
       draw(0);
     }, ms(root.current!, "--about-leave"));
     return () => clearTimeout(unseen);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the line as it stands when the room comes and goes, not each new one
   }, [here]);
 
   // each thing looked at counts once a visit
